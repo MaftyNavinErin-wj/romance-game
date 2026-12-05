@@ -156,7 +156,8 @@ function _checkPendingCourtAfterPopup(delay = 400){
 
 function _restoreDiplomacyDecisions(){
   const modal = document.getElementById('genericModal');
-  if(modal.dataset.peaceOffer || modal.dataset.vassalOffer){
+  if(modal.dataset.peaceOffer || modal.dataset.vassalOffer || modal.dataset.siegeAftermath){
+    delete modal.dataset.siegeAftermath;
     delete modal.dataset.peaceOffer;
     delete modal.dataset.vassalOffer;
     modal.style.display = 'none';
@@ -165,6 +166,7 @@ function _restoreDiplomacyDecisions(){
   if(_activePeaceOffer) showDiploSueForPeace(_activePeaceOffer);
   else if(_activeVassalOffer) showDiploVassal(_activeVassalOffer);
   else if(_activeCourtCouncil) showCourtCouncil(_activeCourtCouncil.proposals, _activeCourtCouncil.selected);
+  else if(_showPendingSiegeAftermath()) return;
   else if(!_pendingPeaceOffer) _checkPendingCourtAfterPopup(0);
 }
 
@@ -222,6 +224,13 @@ function showDiploSueForPeace(offer){
 // ════════════════════════════════════════════════════════════════════
 
 /** ★ v151: 屠城/安民弹窗（玩家用） */
+function _showPendingSiegeAftermath(){
+  const cityId = G._pendingSiegeAftermath?.[0];
+  if(!cityId) return false;
+  showSiegeAftermathChoice(cityId, G.playerFac);
+  return true;
+}
+
 function showSiegeAftermathChoice(cityId, atkFac){
   const city = G.cities[cityId];
   if(!city) return;
@@ -240,6 +249,7 @@ function showSiegeAftermathChoice(cityId, atkFac){
   });
   html += `</div></div>`;
   document.getElementById('genericModalTitle').textContent = '⚔ 攻克' + city.name;
+  document.getElementById('genericModal').dataset.siegeAftermath = cityId;
   document.getElementById('genericModalBody').innerHTML = html;
   document.getElementById('genericModal').style.display = 'flex';
 }

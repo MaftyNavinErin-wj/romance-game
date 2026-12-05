@@ -692,10 +692,15 @@ function _applySiegeAftermath(cityId, atkFac, choiceId){
 }
 
 function _onSiegeAftermath(cityId, atkFac, choiceId){
+  const pending = G._pendingSiegeAftermath;
+  if(!pending?.length || pending[0] !== cityId || atkFac !== G.playerFac || !Object.hasOwn(SIEGE_AFTERMATH, choiceId)) return;
+  pending.shift();
+  if(!pending.length) G._pendingSiegeAftermath = null;
   _applySiegeAftermath(cityId, atkFac, choiceId);
   closeModal();
   renderAll();
   // ★ v151: 继续弹窗链——俘虏处置 → 朝议
+  if(_showPendingSiegeAftermath()) return;
   if(G._pendingPrisoners && G._pendingPrisoners.length) setTimeout(showNextPrisonerModal, 200);
   else _checkPendingCourtAfterPopup();
 }

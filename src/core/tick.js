@@ -302,6 +302,10 @@ async function nextTurn(){
     showNotif('请先处理当前外交请求或朝议','warn');
     return;
   }
+  if(G._pendingSiegeAftermath?.length){
+    if(!_currentBattleReport && !_battleReports.length) _showPendingSiegeAftermath();
+    return;
+  }
   // ★ v119: 胜利/失败后阻止推进（快进模式除外，允许继续观战）
   if(!_fastForward && G._victoryShown) return;
   // ★ perf: 旬切换只失效动态缓存，保留地图SVG骨架；renderMap增量刷新迷雾/城市/部队层。

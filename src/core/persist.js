@@ -114,6 +114,10 @@ function _deserializeG(jsonStr){
   // 恢复G的所有字段
   Object.keys(G).forEach(k => delete G[k]);
   Object.assign(G, snap);
+  // 早期版本在两份战报之间暂存单个城市 ID。
+  if(typeof G._pendingSiegeAftermath === 'string'){
+    G._pendingSiegeAftermath = [G._pendingSiegeAftermath];
+  }
   // Multi-scenario saves must restore the static scenario backing too. G carries
   // runtime state, while accessors such as getFactionDef() read _scenarioMaterialized.
   const _savedFacIdentity = G.facIdentity;

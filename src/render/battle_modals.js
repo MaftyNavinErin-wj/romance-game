@@ -1845,7 +1845,7 @@ function closeBattleModal(){
   if(typeof _currentBattleReport !== 'undefined' && _currentBattleReport){
     // ★ v151: 如果是攻城胜利，缓存处置城市ID
     if(_currentBattleReport._siegeAftermathCityId){
-      G._pendingSiegeAftermath = _currentBattleReport._siegeAftermathCityId;
+      (G._pendingSiegeAftermath ??= []).push(_currentBattleReport._siegeAftermathCityId);
     }
     applyBattleExp(_currentBattleReport);
     _currentBattleReport = null;
@@ -1853,12 +1853,7 @@ function closeBattleModal(){
   document.getElementById('battleModal').style.display='none';
   if(_battleReports.length){ setTimeout(showNextBattleReport, 200); return; }
   // ★ v151: 攻城胜利后处置弹窗（全部战报消化完、俘虏前）
-  if(G._pendingSiegeAftermath){
-    const _aCityId = G._pendingSiegeAftermath;
-    G._pendingSiegeAftermath = null;
-    setTimeout(()=>showSiegeAftermathChoice(_aCityId, G.playerFac), 200);
-    return;
-  }
+  if(_showPendingSiegeAftermath()) return;
   // 战报全部消化后，弹出俘虏处置弹窗
   if(G._pendingPrisoners && G._pendingPrisoners.length) setTimeout(showNextPrisonerModal, 200);
   else _checkPendingCourtAfterPopup();

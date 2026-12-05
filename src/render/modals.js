@@ -44,6 +44,7 @@ function showGenericModal(title, bodyHtml){
 }
 function closeModal(){
   const modal = document.getElementById('genericModal');
+  delete modal.dataset.siegeAftermath;
   modal.style.display = 'none';
   if(modal.dataset.peaceOffer){
     delete modal.dataset.peaceOffer;
