@@ -50,6 +50,17 @@
 // ── plan §二偏离记录(同前)── 同 docs/phase3_4_notes §二。
 
 function initGame(scenarioId){
+  // 新局从默认状态开始，保留势力选择和玩家设置。
+  const initial = createInitialGameState();
+  initial.playerFac = G.playerFac ?? initial.playerFac;
+  initial.selFac = G.selFac ?? initial.playerFac;
+  initial.tutorialDone = G.tutorialDone ?? initial.tutorialDone;
+  initial.resupplyOn = G.resupplyOn ?? initial.resupplyOn;
+  initial.autoDuelMode = G.autoDuelMode ?? initial.autoDuelMode;
+  // 原位替换字段，已经持有 G 的调用方继续看到当前局。
+  Object.keys(G).forEach(k => delete G[k]);
+  Object.assign(G, initial);
+
   // 1b-1: scenario materialize + sync top-level FAC/getScenarioFactions()/PLAYABLE_FACS/FAC_IDENTITY/ETHOS_INIT/DIPLO_INIT
   // (src/core/scenario_loader.js); 守底 invariant: sync 后值 ≡ 原 src/data/factions.js literal
   // §8.4 W1: applyScenario 返回 §7.2 materialized contract, initGame 改读 m.* (势力杂项 + 入口/叙事)
@@ -389,6 +400,7 @@ function initGame(scenarioId){
       setRetainers(genName, 0);
     });
   }
+  updateTabs();
   renderAll();
   // §8.4 W1: 开局叙事 log 收口到 SCENARIO.initLog (v181 2 条硬编码 verbatim → m.initLog)
   m.initLog.forEach(([msg,type]) => log(msg,type));

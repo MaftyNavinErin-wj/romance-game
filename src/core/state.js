@@ -28,11 +28,11 @@
 //     只抽 G 对象本体,_unitIdCounter 等留 v181 由后续 sub-session 处理
 //   - initGame() — 选项 A 明确不动,留 v181
 
-let G={
+const createInitialGameState = () => ({
   turn:1,year:0,seasonIdx:0,
   playerFac:'wei',           // ★ 玩家控制的势力（开局选择）
   selCity:null,selFac:'wei',activeTab:'city',autoDuelMode:'none', // 'none'|'best'
-  resupplyOn:true,
+  resupplyOn:true,tutorialDone:false,
   // troopMode 已移除（v45）：城防军饷固定，野战部队按自身status计费
   supplyLines:{},        // v0.5: 玩家建立的长期补给线
   foodAlertCards:[],     // v0.5: 右下角告急卡片
@@ -58,4 +58,6 @@ let G={
   genOrigFac:{},     // B1★v71 {genName: fid} 原属势力（捕捉旧阀遗族）
   genFactionMod:{},  // B1 {genName: number} 派系系统忠诚累积修正[-20,+20]
   courtDecrees:[],   // I3 朝议buff [{fid, buffKey, effectVal, name, proposer, expiresAt}]
-};
+});
+
+let G = createInitialGameState();
