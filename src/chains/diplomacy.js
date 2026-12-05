@@ -833,8 +833,11 @@ function aiDoDiplo(fid){
 // ── D3.a 计谋 strategy + scout (v181 L10245-L10428) ──
 // ════════════════════════════════════════════════════════════════════
 
+function getStrategistRateBonus(fid){
+  return Math.max(-0.15, Math.min(0.15, (getStrategistInt(fid) - 60) / 200));
+}
+
 function _strategyRate(fid, baseRate){
-  const int_ = getStrategistInt(fid);
   // ★ D1: 丞相计谋成功率buff
   const _srBuff = G.factions[fid]?._postBuffs?.stratRate || 0;
   // SKILL_INLINE: fengchu_rate — 庞统凤雏：同旬第2计起成功率+20%/次叠加（per-faction计数）
@@ -846,7 +849,7 @@ function _strategyRate(fid, baseRate){
   G._factionSchemeCount[fid] = _facCount + 1;
   // SKILL_INLINE: qice — 荀攸·奇策：当官时用计成功率+8%
   const _xunyouBuff = (hasFacGen(fid, '荀攸') && genHasOffice('荀攸', fid)) ? 0.08 : 0;
-  return Math.max(0.05, Math.min(0.95, baseRate + Math.max(-0.15, Math.min(0.15, (int_-60)/100*0.5)) + _srBuff + _pangtongBuff + _xunyouBuff));
+  return Math.max(0.05, Math.min(0.95, baseRate + getStrategistRateBonus(fid) + _srBuff + _pangtongBuff + _xunyouBuff));
 }
 
 // ── 计谋：驱虎吞狼（强制A向B宣战）──

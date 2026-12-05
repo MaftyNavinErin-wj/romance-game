@@ -333,8 +333,9 @@ function openStrategistModal(){
     </div>`;
   }).join('');
   const curGen = gens.find(g=>g.name===cur);
+  const bonusPoints = Number((100 * getStrategistRateBonus(fid)).toFixed(2));
   const curLine = cur
-    ? `<div style="font-size:10px;color:rgba(92,74,50,.55);margin-bottom:8px">当前军师：<span style="color:${facColor}">${cur}</span>（int:${curGen?.int??'?'}）→ 计谋成功率+${Math.round(Math.max(-15,Math.min(15,(curGen?.int??60)-60)/100*50*100))}%加成</div>`
+    ? `<div style="font-size:10px;color:rgba(92,74,50,.55);margin-bottom:8px">当前军师：<span style="color:${facColor}">${cur}</span>（int:${curGen?.int??'?'}）→ 计谋成功率 ${bonusPoints > 0 ? '+' : ''}${bonusPoints} 个百分点</div>`
     : `<div style="font-size:10px;color:rgba(92,74,50,.40);margin-bottom:8px">当前军师：未任命（使用君主int）</div>`;
   const modal = document.getElementById('genericModal');
   document.getElementById('genericModalTitle').textContent = '任命军师'; // ★ v149fix: 设置弹窗标题
