@@ -383,6 +383,7 @@ function _clampMapTransform(){
   _mapTy=Math.min(pad, Math.max(visH-mapH-pad, _mapTy));
 }
 function resetMapView(){
+  if(jianghanView){ toggleJianghanMap(); return; }
   _mapScale=1.2; _mapTx=-100; _mapTy=-50;
   renderMap(); renderOverlayTransformOnly();
 }
@@ -398,6 +399,7 @@ function _debouncedMapRender(){
   _zoomRenderTimer = setTimeout(()=>{ _zoomRenderTimer=null; renderMap(); renderOverlayTransformOnly(); }, 180);
 }
 function zoomMap(delta, cx, cy){
+  if(jianghanView) return;
   const oldScale=_mapScale;
   _mapScale=Math.max(_MAP_SCALE_MIN, Math.min(_MAP_SCALE_MAX, _mapScale*(1+delta)));
   _mapTx=cx-(_mapScale/oldScale)*(cx-_mapTx);
@@ -429,6 +431,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   mapWrap.addEventListener('mouseleave', () => { _cancelMapTerrainHover(); _terrainTipLastKey=''; hideTip(); });
 
   mapWrap.addEventListener('mousedown',e=>{
+    if(jianghanView) return;
     if(e.button!==0&&e.button!==1) return;
     const svg=document.getElementById('mapSvg');
     const ctm = svg.getScreenCTM();

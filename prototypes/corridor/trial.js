@@ -116,17 +116,6 @@
     $('.meta small').textContent=names+'　'+TROOP_TYPES[getMainTroopType(army)].name+' '+getUnitTroops(army).toLocaleString('zh-CN')+'　行动力 '+ap()+' / '+calcUnitAP(army)+' AP';
     $('.date').textContent='初平元年 · 第 '+G.turn+' 旬';
   }
-  // 相邻格心的中点落在公共边上。每段曲线留在实际经过的格内。
-  function routeStroke(points){
-    if(points.length<2)return '';
-    let d='M '+points[0].x+' '+points[0].y;
-    for(let i=0;i<points.length-1;i++){
-      const a=points[i],b=points[i+1];
-      d+=(i===0?' L':' Q '+a.x+' '+a.y)+' '+(a.x+b.x)/2+' '+(a.y+b.y)/2;
-    }
-    const end=points[points.length-1];
-    return d+' L '+end.x+' '+end.y;
-  }
   function drawPath(){
     const pathLayer=$('#route');pathLayer.replaceChildren();
     if(!selected||!route||busy||advanced)return;

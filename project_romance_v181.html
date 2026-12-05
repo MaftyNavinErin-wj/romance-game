@@ -583,6 +583,19 @@ header{background:rgba(235,225,205,.98);border-bottom:1px solid rgba(80,65,40,.2
 .thp-sec-body td.lo{color:rgba(80,65,40,.4)}
 .thp-sec-body .formula{display:inline-block;padding:3px 8px;margin:4px 0;background:rgba(80,65,40,.04);border:1px solid rgba(80,65,40,.12);font-family:monospace;font-size:10px;color:rgba(44,36,22,.7);letter-spacing:.5px;word-break:break-all}
 
+.map-region-open .map-wrap{container-type:size;background:#30362b}
+.map-region-open #mapSvg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100cqw,150cqh);height:min(100cqh,66.6667cqw);overflow:hidden}
+.map-region-open .national-map-tools,.map-region-open #overlayBtns,.map-region-open #ovRoot{display:none!important}
+.map-region-open #unitPathsLayer path,.map-region-open #moveLayer path{vector-effect:non-scaling-stroke}
+#region-jianghan{margin-left:8px;white-space:nowrap}
+@media(max-width:800px){
+  .map-region-open .app{grid-template-rows:auto minmax(0,1fr) 40px;min-width:0}
+  .map-region-open header{flex-wrap:wrap;gap:4px;padding:5px 8px;min-width:0}
+  .map-region-open header>div:last-child,.map-region-open .logo-sub{display:none}
+  .map-region-open .hdr-c{max-width:100%;flex-wrap:wrap;gap:4px 7px}
+  .map-region-open .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,3fr) minmax(0,2fr)}
+  .map-region-open #leftPanel{display:none}
+}
 </style>
 </head>
 <body onclick="hideBreakdown();hideTip()" onkeydown="if(typeof handleKeyDown==='function')handleKeyDown(event)">
@@ -590,6 +603,7 @@ header{background:rgba(235,225,205,.98);border-bottom:1px solid rgba(80,65,40,.2
 <header>
   <div style="display:flex;align-items:center">
     <span class="logo">苍生问策</span>
+    <button class="btn-save-hdr" id="region-jianghan" onclick="toggleJianghanMap()" aria-pressed="false" title="切换江汉与全国地图">江汉</button>
     <span class="logo-sub">三国·苍生问策 v1.6.7</span>
   </div>
   <div class="hdr-c">
@@ -628,12 +642,12 @@ header{background:rgba(235,225,205,.98);border-bottom:1px solid rgba(80,65,40,.2
   <!-- MAP -->
   <div class="map-wrap">
     <svg class="map-svg" id="mapSvg" viewBox="0 0 960 740"></svg>
-    <div style="position:absolute;bottom:10px;right:10px;display:flex;flex-direction:column;gap:3px;z-index:10">
+    <div class="national-map-tools" style="position:absolute;bottom:10px;right:10px;display:flex;flex-direction:column;gap:3px;z-index:10">
       <button onclick="zoomMap(0.2,390,310)" style="width:26px;height:26px;background:rgba(235,225,205,.92);border:1px solid rgba(92,74,50,.3);color:var(--ink-l);font-size:15px;cursor:pointer;line-height:1">+</button>
       <button onclick="zoomMap(-0.2,390,310)" style="width:26px;height:26px;background:rgba(235,225,205,.92);border:1px solid rgba(92,74,50,.3);color:var(--ink-l);font-size:15px;cursor:pointer;line-height:1">−</button>
       <button onclick="resetMapView()" style="width:26px;height:26px;background:rgba(235,225,205,.92);border:1px solid rgba(92,74,50,.3);color:rgba(92,74,50,.55);font-size:9px;cursor:pointer;line-height:1.1;font-family:'Noto Serif SC',serif">重置</button>
     </div>
-    <div style="position:absolute;bottom:10px;left:8px;font-size:8.5px;color:rgba(92,74,50,.35);pointer-events:none;font-family:'Noto Serif SC',serif;line-height:1.6">
+    <div class="national-map-tools" style="position:absolute;bottom:10px;left:8px;font-size:8.5px;color:rgba(92,74,50,.35);pointer-events:none;font-family:'Noto Serif SC',serif;line-height:1.6">
       滚轮缩放 · 拖拽平移<br>+/-键缩放 · 0重置视角
     </div>
     <!-- 叠加层切换按钮（v43）-->
@@ -840,6 +854,7 @@ header{background:rgba(235,225,205,.98);border-bottom:1px solid rgba(80,65,40,.2
 <script src="src/render/ceremonies.js"></script>
 <script src="src/render/tooltips.js"></script>
 <script src="src/render/overlay.js"></script>
+<script src="src/render/jianghan_map.js"></script>
 <script src="src/render/map_render.js"></script>
 <script src="src/render/gen_profile.js"></script>
 <script src="src/render/boot_screens.js"></script>

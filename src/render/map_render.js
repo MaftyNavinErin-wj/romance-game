@@ -155,7 +155,7 @@ function _renderMoveRange() {
 function renderMap(){
   const svg = document.getElementById('mapSvg');
   if (!svg) return;
-  svg.setAttribute('viewBox', '0 0 960 740');
+  svg.setAttribute('viewBox', jianghanView ? '0 0 960 ' + jianghanView.rect.height * _mapScale : '0 0 960 740');
   svg.oncontextmenu = onMapRightClick;
   svg.onclick = handleMapClick;
   svg.style.cursor = G.selUnitId ? 'crosshair' : 'default';
@@ -225,7 +225,7 @@ function renderMap(){
   h += `<rect width="960" height="740" fill="url(#parchment-grad)"/>`;
 
   // ─── 静态地图层缓存（地形+道路+州名，只建一次） ───
-  h += _getStaticMapCache();
+  h += jianghanView ? jianghanTerrainLayer() : _getStaticMapCache();
 
   // ─── 粮草输送点（不做地图视觉体现） ───
 
@@ -320,6 +320,12 @@ function getUnitDisplayPos(unit){
   return hexToPixel(unit.hq ?? 0, unit.hr ?? 0);
 }
 
+function marchLineGeometry(start, steps) {
+  const points = [start, ...steps.map(p => hexToPixel(p.col, p.row))];
+  if (jianghanView) return 'path d="' + routeStroke(points) + '"';
+  return 'polyline points="' + points.map(p => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ') + '"';
+}
+
 function renderUnitsOnMap(mode = 'all'){
   const renderPaths = mode === 'all' || mode === 'paths';
   const renderIcons = mode === 'all' || mode === 'icons';
@@ -359,14 +365,10 @@ function renderUnitsOnMap(mode = 'all'){
 
     // 行进路径线 — v111: 只显示玩家部队的路线，AI部队路线隐藏
     if(renderPaths && (stackIdx===0||isSel) && unit.hexPath && unit.hexPath.length > 0 && unit.fac === G.playerFac){
-      let pts = `${pos.x.toFixed(1)},${pos.y.toFixed(1)}`;
-      unit.hexPath.forEach(hp => {
-        const pp = hexToPixel(hp.col, hp.row);
-        pts += ` ${pp.x.toFixed(1)},${pp.y.toFixed(1)}`;
-      });
+      const geometry = marchLineGeometry(pos, unit.hexPath);
       const lineCol = isSel ? col : 'rgba(92,74,50,.3)';
-      h += `<polyline points="${pts}" fill="none" stroke="rgba(0,0,0,.4)" stroke-width="3" stroke-linecap="round"/>`;
-      h += `<polyline points="${pts}" fill="none" stroke="${lineCol}" stroke-width="${isSel?2:1.2}"
+      h += `<${geometry} fill="none" stroke="rgba(0,0,0,.4)" stroke-width="3" stroke-linecap="round"/>`;
+      h += `<${geometry} fill="none" stroke="${lineCol}" stroke-width="${isSel?2:1.2}"
         stroke-dasharray="6,3" opacity="${isSel?.9:.5}" marker-end="${isSel?'url(#arrowhead)':''}"/>`;
       if(isSel && unit.hexPath.length > 0){
         const last = unit.hexPath[unit.hexPath.length-1];
@@ -465,28 +467,19 @@ function renderUnitsOnMap(mode = 'all'){
 
       // 本旬可达段（亮色实线）
       if(splitIdx > 0){
-        let pts = `${startPos.x.toFixed(1)},${startPos.y.toFixed(1)}`;
-        for(let i = 0; i < splitIdx; i++){
-          const pp = hexToPixel(preview.hexPath[i].col, preview.hexPath[i].row);
-          pts += ` ${pp.x.toFixed(1)},${pp.y.toFixed(1)}`;
-        }
-        h += `<polyline points="${pts}" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="3.5" stroke-linecap="round" pointer-events="none"/>`;
-        h += `<polyline points="${pts}" fill="none" stroke="rgba(26,122,58,.7)" stroke-width="2.2"
+        const geometry = marchLineGeometry(startPos, preview.hexPath.slice(0, splitIdx));
+        h += `<${geometry} fill="none" stroke="rgba(0,0,0,.5)" stroke-width="3.5" stroke-linecap="round" pointer-events="none"/>`;
+        h += `<${geometry} fill="none" stroke="rgba(26,122,58,.7)" stroke-width="2.2"
           stroke-linecap="round" pointer-events="none"/>`;
       }
 
       // 跨旬段（暗色虚线）
       if(splitIdx < preview.hexPath.length){
         const bridgeHp = splitIdx > 0 ? preview.hexPath[splitIdx-1] : {col: selUnit.hq, row: selUnit.hr};
-        let pts2 = '';
-        const bp = hexToPixel(bridgeHp.col, bridgeHp.row);
-        pts2 += `${bp.x.toFixed(1)},${bp.y.toFixed(1)}`;
-        for(let i = splitIdx; i < preview.hexPath.length; i++){
-          const pp = hexToPixel(preview.hexPath[i].col, preview.hexPath[i].row);
-          pts2 += ` ${pp.x.toFixed(1)},${pp.y.toFixed(1)}`;
-        }
-        h += `<polyline points="${pts2}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="3" stroke-linecap="round" pointer-events="none"/>`;
-        h += `<polyline points="${pts2}" fill="none" stroke="rgba(138,106,16,.45)" stroke-width="1.5"
+        const bridge = hexToPixel(bridgeHp.col, bridgeHp.row);
+        const geometry = marchLineGeometry(bridge, preview.hexPath.slice(splitIdx));
+        h += `<${geometry} fill="none" stroke="rgba(0,0,0,.35)" stroke-width="3" stroke-linecap="round" pointer-events="none"/>`;
+        h += `<${geometry} fill="none" stroke="rgba(138,106,16,.45)" stroke-width="1.5"
           stroke-dasharray="5,3" pointer-events="none"/>`;
       }
 
