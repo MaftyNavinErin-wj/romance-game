@@ -148,8 +148,58 @@ async function checkGoldTaxes(page) {
   assert.deepEqual(outcomes.map(outcome => outcome.card), outcomes.map(outcome => outcome.total));
 }
 
+async function checkUnitSupply(page) {
+  const outcome = await page.evaluate(() => {
+    startAs('caocao', '190');
+    const city = G.cities.chenliu;
+    const unit = G.units.find(unit => unit.fac === 'caocao');
+    const initial = structuredClone(unit);
+    const alternate = G.cities.guandu;
+    const alternateStock = alternate.storage;
+    function reset(stock, status, position = {}) {
+      Object.assign(unit, structuredClone(initial), { status }, position);
+      G.units = [unit];
+      city.storage = stock;
+    }
+    function settle(stock = city.storage) {
+      city.storage = stock;
+      processSupplyStatus();
+      const covered = isUnitSupplied(unit);
+      processUnitFood();
+      return [stock - city.storage, unit._noSupplyTurns, getUnitTroops(unit), unit.squads[0].morale, covered];
+    }
+    reset(100, 'garrison');
+    const garrison = settle();
+    reset(100, 'march');
+    const march = settle();
+    reset(1, 'march');
+    const empty = Array.from({ length: 7 }, () => settle());
+    reset(1, 'march');
+    const recovery = [settle(), settle(37)];
+    reset(100, 'march', { hq: 2, hr: 9 });
+    const outside = Array.from({ length: 7 }, () => settle());
+    reset(37, 'march');
+    const other = structuredClone(unit);
+    G.units.push(other);
+    const sharedStock = [settle(), other._noSupplyTurns];
+    return { garrison, march, empty, recovery, outside, sharedStock, untouched: alternate.storage === alternateStock };
+  });
+  console.log('#26', outcome);
+  assert.deepEqual(outcome.garrison, [18, 0, 2700, 85, true]);
+  assert.deepEqual(outcome.march, [37, 0, 2700, 85, true]);
+  assert.deepEqual(outcome.empty.map(row => row.slice(0, 3)), [
+    [1, 1, 2700], [0, 2, 2700], [0, 3, 2700], [0, 4, 2430], [0, 5, 2160], [0, 6, 1890], [0, 7, 0],
+  ]);
+  assert.deepEqual(outcome.recovery, [[1, 1, 2700, 85, true], [37, 0, 2700, 85, true]]);
+  assert.deepEqual(outcome.outside.map(row => row.slice(1, 3)), outcome.empty.map(row => row.slice(1, 3)));
+  assert.ok(outcome.outside.every(row => row[0] === 0 && row[4] === false));
+  assert.deepEqual(outcome.sharedStock, [[37, 0, 2700, 85, true], 1]);
+  assert.equal(outcome.untouched, true);
+}
+
 const cases = {
-  24: checkMigration, 29: checkGoldTaxes, 30: checkFieldSalary, 33: checkCityProduction, 60: checkFamineTooltip,
+  24: checkMigration, 26: checkUnitSupply, 29: checkGoldTaxes, 30: checkFieldSalary,
+  33: checkCityProduction, 60: checkFamineTooltip,
 };
 
 async function main() {

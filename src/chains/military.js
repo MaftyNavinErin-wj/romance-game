@@ -3641,7 +3641,7 @@ function isUnitSupplied(unit) {
   return false;
 }
 
-/** 每旬处理补给状态和断粮惩罚（在processUnitFood之前调用） */
+/** 维护每旬的补给覆盖（在军粮结算前调用）。 */
 function processSupplyStatus() {
   // 清除缓存（每旬重算）
   _supplyCache = {};
@@ -3652,79 +3652,85 @@ function processSupplyStatus() {
       city._supplyRestoreTurns--;
     }
   });
+}
 
-  G.units.forEach(unit => {
-    if (unit.fac === 'rebel') return;
+function applyUnitSupplyStatus(unit, supplied) {
+  if (supplied) {
+    unit._noSupplyTurns = 0;
+    return;
+  }
 
-    const supplied = isUnitSupplied(unit);
-    if (supplied) {
-      unit._noSupplyTurns = 0; // 补给恢复，清零
-      return;
-    }
+  // 断粮计数
+  unit._noSupplyTurns = (unit._noSupplyTurns || 0) + 1;
+  const turns = unit._noSupplyTurns;
+  const gname = unit.squads[0]?.genName || '?';
 
-    // 断粮计数
-    unit._noSupplyTurns = (unit._noSupplyTurns || 0) + 1;
-    const turns = unit._noSupplyTurns;
-    const gname = unit.squads[0]?.genName || '?';
+  const _rations = SUPPLY_RATIONS + getTechEffect(unit.fac, 'supplyRationsBonus') + (unit._extraRations||0); // ★ v115 + v132 E3
+  if (turns <= _rations) {
+    // 存粮期，仅提示
+    if (turns === 1) log(`⚠ ${gname}部 补给断绝，开始消耗存粮（剩余${_rations - turns}旬）`, 'economy');
+    return;
+  }
 
-    const _rations = SUPPLY_RATIONS + getTechEffect(unit.fac, 'supplyRationsBonus') + (unit._extraRations||0); // ★ v115 + v132 E3
-    if (turns <= _rations) {
-      // 存粮期，仅提示
-      if (turns === 1) log(`⚠ ${gname}部 补给断绝，开始消耗存粮（剩余${_rations - turns}旬）`, 'economy');
-      return;
-    }
+  const penaltyTurns = turns - _rations; // 实际惩罚旬数（第4旬=1，第5旬=2...）
 
-    const penaltyTurns = turns - _rations; // 实际惩罚旬数（第4旬=1，第5旬=2...）
+  if (penaltyTurns >= 4) {
+    // 断粮惩罚满4旬（总断粮7旬）：全军饿死/溃散
+    unit.squads.forEach(sq => { sq.troops = 0; });
+    log(`💀 ${gname}部 断粮第${turns}旬，全军饿殍溃散`, 'economy');
+    return;
+  }
 
-    if (penaltyTurns >= 4) {
-      // 断粮惩罚满4旬（总断粮7旬）：全军饿死/溃散
-      unit.squads.forEach(sq => { sq.troops = 0; });
-      log(`💀 ${gname}部 断粮第${turns}旬，全军饿殍溃散`, 'economy');
-      return;
-    }
+  // 士气惩罚（逐旬加重）
+  const moralePenalty = 15 + penaltyTurns * 5; // 15→20→25
 
-    // 士气惩罚（逐旬加重）
-    const moralePenalty = 15 + penaltyTurns * 5; // 15→20→25
+  // 士气惩罚
+  unit.squads.forEach(sq => {
+    sq.morale = Math.max(5, sq.morale - moralePenalty);
+  });
 
-    // 士气惩罚
-    unit.squads.forEach(sq => {
-      sq.morale = Math.max(5, sq.morale - moralePenalty);
-    });
+  // 逃兵：每旬maxTroops的10%
+  let totalDeserted = 0;
+  unit.squads.forEach(sq => {
+    const deserted = Math.ceil(sq.maxTroops * 0.10);
+    sq.troops = Math.max(0, sq.troops - deserted);
+    totalDeserted += deserted;
+  });
 
-    // 逃兵：每旬maxTroops的10%
-    let totalDeserted = 0;
-    unit.squads.forEach(sq => {
-      const deserted = Math.ceil(sq.maxTroops * 0.10);
-      sq.troops = Math.max(0, sq.troops - deserted);
-      totalDeserted += deserted;
-    });
+  if (totalDeserted > 0) {
+    log(`🍚 ${gname}部 断粮第${turns}旬，士气-${moralePenalty}，逃散${totalDeserted}人`, 'economy');
+  }
+}
 
-    if (totalDeserted > 0) {
-      log(`🍚 ${gname}部 断粮第${turns}旬，士气-${moralePenalty}，逃散${totalDeserted}人`, 'economy');
+function getUnitFoodAllocation(unit, getStock = city=>city.storage) {
+  if (!isUnitSupplied(unit)) return { city: null, amount: 0, supplied: false };
+
+  const foodCostBuff = G.factions[unit.fac]?._postBuffs?.foodCost || 0;
+  const demand = Math.floor(getUnitTroops(unit) * getUnitFoodRate(unit) * (1 + foodCostBuff));
+  if (demand <= 0) return { city: null, amount: 0, supplied: true };
+
+  // 保留原有规则：按格距向最近的己方城市取粮。
+  const uq = unit.hq ?? 0, ur = unit.hr ?? 0;
+  let nearest = null, nearestDistance = Infinity;
+  CITIES_DEF.forEach(def => {
+    const city = G.cities[def.id];
+    if (!city || city.fac !== unit.fac) return;
+    const distance = hexDist(uq, ur, def.q, def.r);
+    if (distance < nearestDistance) {
+      nearest = city;
+      nearestDistance = distance;
     }
   });
+  const amount = nearest ? Math.min(demand, Math.max(0, getStock(nearest))) : 0;
+  return { city: nearest, amount, supplied: amount === demand };
 }
 
 function processUnitFood() {
   G.units.forEach(unit => {
-    if(unit.fac === 'rebel') return; // 叛军无需粮食维持
-    // v88: 断粮部队不从城市扣粮（吃存粮或挨饿）
-    if((unit._noSupplyTurns || 0) > 0) return;
-    const total = getUnitTroops(unit);
-    // ★ D1: 粮耗buff（右将军/大将军）
-    const _fcBuff = G.factions[unit.fac]?._postBuffs?.foodCost || 0;
-    const consume = Math.floor(total*getUnitFoodRate(unit) * (1 + _fcBuff));
-    if (!consume) return;
-    // ★ v167fix #31: 用hex距离（而非像素距离）找最近己方城市，与补给系统一致
-    const uq = unit.hq ?? 0, ur = unit.hr ?? 0;
-    let nearest=null, minD=9e9;
-    CITIES_DEF.forEach(def => {
-      const c = G.cities[def.id];
-      if(!c || c.fac !== unit.fac) return;
-      const d = hexDist(uq, ur, def.q, def.r);
-      if(d < minD){ minD = d; nearest = c; }
-    });
-    if(nearest) nearest.storage=Math.max(0,nearest.storage-consume);
+    if (unit.fac === 'rebel') return;
+    const { city, amount, supplied } = getUnitFoodAllocation(unit);
+    if (city && amount > 0) city.storage -= amount;
+    applyUnitSupplyStatus(unit, supplied);
   });
 }
 
