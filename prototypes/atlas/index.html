@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全国地形底稿 · 苍生问策</title>
+<style>
+:root{color-scheme:light;--ink:#29382e;--muted:#5d675a;--paper:#f5f2e8;--line:#cac8b8;--red:#993e2f}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1640px;margin:auto;padding:18px clamp(12px,2.5vw,38px)}
+header{display:flex;align-items:baseline;gap:18px;border-bottom:1px solid #8e9887;padding-bottom:12px}
+h1,h2{font-family:Georgia,"Songti SC","SimSun",serif;margin:0;font-weight:650}h1{font-size:clamp(24px,3vw,38px);letter-spacing:.05em}
+header span{font-size:13px;color:var(--muted)}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(224px,265px);align-items:start;gap:24px;margin-top:14px}
+.mapbox{position:relative;background:#d4d9c6;border:1px solid var(--line);display:grid;place-items:center;overflow:hidden}
+#map{width:100%;height:min(76vh,calc((100vw - 340px)*.771));min-height:300px;display:block}
+aside{padding:4px 0}nav,.controls{display:flex;gap:5px;flex-wrap:wrap}button{font:inherit;font-size:13px;color:var(--ink);cursor:pointer;background:#f8f7f0;border:1px solid #c5c6b6;border-radius:3px;padding:6px 10px}
+button:focus-visible{outline:3px solid #af632f;outline-offset:2px}nav button{flex:1}nav button[aria-pressed=true]{background:#34493d;border-color:#34493d;color:#fff9e9}
+.controls button[aria-pressed=true]{background:#e0e5d5;border-color:#819075}.controls button[aria-pressed=true]::before{content:'✓ '}.controls{margin:9px 0 16px}
+h2{font-size:23px;line-height:1.25}aside p{font-size:13px;margin:7px 0;color:#4c574b}.section{border-top:1px solid var(--line);padding:14px 0 8px}
+.section:first-of-type{margin-top:15px}.place{paint-order:stroke;stroke:#f6f1dd;stroke-width:var(--label-outline,2.4px);stroke-linejoin:round;font-family:system-ui,"Microsoft YaHei",sans-serif;fill:#29372a;font-weight:600}
+.zone{font-family:Georgia,"SimSun",serif;fill:#394134;fill-opacity:.84;stroke:#e5e2c9;stroke-opacity:.75;stroke-width:2px;paint-order:stroke;letter-spacing:2px}
+.key{display:flex;flex-wrap:wrap;gap:4px 13px;color:#586254;font-size:12px;margin-top:8px}.key span{display:inline-flex;align-items:center;gap:6px}.key i{width:18px;height:0;border-top:3px solid var(--red)}.key .guide{border-top:2px dashed #65625d}.key .road{border-top:2px solid #907954}
+.switches{margin-top:12px}.timeline{padding-left:0;list-style:none;margin:9px 0 0}.timeline li{font-size:12px;line-height:1.55;margin:4px 0;border-left:2px solid #a2afa1;padding-left:8px}
+.sub{font-size:12px;color:#626c60}
+.replay{margin-top:8px}.replay input{width:100%;accent-color:#923d2c;display:block;margin:6px 0}.replay output{font-size:12px;color:#48574a;display:block}
+@media(max-width:850px){main{padding:10px}.layout{grid-template-columns:1fr;gap:8px}header{gap:8px;padding-bottom:6px}#map{height:auto;min-height:0;aspect-ratio:960/740}.switches{margin:5px 0}.section{padding-top:9px}.controls{margin:5px 0}aside{padding:2px 4px}.section:first-of-type{margin-top:8px}}
+@media print{main{padding:0}.layout{grid-template-columns:1fr 190px}.controls,nav{display:none}#map{height:auto}}
+</style>
+<main><header><h1>全国地形底稿</h1><span>苍生问策 · 地图美术</span></header>
+<div class="layout"><div><div class="mapbox"><svg id="map" viewBox="0 0 960 740" role="img" aria-label="游戏全国地形、城位及跨片行军图">
+<defs><clipPath id="extent"><rect id="viewClip" width="960" height="740"/></clipPath></defs>
+<g clip-path="url(#extent)">
+<image id="terrain" href="terrain.webp" width="960" height="740" preserveAspectRatio="none"/>
+<g id="proof"></g><g id="roads"></g><g id="seams"></g><g id="zones"></g><g id="route"></g><g id="cities"></g>
+</g></svg></div><div class="key"><span><i></i>实走路线</span><span><i class="road"></i>登记道路</span><span><i class="guide"></i>分块检查线</span></div></div>
+<aside><nav aria-label="取景"><button id="national" aria-pressed="true">看全国</button><button id="local" aria-pressed="false">看跨片段</button></nav>
+<div class="switches"><div class="controls" aria-label="图层">
+<button data-show="route" aria-pressed="true">行军线</button><button data-show="cities" aria-pressed="true">城位</button><button data-show="roads" aria-pressed="false">官道</button><button data-show="seams" aria-pressed="false">分块</button>
+</div></div><section class="section"><h2 id="head"></h2><p id="summary"></p></section>
+<section class="section"><h2 id="leg"></h2><p id="army"></p><div id="replay" class="replay" hidden><button id="play">回放行军</button><input id="step" type="range" min="0" max="10" value="0" aria-label="查看实走格位"><output id="stepInfo" for="step"></output></div><ul id="timeline" class="timeline"></ul></section>
+<section class="section"><p class="sub" id="boundary"></p></section></aside></div></main>
+<script src="atlas-data.js"></script>
+<script src="viewer.js"></script>
+</html>
