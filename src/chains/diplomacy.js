@@ -683,7 +683,7 @@ function aiDoDiplo(fid){
       // ★ C3: AI宣称评估 + 宣战判定
       const baseAggrWill = 1.0 - peaceWillingness(fid, other);
       // ★ B4: 外交攻击性人格（曹操×1.6，刘备×0.6，孙权×1.0）
-      const _p = AI_PERSONALITY[fid] || AI_PERSONALITY.wei;
+      const _p = getAiPersonality(fid);
       // ★ v152: strategy越高(扩张)→宣战意愿越强，ethosDistance远→额外+10%
       const _eth = G.factions[fid]?.ethos;
       const _strategyBoost = _eth ? (_eth.strategy / 100) * 0.15 : 0;
@@ -796,7 +796,7 @@ function aiDoDiplo(fid){
       // 求和判定
       const will = peaceWillingness(fid, other);
       // ★ B4: 外交攻击性越高，越不愿意求和（曹操0.89，刘备0.74，孙权0.80）
-      const _pPeace = AI_PERSONALITY[fid] || AI_PERSONALITY.wei;
+      const _pPeace = getAiPersonality(fid);
       // ★ v152: strategy越高(扩张)→求和门槛越高(越不愿和)
       const _ethPeace = G.factions[fid]?.ethos;
       const _stratPeaceBonus = _ethPeace ? (_ethPeace.strategy / 100) * 0.08 : 0;

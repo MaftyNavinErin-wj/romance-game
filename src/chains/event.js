@@ -328,7 +328,7 @@ function processPlagueSpreads(){
         log(`☠ 疫病从${city.name}蔓延至${tc.name}！${hasClinic?'医馆减轻损失':'人口大量损耗'}`,'event');
         // AI城市自动处理：根据人格选择
         if(tc.fac !== G.playerFac && tc.fac !== 'rebel'){
-          const pers = AI_PERSONALITY[tc.fac] || AI_PERSONALITY.wei;
+          const pers = getAiPersonality(tc.fac);
           const gold = G.factions[tc.fac]?.res?.gold ?? 0;
           if(pers.diploAggro < 0.5 && gold>=300){
             safeSub(G.factions[tc.fac].res, 'gold', 300);
@@ -386,7 +386,7 @@ function rollEventsV2(){
 
   // AI势力：静默处理所有事件
   triggered.filter(t=>!t.forPlayer).forEach(t=>{
-    const pers = AI_PERSONALITY[t.fid] || AI_PERSONALITY.wei;
+    const pers = getAiPersonality(t.fid);
     const choices = t.def.choices(t.ctx);
     let idx = t.def.aiChoose(t.ctx, pers);
     // 安全校验：disabled选项跳过
@@ -421,7 +421,7 @@ function rollEventsV2(){
 
 function _autoResolvePlayerEvent(evt){
   if(!_isQueuedEventStillValid(evt)) return;
-  const pers = AI_PERSONALITY[evt.fid] || AI_PERSONALITY.wei;
+  const pers = getAiPersonality(evt.fid);
   const choices = evt.def.choices(evt.ctx);
   let idx = evt.def.aiChoose(evt.ctx, pers);
   if(choices[idx]?.disabled) idx = choices.findIndex(c=>!c.disabled);

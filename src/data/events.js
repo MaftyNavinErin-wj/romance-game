@@ -1248,7 +1248,7 @@ const EVENT_DEFS = [
         if(d.rel < 30 || d.rel > 60) continue; // 好感30~60
         const facName = getFactionDef(of_)?.name||of_;
         // 根据AI人格差异化话术
-        const pers = AI_PERSONALITY[of_] || AI_PERSONALITY.wei;
+        const pers = getAiPersonality(of_);
         let pitch;
         if(pers.diploAggro > 0.6) pitch = '共分天下';
         else if(pers.diploAggro < 0.4) pitch = '匡扶汉室';

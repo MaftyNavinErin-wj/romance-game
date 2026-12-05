@@ -616,15 +616,6 @@ const MIN_SALARY_BUFFER   = 2;    // 保底储备：至少维持全军 N 旬军�
 // G2 AI 战略决策系统（Phase 1：进攻集结 + 战力评估）
 // ═══════════════════════════════════════
 
-/** 人格参数接口（Phase 1统一值，B4人格化时按势力调参） */
-// ★ B4: 君主人格化 — 三家AI行为差异化
-const AI_PERSONALITY = {
-  wei: { atkThreshold: 0.50, siegeThreshold: 0.50, diploAggro: 0.65, deployBias: +0.15, budgetBias: +0.10 }, // ★ v133: 0.8→0.65 缓解魏国过度好战
-  shu: { atkThreshold: 0.55, siegeThreshold: 0.60, diploAggro: 0.3, deployBias:  0.00, budgetBias: -0.05 },
-  wu:  { atkThreshold: 0.50, siegeThreshold: 0.55, diploAggro: 0.5, deployBias: -0.10, budgetBias:  0.00 },
-  nanman:{ atkThreshold: 0.60, siegeThreshold: 0.65, diploAggro: 0.4, deployBias: -0.10, budgetBias: -0.10 }, // ★ v146: 南蛮偏保守
-};
-
 // ═══════════════════════════════════════
 // GT1: 威胁矩阵 + 分兵逻辑
 // ═══════════════════════════════════════
@@ -776,7 +767,7 @@ function _aiGetThreatMatrix(fid) {
   // 出兵上限：威胁越高越保守（★ v146: floor 0.20→0.25，确保最低留25%后备；A+C负责回防）
   const baseDeployRatio = 0.90 - (highestThreat / (highestThreat + 5)) * 0.5;
   // ★ B4: 人格偏移（曹操敢集中兵力，孙权更保守留守）
-  const personality = AI_PERSONALITY[fid] || AI_PERSONALITY.wei;
+  const personality = getAiPersonality(fid);
   const maxDeployRatio = Math.max(0.25, Math.min(0.90, baseDeployRatio + (personality.deployBias || 0)));
   const data = { threats, highestThreat, secondThreat, maxDeployRatio };
   fac._aiThreatCache = { data, turn: G.turn, diploHash };
@@ -932,7 +923,7 @@ function _aiShouldReview(fid) {
  */
 function _aiChooseDefensePosture(unit, fid, threatEnemies) {
   if (!threatEnemies || !threatEnemies.length) return 'garrison';
-  const personality = AI_PERSONALITY[fid] || AI_PERSONALITY.wei;
+  const personality = getAiPersonality(fid);
   const threshold = personality.atkThreshold || 0.50;
 
   // ── 1. 野战胜率评估 ──
@@ -1527,7 +1518,7 @@ function aiSelectTargets(fid) {
 
   // 选最多3个目标 (v111: 2→3，避免魏国20城只打2个方向)
   const maxTargets = Math.min(3, scored.length);
-  const personality = AI_PERSONALITY[fid] || AI_PERSONALITY.wei;
+  const personality = getAiPersonality(fid);
 
   // ── 分配部队到目标 ──
   const usedUnits = new Set();
@@ -1683,7 +1674,7 @@ function aiExecuteOrders(fid) {
       );
       const evalAttackers = [unit, ...nearbyAllies];
       const wr = fuzzyEstimateWinRate(evalAttackers, nearbyEnemies, fid);
-      const personality = AI_PERSONALITY[fid] || AI_PERSONALITY.wei;
+      const personality = getAiPersonality(fid);
       // v109: 对峙超时降低门槛
       const haltTurns = unit._aiHaltTurn ? (G.turn - unit._aiHaltTurn) : 0;
       const thresholdMult = haltTurns >= 5 ? 0.70 : 1.0;
@@ -1808,7 +1799,7 @@ function aiExecuteOrders(fid) {
       if (contactEnemy) {
         // ★ v101 Bug3修复：用collectBattleSides收集实际参战双方再评估胜率
         const sides = collectBattleSides(unit);
-        const personality = AI_PERSONALITY[fid] || AI_PERSONALITY.wei;
+        const personality = getAiPersonality(fid);
         if (sides) {
           const wr = fuzzyEstimateWinRate(sides.attackers, sides.defenders, fid);
           // v109: 对峙超时降低门槛
@@ -1877,7 +1868,7 @@ function aiExecuteOrders(fid) {
       );
       const allDefenders = [unit, ...nearbyAllies];
       const wr = fuzzyEstimateWinRate(allDefenders, contactEnemies, fid);
-      const personality = AI_PERSONALITY[fid] || AI_PERSONALITY.wei;
+      const personality = getAiPersonality(fid);
       if (wr >= personality.atkThreshold) {
         aiInitiateBattle(unit);
         return;
@@ -2012,7 +2003,7 @@ function _aiTrySiege(unit, targetId, fid) {
     getUnitTroops(u) > 0
   );
 
-  const personality = AI_PERSONALITY[fid] || AI_PERSONALITY.wei;
+  const personality = getAiPersonality(fid);
   // v109: 对峙超时降低门槛（5旬+: ×0.7）
   const haltTurns = unit._aiHaltTurn ? (G.turn - unit._aiHaltTurn) : 0;
   const thresholdMult = haltTurns >= 5 ? 0.70 : 1.0;
@@ -2174,7 +2165,7 @@ function aiDoSiege(fid){
     u.siegeTarget
   );
 
-  const personality = AI_PERSONALITY[fid] || AI_PERSONALITY.wei;
+  const personality = getAiPersonality(fid);
 
   // ── B2修复：按cityId去重，每城每旬只处理一次攻城决策 ──
   const processedCities = new Set();
@@ -2843,7 +2834,7 @@ function _aiCalcBudget(fid){
   else                        militaryPct = 0.30;
 
   // ★ B4: 军费人格偏移（曹操+0.10重军事，刘备-0.05重建设）
-  const _pBudget = AI_PERSONALITY[fid] || AI_PERSONALITY.wei;
+  const _pBudget = getAiPersonality(fid);
   militaryPct += (_pBudget.budgetBias || 0);
 
   // GT3: cap 在 30%-85% 之间 (v111: 下限20→30%，确保基建有钱)

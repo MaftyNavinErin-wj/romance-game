@@ -44,7 +44,7 @@ let _scenarioMaterialized = null;
 //     genMeta, wildMeta, initialIntimacyPairs,                            // W4c 真值 (step-2 + W5a 扩 wild)
 //     WILD_GENS, pendingGenPool,                                          // W5a 真值
 //     initialPosts, initialMerit, initialRetainers,                        // W4b 真值 (W5a 扩 wild merit/retainer)
-//     aiPersonalities, relationsGraph }                                   // 未切片 / relationsGraph 暂 stub
+//     aiPersonalities, relationsGraph }                                   // relationsGraph 暂 stub
 //
 // 数据源: 全局 SCENARIOS[scenarioId] + FACTION_BASE + CITY_BASE + GEN_BASE (已 load 至顶层 const)
 //   W4a step-2: GENS_FULL adapter 输入 = GEN_BASE + sc.generals (step-1 的旧 GENS_FULL const 已弃)
@@ -163,6 +163,11 @@ function materializeScenario(scenarioId) {
   const initialRes_m = {};
   for (const [fid, sf] of Object.entries(sc.factions)) {
     initialRes_m[fid] = { ...(sf.res || {}) };
+  }
+
+  const aiPersonalities_m = {};
+  for (const [fid, sf] of Object.entries(sc.factions)) {
+    if (sf.aiPersonality) aiPersonalities_m[fid] = { ...sf.aiPersonality };
   }
 
   // reputations: { fid: number } — 起手声望 (initGame G.reputation 字面)
@@ -397,7 +402,7 @@ function materializeScenario(scenarioId) {
     initialPosts:         initialPosts_m,     // 起手官职 { genName: postName } ← sc.generals active .gamePost
     initialMerit:         initialMerit_m,     // 起手功绩 { genName: number } ← active .merit + wild/pending .wildData.merit
     initialRetainers:     initialRetainers_m, // 起手部曲 { genName: {count,type} } ← active .retainer + wild/pending .wildData.retainer
-    aiPersonalities:      {},   // (未切片) AI 性格 { fid: {...} }, 现仍走顶层 const AI_PERSONALITY
+    aiPersonalities:      aiPersonalities_m,
     relationsGraph:       {},   // (W4c subsumed) 关系数据随 genMeta[name].relations 携带, 此 slot 暂保留空
   };
 }

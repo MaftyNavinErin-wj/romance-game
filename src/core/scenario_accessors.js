@@ -48,6 +48,10 @@ function getFactionDef(fid) {
   return (_scenarioMaterialized && _scenarioMaterialized.FAC[fid]) || null;
 }
 
+function getAiPersonality(fid) {
+  return _scenarioMaterialized?.aiPersonalities[fid] || SCENARIOS['214'].factions.wei.aiPersonality;
+}
+
 function getAllFactions() {
   return (_scenarioMaterialized && _scenarioMaterialized.FAC) || {};
 }

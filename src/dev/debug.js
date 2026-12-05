@@ -1021,7 +1021,7 @@
           _showEventToPlayer({def: def, ctx: ctx});
         } else {
           // AI:走静默处理
-          const pers = (typeof AI_PERSONALITY !== 'undefined' && (AI_PERSONALITY[fid] || AI_PERSONALITY.wei)) || {};
+          const pers = getAiPersonality(fid);
           const choices = def.choices(ctx);
           let idx = def.aiChoose ? def.aiChoose(ctx, pers) : 0;
           if(choices[idx]?.disabled) idx = choices.findIndex(function(c){return !c.disabled;});
