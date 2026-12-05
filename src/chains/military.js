@@ -3195,10 +3195,12 @@ function processUnitMovement(){
       const next = unit.hexPath[0];
       const _curOnWater = isWaterHex(unit.hq, unit.hr);
       const _nextIsWater = isWaterHex(next.col, next.row);
-      const _rawCost = getHexMoveCost(next.col, next.row, troopType, _curOnWater);
+      const rawCost = getHexMoveCost(next.col, next.row, troopType, _curOnWater);
       // SKILL_INLINE: guozhan_ap — 邓艾裹毡：主将邓艾时全地形AP消耗×0.85（水域除外）
-      const _dengaiAP = (unit.squads[0]?.genName === '邓艾' && !_curOnWater && !_nextIsWater) ? 0.85 : 1.0;
-      const cost = _rawCost >= 999 ? _rawCost : Math.max(1, Math.floor(_rawCost * _dengaiAP));
+      const useDengAiBonus = unit.squads[0]?.genName === '邓艾' && !_curOnWater && !_nextIsWater;
+      const cost = useDengAiBonus && rawCost >= 1 && rawCost < 999
+        ? Math.max(1, Math.floor(rawCost * 0.85))
+        : rawCost;
       if(cost >= 999) { unit.hexPath = []; break; } // 不可通行
 
       const nextKey = hkey(next.col, next.row);
