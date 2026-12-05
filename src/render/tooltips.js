@@ -139,7 +139,7 @@ function showBreakdown(e, type, cityId){
     html += `<div class="bd-row"><span class="bd-label">季节修正</span><span class="bd-val ${sMod>=1?'pos':'neuc'}">×${sMod.toFixed(2)}（${season}季）</span></div>`;
     if(irrBonus>1) html += `<div class="bd-row"><span class="bd-label">水利加成</span><span class="bd-val pos">×${irrBonus.toFixed(2)}（水利Lv${irrLv}）</span></div>`;
     const _techFood = getTechEffect(city.fac, 'foodProdMult');
-    const _techBigCity = hasTechEffect(city.fac,'bigCityFoodBonus') && city.pop > 150000 ? getTechEffect(city.fac,'bigCityFoodBonus') : 0;
+    const _techBigCity = getBigCityFoodBonus(city);
     if(_techFood>0) html += `<div class="bd-row"><span class="bd-label">🔬 科技加成</span><span class="bd-val pos">×${(1+_techFood).toFixed(2)}（粮产科技）</span></div>`;
     if(_techBigCity>0) html += `<div class="bd-row"><span class="bd-label">🔬 屯田制</span><span class="bd-val pos">×${(1+_techBigCity).toFixed(2)}（人口>${'15万'}）</span></div>`;
     // ★ v136: 官职/朝议粮产buff

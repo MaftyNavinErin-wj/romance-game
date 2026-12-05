@@ -281,6 +281,10 @@ function calcCityCorruption(city, cityCount){
 // ── E3.a 城市经济 read (v181 L4806-L4927) ──
 // ════════════════════════════════════════════════════════════════════
 
+function getBigCityFoodBonus(city){
+  return city.pop > 150000 ? getTechEffect(city.fac, 'bigCityFoodBonus') : 0;
+}
+
 function getCityProd(city){
   const ts=getCityStats(city.tags||[]);
   const sMod=SEASON_MOD[SEASONS[G.seasonIdx]];
@@ -340,7 +344,7 @@ function getCityProd(city){
   return{
     food: Math.floor(effBaseFood*foodPopMult*ts.foodM*sMod*irrBonus * 0.50 // v124: base加值×popMult×tags×season×水利; ★ v165: foodPopMult含屯田
       * (1 + getTechEffect(city.fac, 'foodProdMult'))                        // ★ v115: 科技粮产加成
-      * (1 + (hasTechEffect(city.fac,'bigCityFoodBonus') && city.pop > 150000 ? getTechEffect(city.fac,'bigCityFoodBonus') : 0)) // 屯田制
+      * (1 + getBigCityFoodBonus(city))                                      // 屯田制
       * (1 + (city._grainBonus||0))                                          // ★ v132 G4: 丰年大收永久粮产加成
     ),
     gold: Math.floor(effBaseGold*popMult*ts.goldM*goldHarbMod*_tpMod*prefectGoldMult*getGentryGoldMult(city)*_facProdMult
