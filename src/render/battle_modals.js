@@ -976,11 +976,7 @@ function _showNextBattleConfirm(){
   }
 
   _currentBattleConfirm = _pendingBattleConfirms.shift();
-  const { playerSide, enemySide, nodeLabel, campBattle, campRole } = _currentBattleConfirm;
-
-  // ★ v138: 自动检测水战（守方/被攻方在水域）
-  const _anyDefOnWater = enemySide.some(u => isUnitOnWater(u));
-  _currentBattleConfirm._isNaval = _anyDefOnWater;
+  const { playerSide, enemySide, nodeLabel, campBattle, campRole, playerIsAttacker } = _currentBattleConfirm;
 
   // ── 营寨战专属弹窗（攻方玩家：强攻/劫营）──
   if(campBattle && campRole === 'attacker'){
@@ -1010,7 +1006,8 @@ function _showNextBattleConfirm(){
   }
 
   // ── ★ v134: 出城迎击弹窗标签 ──
-  const _isNavalConfirm = _currentBattleConfirm._isNaval; // ★ v138
+  const defenders = playerIsAttacker === false ? playerSide : enemySide;
+  const _isNavalConfirm = defenders.some(isUnitOnWater);
   if(_currentBattleConfirm.siegeInterdict){
     document.getElementById('bcLocation').textContent = '【' + nodeLabel + '】出城迎击';
   } else if(_isNavalConfirm){
@@ -1118,7 +1115,7 @@ function _showNextBattleConfirm(){
   // ★ v138: 水战火攻勾选区
   const existingNavalFire = document.getElementById('bcNavalFireArea');
   if(existingNavalFire) existingNavalFire.remove();
-  if(_isNavalConfirm){
+  if(_isNavalConfirm && playerIsAttacker !== false){
     const fireCost = getFireCost(G.playerFac);
     const _nfCanFire = canAffordFireAttack(G.playerFac, fireCost);
     const _nfRate = Math.round(calcFireRate(playerSide, enemySide)*100);
@@ -1285,11 +1282,11 @@ async function confirmBattle(fight){
       }
     }
     _duelChallenger = null;
-    // ★ v138: 读取水战火攻勾选
-    const _navalFireChecked = !!(document.getElementById('bcNavalFireCheck')?.checked);
     // ★ 用真实攻守关系调用（playerIsAttacker记录谁是真正攻方）
     const trueAtk = (pIsAtk !== false) ? playerSide : enemySide;
     const trueDef = (pIsAtk !== false) ? enemySide : playerSide;
+    const fireCheck = document.getElementById('bcNavalFireCheck');
+    const navalFire = pIsAtk !== false && trueDef.some(isUnitOnWater) && !!fireCheck?.checked && !fireCheck.disabled;
     // ★ v173: 战前位置快照（防止 doRetreat 在结算中改动 unit.hq/hr 导致动画位置错位）
     const _battlePosSnap = {};
     [...trueAtk, ...trueDef].forEach(u => {
@@ -1321,7 +1318,7 @@ async function confirmBattle(fight){
     }
     // ★ v173: 记录 push 前的战报数，用于找出本次新增的战报
     const _brLenBefore = _battleReports.length;
-    _resolveBattleEngagement(trueAtk, trueDef, nodeLabel, activeDuel, _navalFireChecked);
+    _resolveBattleEngagement(trueAtk, trueDef, nodeLabel, activeDuel, navalFire);
     // ★ v173: 播放战斗碰撞动画（仅野战、玩家方参与、非迷雾外等条件已在函数内判断）
     // ★ v175: 水战分叉 — report.isNaval 走 _playNavalBattleAnim，否则走 _playBattleCollisionAnim
     if(_battleReports.length > _brLenBefore){

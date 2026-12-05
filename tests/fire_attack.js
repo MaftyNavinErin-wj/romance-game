@@ -10,8 +10,8 @@ async function startWei(page) {
   await page.evaluate(() => { if (document.getElementById('tutOverlay')) closeTutorial(); });
 }
 
-async function openFireConfirm(page, kind, gold, wood, researched = false) {
-  await page.evaluate(({ kind, gold, wood, researched }) => {
+async function openFireConfirm(page, kind, gold, wood, researched = false, playerIsAttacker = true) {
+  await page.evaluate(({ kind, gold, wood, researched, playerIsAttacker }) => {
     if (researched) {
       const researcher = G.generals.wei.find(g =>
         !G.units.some(u => u.squads.some(sq => sq.genName === g.name)) &&
@@ -26,7 +26,7 @@ async function openFireConfirm(page, kind, gold, wood, researched = false) {
     Object.assign(G.factions.wei.res, { gold, wood });
     const player = G.units.find(u => u.fac === 'wei');
     const enemy = G.units.find(u => u.fac === 'shu');
-    const confirm = { playerSide: [player], enemySide: [enemy], nodeLabel: '火攻测试', playerIsAttacker: true };
+    const confirm = { playerSide: [player], enemySide: [enemy], nodeLabel: '火攻测试', playerIsAttacker };
     if (kind === 'ambush') {
       Object.assign(confirm, { ambushBattle: true, ambushTerrain: 'forest' });
     } else if (kind === 'camp') {
@@ -41,10 +41,10 @@ async function openFireConfirm(page, kind, gold, wood, researched = false) {
     }
     _pendingBattleConfirms.push(confirm);
     _showNextBattleConfirm();
-  }, { kind, gold, wood, researched });
+  }, { kind, gold, wood, researched, playerIsAttacker });
   await page.locator('#battleConfirmModal').waitFor();
   const check = page.locator(kind === 'naval' ? '#bcNavalFireCheck' : '#bcFireCheck');
-  return { check, text: await check.locator('..').textContent() };
+  return { check, text: await check.count() ? await check.locator('..').textContent() : null };
 }
 
 async function main() {
@@ -73,12 +73,49 @@ async function main() {
       await page.locator('#bcBtnFight').click();
       const actual = await page.evaluate(() => {
         const { gold, wood } = G.factions.wei.res;
-        return { gold, wood, fireFailed: _battleReports.at(-1)?.fireResult?.success === false };
+        const fire = _battleReports.at(-1)?.fireResult;
+        return { gold, wood, success: fire?.success, rate: fire?.rate };
       });
       console.log(kind, 'settled', actual);
-      assert.deepEqual(actual, { gold: 0, wood: 0, fireFailed: true });
+      assert.deepEqual([actual.gold, actual.wood, actual.success], [0, 0, false]);
+      if (kind === 'naval') {
+        assert.match(text, /成功率 52%/);
+        assert.equal(actual.rate, 52);
+      }
       await page.reload({ waitUntil: 'domcontentloaded' });
     }
+    await startWei(page);
+    await page.evaluate(() => Object.assign(G.factions.shu.res, { gold: 300, wood: 200 }));
+    const defense = await openFireConfirm(page, 'naval', 300, 200, false, false);
+    const shownToDefender = await defense.check.count();
+    assert.match(await page.locator('#bcLocation').textContent(), /水战/);
+    await page.evaluate(() => {
+      const staleCheckbox = document.querySelector('#bcNavalFireCheck') || document.createElement('input');
+      staleCheckbox.type = 'checkbox';
+      staleCheckbox.id = 'bcNavalFireCheck';
+      staleCheckbox.checked = true;
+      document.getElementById('battleConfirmModal').append(staleCheckbox);
+      Math.random = () => 0.99;
+    });
+    await page.locator('#bcBtnFight').click();
+    const settled = await page.evaluate(() => {
+      const report = _battleReports.at(-1);
+      const resourcePair = fid => [G.factions[fid].res.gold, G.factions[fid].res.wood];
+      return {
+        attacker: report?.atkFac,
+        defender: report?.defFac,
+        isNaval: report?.isNaval,
+        fireResult: report?.fireResult ?? null,
+        wei: resourcePair('wei'),
+        shu: resourcePair('shu'),
+      };
+    });
+    console.log('naval defense', { shownToDefender, ...settled });
+    assert.equal(shownToDefender, 0);
+    assert.deepEqual(settled, {
+      attacker: 'shu', defender: 'wei', isNaval: true, fireResult: null,
+      wei: [300, 200], shu: [300, 200],
+    });
   } finally {
     await browser.close();
   }
