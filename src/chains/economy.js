@@ -1150,8 +1150,8 @@ function aiDoTransfer(fid){
     if(amount < 200) continue;
     const dist = cityDist(city.id, donor.id);
     const lossRate = dist <= 1 ? 0.05 : dist <= 2 ? 0.12 : 0.20;
-    doTransfer(donor.id, city.id, amount, Math.ceil(dist * 1.5), lossRate);
-    log(`🚚 [AI] ${donor.name}→${city.name} 调粮${fmt(amount)}石`, 'economy');
+    const sent = doTransfer(donor.id, city.id, amount, Math.ceil(dist * 1.5), lossRate);
+    if(sent > 0) log(`🚚 [AI] ${donor.name}→${city.name} 调粮${fmt(sent)}石`, 'economy');
   }
 }
 
@@ -1323,6 +1323,9 @@ function cityDist(a,b){
 
 function doTransfer(fromId,toId,amount,turns,lossRate,silent){
   const from=G.cities[fromId],to=G.cities[toId];
+  // 按发货时实际库存确定扣粮和运输基数。
+  const sent=Math.min(amount,from.storage);
+  if(sent<=0) return 0;
   // SKILL_INLINE: muniu — 诸葛亮木牛：调粮损耗折半+速度-1旬
   const fromFid = from?.fac;
   const zglActive = fromFid && hasFacGen(fromFid, '诸葛亮') && genHasOffice('诸葛亮', fromFid);
@@ -1331,15 +1334,15 @@ function doTransfer(fromId,toId,amount,turns,lossRate,silent){
   const _liyanLoss = fromFid && hasFacGen(fromFid,'李严') && genHasOffice('李严',fromFid) ? 1.20 : 1.0;
   const effectiveLossRate = Math.min(0.95, effectiveLossRate_base * _liyanLoss);
   const effectiveTurns    = zglActive ? Math.max(1, turns - 1) : turns;
-  const net=Math.floor(amount*(1-effectiveLossRate));
-  // ★ 从源城存粮中扣除
-  from.storage=Math.max(0,from.storage-amount);
+  const net=Math.floor(sent*(1-effectiveLossRate));
+  from.storage-=sent;
   G.transfers.push({from:fromId,to:toId,fromName:from.name,toName:to.name,amount:net,turnsLeft:effectiveTurns,totalTurns:effectiveTurns,fac:from.fac}); // ★ v155fix: +fac用于到达时归属校验
   from.transferCD=6;
   if(!silent){
-    log(`🚚 ${from.name}→${to.name} 调粮${fmt(amount)}石，${effectiveTurns}旬后到达`,'transfer');
+    log(`🚚 ${from.name}→${to.name} 调粮${fmt(sent)}石，${effectiveTurns}旬后到达`,'transfer');
     renderAllLight();
   }
+  return sent;
 }
 
 // ════════════════════════════════════════════════════════════════════
