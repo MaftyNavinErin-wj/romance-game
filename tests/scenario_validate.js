@@ -423,6 +423,9 @@ function validateScenario(scenarioId) {
     if (!back) {
       warnings.push(`E.3 ${from}->${to} (type='${r.type}') 缺反向 mirror`);
     } else {
+      if (from < to && Number.isFinite(r.intimacy) && Number.isFinite(back.intimacy) && r.intimacy !== back.intimacy) {
+        errors.push(`E.3 ${from} ↔ ${to} 亲密度不一致：${r.intimacy} / ${back.intimacy}`);
+      }
       // E.7 type 对称 (table-driven)
       if (r.type && REL_TYPE_MIRROR_MAP[r.type] && REL_TYPE_MIRROR_MAP[r.type] !== back.type)
         warnings.push(`E.7 ${from}->${to} type='${r.type}' should mirror to '${REL_TYPE_MIRROR_MAP[r.type]}' but back='${back.type}'`);
