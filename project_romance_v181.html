@@ -1633,5 +1633,12 @@ showTitleScreen();
   <div id="stackPickerList"></div>
 </div>
 
+<script>
+if (location.hash === '#corridor') {
+  const trialScript = document.createElement('script');
+  trialScript.src = 'prototypes/corridor/trial.js';
+  document.body.append(trialScript);
+}
+</script>
 </body>
 </html>
