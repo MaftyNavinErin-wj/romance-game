@@ -19,24 +19,21 @@
   const ui=host.attachShadow({mode:'open'});
   ui.innerHTML=`<link rel="stylesheet" href="${base}trial.css">
     <div class="shell"><header class="bar"><span class="seal">漢</span><div class="title">关中行军图</div><span class="date"></span>
-    <nav class="views" aria-label="视野"><button id="wide">战略全览</button><button id="close">长安近景</button></nav>
     <div class="actions"><button class="quiet minor" id="reset">重试</button><button class="quiet minor" id="game">进入原地图</button></div></header>
     <main class="scene"><svg id="map" aria-label="长安、河东和洛阳行军地图" viewBox="0 0 1536 1024">
     <image id="overview" href="${base}terrain.webp" width="1536" height="1024"/>
-    <image id="detail" href="${base}detail.webp" width="780" height="500" preserveAspectRatio="none" display="none"/>
-    <defs><clipPath id="nearBounds" clipPathUnits="userSpaceOnUse"><rect id="crop" width="780" height="500"/></clipPath></defs>
     <g id="field"><g id="route" pointer-events="none"></g><g id="cities"></g><g id="stop"></g>
     <g id="unit" class="unit" role="button" tabindex="0" aria-label="选择董卓部">
     <rect x="-35" y="-52" width="76" height="68" fill="transparent"/>
     <image id="riders" href="${base}cavalry.webp" x="-34" y="-21" width="68" height="40"/>
     <g id="standard" transform="translate(10,-4) scale(.7)"><path d="M0 0V-62" stroke="#48382a" stroke-width="3"/>
     <path d="M1 -60 Q18 -65 39 -59 L35 -48 L39 -35 Q18 -41 1 -35Z" fill="#873e30" stroke="#d4b382" stroke-width="1.4"/><text x="8" y="-41">董</text></g></g></g></svg>
-    <span class="compass">北<b>↑</b></span><p class="hint"></p></main>
+    <span class="compass">北<b>↑</b></span><p class="hint">长安—洛阳走廊 · 北望河东</p></main>
     <footer><div class="panel"><div class="meta"><strong></strong><small></small></div><p class="reading" aria-live="polite"></p></div>
     <div class="controls"><button id="select" class="control">选择董卓部</button><div class="steps" aria-label="目的地"></div>
     <button class="control primary" id="go">下令行军</button><button class="control" id="turn">推进一旬</button></div></footer></div>`;
   const $=s=>ui.querySelector(s);
-  let selected=false, near=false, destination=null, route=null, busy=false, advanced=false, note='';
+  let selected=false, destination=null, route=null, busy=false, advanced=false, note='';
   const startTurn=G.turn;
   const targets=[places[0],ford,places[1]];
   function at(p){return p.col===army.hq&&p.row===army.hr}
@@ -55,11 +52,11 @@
   }
   function marker(p){
     const {x,y}=project(p.col,p.row);
-    const w=p.id==='hedong'?88:132;
-    const h=w*.72;
+    const w=p.id==='hedong'?155:225;
+    const h=w*.48;
     return `<g transform="translate(${x} ${y})" class="target" data-place="${p.id}" role="button" tabindex="0" aria-label="${p.name}">
-      <rect x="${-w/2}" y="${-h+4}" width="${w}" height="${h}" fill="transparent"/>
-      <image href="${base}fort.webp" x="${-w/2}" y="${-h+4}" width="${w}" height="${h}" preserveAspectRatio="xMidYMax meet"/><text class="place" y="37">${p.name}</text></g>`;
+      <rect x="${-w/2}" y="${-h*.65}" width="${w}" height="${h}" fill="transparent"/>
+      <text class="place" y="47">${p.name}</text></g>`;
   }
   $('#cities').innerHTML=places.map(marker).join('');
   for(const p of targets){
@@ -97,24 +94,12 @@
     $('.reading').textContent=destination.name+' · '+(pts.length-1)+' 步 / '+route.cost+' AP　'+(last===pts.length-1?'本旬可达':'本旬至格 '+route.path[last].col+'，'+route.path[last].row);
   }
   function render(){
-    const focus=project(ford.col,ford.row);
-    const left=focus.x-390,top=focus.y-250;
-    $('#detail').setAttribute('x',left);$('#detail').setAttribute('y',top);
-    $('#detail').setAttribute('display',near?'inline':'none');
-    $('#overview').setAttribute('display',near?'none':'inline');
-    // 近景的长安城门与城外街巷已绘入地形，地名和点击区仍锚定同一城格。
-    $('[data-place="changan"] image').setAttribute('display',near?'none':'inline');
-    $('#crop').setAttribute('x',left);$('#crop').setAttribute('y',top);
-    $('#field').setAttribute('clip-path',near?'url(#nearBounds)':'none');
-    $('#map').setAttribute('viewBox',near?[left,top,780,500].join(' '):'0 0 1536 1024');
-    $('#wide').setAttribute('aria-pressed',String(!near));$('#close').setAttribute('aria-pressed',String(near));
     $('#select').textContent=selected?'收起路线':'选择董卓部';
     $('#select').disabled=busy||advanced;
     $('.steps').style.display=selected?'flex':'none';
     $('.steps').querySelectorAll('button').forEach((b,i)=>{b.disabled=busy||advanced||at(targets[i]);b.setAttribute('aria-pressed',String(destination===targets[i]))});
     $('#go').hidden=!selected;$('#go').disabled=busy||advanced||!route||route.path.length<2||ap()<=0;
     $('#turn').disabled=busy||advanced;$('#game').disabled=busy;$('#reset').disabled=busy;
-    $('.hint').textContent=near?'长安东侧 · 沿河通道':'长安—洛阳走廊 · 北望河东';
     $('.reading').textContent=note||(selected?'点选目的地查看本旬走法。':'先看山川，再点董字军旗调兵。');
     const pos=project(ford.col,ford.row);
     $('#stop').innerHTML=selected?`<g class="target" data-place="ford" role="button" tabindex="0" aria-label="长安东侧" transform="translate(${pos.x} ${pos.y})"><circle r="12" fill="#2e493f" stroke="#e4d4ac" stroke-width="2"/><text class="place small" y="30">长安东侧</text></g>`:'';
@@ -130,7 +115,6 @@
   $('#map').addEventListener('click',placeClick);
   $('#map').addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)&&e.target.matches('[role=button]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
   $('#unit').onclick=select;$('#select').onclick=select;
-  $('#wide').onclick=()=>{near=false;render()};$('#close').onclick=()=>{near=true;render()};
   $('#reset').onclick=()=>location.reload();
   $('#game').onclick=()=>{host.remove();history.replaceState(null,'',location.pathname+location.search);renderAll()};
   $('#go').onclick=async()=>{
