@@ -789,12 +789,8 @@ function _confirmRedeploy(){
   if(!squads.length) return;
 
   const totalT=squads.reduce((s,sq)=>s+sq.troops,0);
-  let wLv=0,wT=0;
-  removeIndices.forEach(pi=>{
-    const e=pool[pi]; if(!e)return;
-    wLv+=e.level*e.troops; wT+=e.troops;
-  });
-  const unitLevel=wT>0?Math.round(wLv/wT):1;
+  const uniqueRemove=[...new Set(removeIndices)].sort((a,b)=>b-a);
+  const unitLevel = getRedeployBaseLevel(uniqueRemove.map(index => pool[index]));
 
   const unit=createUnit({fac:G.playerFac, spawnCityId:_rdp.cityId, squads});
   if(!unit) return;
@@ -802,7 +798,6 @@ function _confirmRedeploy(){
   unit.mobilizingTurns=2; unit._apRemaining=0;
   G.units.push(unit);
 
-  const uniqueRemove=[...new Set(removeIndices)].sort((a,b)=>b-a);
   // ★ v167fix: 部曲条目取出→写回户口本
   uniqueRemove.forEach(pi=>{
     const bp = pool[pi];

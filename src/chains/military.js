@@ -270,6 +270,16 @@ function getEffectiveSquadLevel(sq, unitLevel){
   return Math.round((inSquad * RETAINER_LEVEL + normal * unitLevel) / sq.troops);
 }
 
+function getRedeployBaseLevel(entries){
+  // 部曲等级由 getEffectiveSquadLevel 单独计入。只有整队都是部曲时才用入库前的部队基准。
+  const auxiliaries = entries.filter(entry => !entry.genName && entry.troops > 0);
+  const basis = auxiliaries.length ? auxiliaries : entries;
+  const troops = basis.reduce((sum, entry) => sum + entry.troops, 0);
+  const weightedLevel = basis.reduce((sum, entry) =>
+    sum + entry.troops * (entry.unitLevel ?? entry.level), 0);
+  return troops > 0 ? Math.round(weightedLevel / troops) : 1;
+}
+
 // ── 部队等级系统（D2）──
 // 等级 1~20，新兵基础5级，popQuality每降10分降1级，最低1级
 // lvMult = 1 + (level-1)*0.05，满级=1.95（约为5级新兵的1.63倍）
@@ -2304,7 +2314,7 @@ function aiDoDisband(fid){
             city.billetPool.push({
               id:'bp_'+G.turn+'_'+Math.random().toString(36).slice(2,6),
               troops:_retInSq, maxTroops:_retInSq,
-              type:_retType, level:RETAINER_LEVEL, billetTurn:G.turn,
+              type:_retType, level:RETAINER_LEVEL, unitLevel:unit.level || 1, billetTurn:G.turn,
               readyTurn:G.turn,
               genName:sq.genName,
             });
@@ -2617,7 +2627,7 @@ function aiDoRecruit(fid){
       const squads=[{genName:gen.name, type:mainEntry.type, troops:mainEntry.troops, maxTroops:mainEntry.maxTroops, morale:75}];
       const unit=createUnit({fac:fid, spawnCityId:cid, squads});
       if(!unit) continue;
-      unit.level=mainEntry.level; unit.exp=0;
+      unit.exp=0;
       unit.mobilizingTurns=2; unit._apRemaining=0;
       G.units.push(unit);
       pool.splice(mainIdx,1);
@@ -2626,6 +2636,7 @@ function aiDoRecruit(fid){
       // ★ v167fix: 吸收同城同兵种辅兵条目（防止辅兵永久堆积）
       const _sqMax = getSquadMax(fid);
       const sq0 = unit.squads[0];
+      const redeployedEntries = [mainEntry];
       for(let pi=pool.length-1; pi>=0; pi--){
         if(sq0.troops >= _sqMax) break;
         const bp = pool[pi];
@@ -2633,10 +2644,12 @@ function aiDoRecruit(fid){
         if(bp.readyTurn > G.turn) continue;
         const absorb = Math.min(bp.troops, _sqMax - sq0.troops);
         sq0.troops += absorb; sq0.maxTroops = Math.max(sq0.maxTroops, sq0.troops);
+        redeployedEntries.push({ ...bp, troops: absorb });
         bp.troops -= absorb;
         if(bp.troops <= 0) pool.splice(pi, 1);
       }
-      log(`⚔ [AI-${fid}] ${gen.name} 于${city.name}重编${fmt(sq0.troops)}老兵（Lv${mainEntry.level}），2旬整备`, 'economy');
+      unit.level = getRedeployBaseLevel(redeployedEntries);
+      log(`⚔ [AI-${fid}] ${gen.name} 于${city.name}重编${fmt(sq0.troops)}老兵（Lv${unit.level}），2旬整备`, 'economy');
       return; // 每旬最多redeploy一支
     }
   }
@@ -7698,7 +7711,7 @@ function _confirmBillet(uid, cityId){
       pool.push({
         id: 'bp_'+G.turn+'_'+Math.random().toString(36).slice(2,6),
         troops: _retInSq, maxTroops: _retInSq,
-        type: _retType, level: RETAINER_LEVEL, billetTurn: G.turn,
+        type: _retType, level: RETAINER_LEVEL, unitLevel: u.level || 1, billetTurn: G.turn,
         readyTurn: readyTurn,
         genName: sq.genName, // ★ v164: 绑定武将，只有此武将可用
       });
