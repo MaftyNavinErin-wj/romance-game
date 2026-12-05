@@ -146,6 +146,10 @@ function showScenarioSelect(){
   document.getElementById('titleScreen')?.remove();
   document.getElementById('scenarioScreen')?.remove();
 
+  const scenario214 = SCENARIOS['214'];
+  const cities214 = Object.keys(scenario214.cities).length;
+  const generals214 = Object.values(scenario214.generals);
+  const active214 = generals214.filter(gen => gen.status === 'active').length;
   const el = document.createElement('div');
   el.id = 'scenarioScreen';
   el.className = 'scenario-screen';
@@ -164,7 +168,7 @@ function showScenarioSelect(){
           东吴坐拥江东，水师天下无双。天下归属，在此一搏。
         </div>
         <div style="border-top:1px solid rgba(80,65,40,.12);padding-top:10px;display:flex;gap:16px;font-size:9px;color:var(--ink-ll)">
-          <span>三大势力</span><span>45城</span><span>109位武将</span>
+          <span>三大势力</span><span>${cities214}城</span><span>${active214}位在仕武将（名册${generals214.length}人）</span>
         </div>
       </div>
       <div class="scenario-card" onclick="onScenarioSelect('190')">
