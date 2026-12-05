@@ -138,7 +138,33 @@ async function assertMainGameReady(page) {
   return state;
 }
 
+async function saveSlot(page, slot) {
+  await page.locator('button[title="存档/读档"]').press('Enter');
+  const row = page.locator(`.save-slot[data-slot="${slot}"]`);
+  await row.click();
+  await page.locator('#spBtnAction').click();
+  await row.locator('.slot-fac').waitFor();
+  await page.locator('#saveOverlay button[onclick="closeSaveLoadPanel()"]').click();
+  await page.locator('#saveOverlay').waitFor({ state: 'detached' });
+}
+
+async function reopenSlot(page, slot) {
+  const url = page.url();
+  const context = page.context();
+  await page.close();
+  const next = await context.newPage();
+  next.on('dialog', dialog => dialog.accept());
+  await next.goto(url, { waitUntil: 'domcontentloaded' });
+  await next.locator('#tsLoadBtn').click();
+  await next.locator(`.save-slot[data-slot="${slot}"]`).click();
+  await next.locator('#spBtnAction').click();
+  await next.locator('#saveOverlay').waitFor({ state: 'detached' });
+  return next;
+}
+
 module.exports = {
+  saveSlot,
+  reopenSlot,
   launchGame,
   screenshot,
   start214ShuViaClicks,

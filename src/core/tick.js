@@ -298,8 +298,8 @@ async function nextTurn(){
   // ★ v130: 事件弹窗阻塞
   if(G._pendingEvent){ showNotif('请先处理当前事件','warn'); return; }
   if(_popEventQueue()) return;
-  if(_activePeaceOffer || _activeCourtCouncil){
-    showNotif('请先处理当前求和或朝议','warn');
+  if(_activePeaceOffer || _activeVassalOffer || _activeCourtCouncil){
+    showNotif('请先处理当前外交请求或朝议','warn');
     return;
   }
   // ★ v119: 胜利/失败后阻止推进（快进模式除外，允许继续观战）
@@ -703,8 +703,14 @@ async function nextTurn(){
   }
   // AI附庸弹窗
   if(_pendingVassalOffer && !_pendingBattleConfirms.length && !_battleReports.length && !_hasPopupQueued){
-    const _vo = _pendingVassalOffer; _pendingVassalOffer = null;
-    setTimeout(()=>{ try{showDiploVassal(_vo);}catch(e){console.error('弹窗链异常:vassal',e);} }, 600);
+    const offer = _pendingVassalOffer;
+    _pendingVassalOffer = null;
+    _activeVassalOffer = offer;
+    setTimeout(() => {
+      if(_activeVassalOffer !== offer) return;
+      try { showDiploVassal(offer); }
+      catch(e) { console.error('弹窗链异常:vassal', e); }
+    }, 600);
     _hasPopupQueued = true;
   }
   // ★ I3: 朝议弹窗（仅在无其他弹窗时直接弹出；有前序弹窗则由链式回调触发）

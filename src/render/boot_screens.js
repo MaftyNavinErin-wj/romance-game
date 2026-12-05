@@ -122,8 +122,10 @@ function backToTitle(){
   _activeOverlay = null;
   window._pendingCourtCouncil = null;
   _activePeaceOffer = null;
+  _activeVassalOffer = null;
   _activeCourtCouncil = null;
   delete document.getElementById('genericModal').dataset.peaceOffer;
+  delete document.getElementById('genericModal').dataset.vassalOffer;
   _duelChallenger = null;
   _pendingPeaceOffer = null;
   _pendingVassalOffer = null;

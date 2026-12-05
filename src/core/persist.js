@@ -70,6 +70,7 @@ function _serializeG(){
     _pendingCourtCouncil: window._pendingCourtCouncil,
     _activeCourtCouncil: _activeCourtCouncil,
     _pendingVassalOffer: _pendingVassalOffer,
+    _activeVassalOffer: _activeVassalOffer,
     tutorialDone: G.tutorialDone || false,
     // 1d-c: facIdentity 字段删 — G.facIdentity 现 runtime mutable on G, 已随 snap 自动序列化.
     // 旧存档 (v172-v181 格式) 仍带 meta.facIdentity, _deserializeG 兼容 overlay (见下).
@@ -188,6 +189,7 @@ function _deserializeG(jsonStr){
   _activeOverlay = null;
   window._pendingCourtCouncil = meta._pendingCourtCouncil ?? null;
   _activePeaceOffer = meta._activePeaceOffer ?? null;
+  _activeVassalOffer = meta._activeVassalOffer ?? null;
   _activeCourtCouncil = meta._activeCourtCouncil ?? null;
   _duelChallenger = null;
   _statsHistory.length = 0; // BUG 6: 清空统计图表数据

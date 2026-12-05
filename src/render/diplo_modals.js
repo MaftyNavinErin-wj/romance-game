@@ -40,6 +40,7 @@
 
 let _activeCourtCouncil = null;
 let _activePeaceOffer = null;
+let _activeVassalOffer = null;
 
 function showCourtCouncil(proposals, selected = []){
   if(!proposals || !proposals.length) return;
@@ -142,7 +143,7 @@ function showCourtCouncil(proposals, selected = []){
 
 /** ★ I3: 弹窗链尾端检查——前序弹窗（战报/俘虏/求和/附庸）关闭后，若有待处理朝议则弹出 */
 function _checkPendingCourtAfterPopup(delay = 400){
-  if(!window._pendingCourtCouncil || _activePeaceOffer || _activeCourtCouncil) return;
+  if(!window._pendingCourtCouncil || _activePeaceOffer || _activeVassalOffer || _activeCourtCouncil) return;
   const council = {proposals: window._pendingCourtCouncil, selected: []};
   window._pendingCourtCouncil = null;
   _activeCourtCouncil = council;
@@ -154,13 +155,15 @@ function _checkPendingCourtAfterPopup(delay = 400){
 }
 
 function _restoreDiplomacyDecisions(){
-  const peaceModal = document.getElementById('genericModal');
-  if(peaceModal?.dataset.peaceOffer){
-    delete peaceModal.dataset.peaceOffer;
-    peaceModal.style.display = 'none';
+  const modal = document.getElementById('genericModal');
+  if(modal.dataset.peaceOffer || modal.dataset.vassalOffer){
+    delete modal.dataset.peaceOffer;
+    delete modal.dataset.vassalOffer;
+    modal.style.display = 'none';
   }
   document.getElementById('courtModal').style.display = 'none';
   if(_activePeaceOffer) showDiploSueForPeace(_activePeaceOffer);
+  else if(_activeVassalOffer) showDiploVassal(_activeVassalOffer);
   else if(_activeCourtCouncil) showCourtCouncil(_activeCourtCouncil.proposals, _activeCourtCouncil.selected);
   else if(!_pendingPeaceOffer) _checkPendingCourtAfterPopup(0);
 }
@@ -262,6 +265,8 @@ function showDiploVassal(offer){
     : `<p style="font-size:11px;color:rgba(44,36,22,.65);line-height:1.8">${getFactionDef(suzerain)?.full}势力强横，迫使${getFactionDef(vassal)?.full}称臣纳贡（${_trText}）。</p>`;
   const modal = document.getElementById('genericModal');
   const modalBody = document.getElementById('genericModalBody');
+  _activeVassalOffer = offer;
+  modal.dataset.vassalOffer = vassal;
   document.getElementById('genericModalTitle').textContent = '外交';
   modalBody.innerHTML =
     `<div style="padding:12px 4px;text-align:center">
@@ -281,7 +286,7 @@ function showDiploVassal(offer){
     const answers = modalBody.querySelector('[data-vassal-answers]');
     answers.onclick = event => {
       const answer = event.target.closest('button');
-      if(!answer) return;
+      if(!answer || _activeVassalOffer !== offer) return;
       answers.onclick = null;
       closeModal();
       if(answer.value === 'accept') acceptVassalOffer(vassal, suzerain);

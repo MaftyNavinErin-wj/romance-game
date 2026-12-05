@@ -142,6 +142,7 @@ function initGame(scenarioId){
   }));
   _pendingPeaceOffer  = null;
   _activePeaceOffer = null;
+  _activeVassalOffer = null;
   _activeCourtCouncil = null;
   window._pendingCourtCouncil = null;
   _pendingVassalOffer = null;

@@ -50,6 +50,11 @@ function closeModal(){
     _activePeaceOffer = null;
     _checkPendingCourtAfterPopup();
   }
+  if(modal.dataset.vassalOffer){
+    delete modal.dataset.vassalOffer;
+    _activeVassalOffer = null;
+    _checkPendingCourtAfterPopup();
+  }
   const pm = document.getElementById('postModal');
   if(pm) pm.style.display = 'none';
 }
