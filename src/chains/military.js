@@ -3737,6 +3737,14 @@ function getFacUnitSalary(fid){
   });
   return s;
 }
+/** 实际发饷只结算野战部队，逐支应用维护费和科技修正后取整。 */
+function getFieldArmySalary(fid, units = G.units.filter(u=>u.fac===fid)){
+  const upkeep = G.factions[fid]?._postBuffs?.upkeep || 0;
+  const technology = getTechEffect(fid, 'salaryMult');
+  return units.reduce((sum, unit) =>
+    sum + Math.floor(getUnitTroops(unit) * getUnitSalaryRate(unit) * (1 + upkeep + technology)), 0);
+}
+
 function processUnitSalary() {
   // v45：军饷赤字链条（逃兵逻辑 v45b 修正）
   // 阶段1（即时）：欠饷 → 全军士气下降 + 无法补员
@@ -3746,14 +3754,7 @@ function processUnitSalary() {
     const fac=G.factions[fid];
     const units=G.units.filter(u=>u.fac===fid);
 
-    // 计算本旬所需军饷
-    // ★ D1: 维护费buff（左将军/大将军）
-    const _upkeepBuff = fac._postBuffs?.upkeep || 0;
-    const _techSalary = getTechEffect(fid, 'salaryMult'); // ★ v115: 精简军制
-    const needed=units.reduce((s,u)=>{
-      const t=getUnitTroops(u);
-      return s+Math.floor(t*getUnitSalaryRate(u) * (1 + _upkeepBuff + _techSalary));
-    },0);
+    const needed=getFieldArmySalary(fid, units);
 
     const available=fac.res.gold;
     fac.res.gold=Math.max(0, available-needed);

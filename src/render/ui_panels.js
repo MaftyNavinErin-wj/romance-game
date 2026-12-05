@@ -91,7 +91,7 @@ function renderLeft(){
     const buffedWood = Math.floor(woodNet * _feiyiBuff);
     const buffedIron = Math.floor(ironNet * _feiyiBuff);
     const garSalDisplay=Math.floor(totalGar*GAR_SALARY_RATE);
-    const unitSalDisplay=getFacUnitSalary(fid);
+    const unitSalDisplay=getFieldArmySalary(fid);
     const postSalDisplay=calcPostSalary(fid); // ★ v92: 补上官职俸禄
     const tributeDisplay=f._tributePaid||0; // ★ v150fix B1: 附庸纳贡扣金
     const _tradeAgrDisplay=calcTradeAgrIncome(fid); // ★ v165: 通商收入

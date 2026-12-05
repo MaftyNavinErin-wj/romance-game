@@ -105,7 +105,25 @@ async function checkCityProduction(page) {
   assert.equal(outcomes[2].coefficient, outcomes[1].coefficient);
 }
 
-const cases = { 24: checkMigration, 33: checkCityProduction, 60: checkFamineTooltip };
+async function checkFieldSalary(page) {
+  const outcome = await page.evaluate(() => {
+    startAs('shu', '214');
+    const fac = G.factions.shu;
+    fac._postBuffs = calcPostBuffs('shu');
+    showFacBreakdown(new MouseEvent('click'), 'gold', 'shu');
+    const row = [...document.querySelectorAll('#bdTip .bd-row')]
+      .find(row => row.querySelector('.bd-label')?.textContent === '野战军饷');
+    const salaryText = row.querySelector('.bd-val').textContent;
+    const before = fac.res.gold;
+    processUnitSalary();
+    return { salaryText, actual: before - fac.res.gold };
+  });
+  console.log('#30', outcome);
+  assert.equal(outcome.actual, 75);
+  assert.match(outcome.salaryText, /^-75\/旬/);
+}
+
+const cases = { 24: checkMigration, 30: checkFieldSalary, 33: checkCityProduction, 60: checkFamineTooltip };
 
 async function main() {
   const run = cases[process.argv[2]];

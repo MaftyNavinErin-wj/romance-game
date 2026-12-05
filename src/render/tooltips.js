@@ -705,7 +705,7 @@ function showFacBreakdown(e, type, fid){
   // v45：城防+野战军饷分开计算
   const totalGarrisonFac = cities.reduce((s,c)=>s+c.garrison,0);
   const garSalaryFac = Math.floor(totalGarrisonFac*GAR_SALARY_RATE);
-  const unitSalaryFac = getFacUnitSalary(fid);
+  const unitSalaryFac = getFieldArmySalary(fid);
   const salary = garSalaryFac + unitSalaryFac;  // 总军饷（兼容下方net计算）
   let html = '';
 
@@ -752,7 +752,7 @@ function showFacBreakdown(e, type, fid){
       html += `<div class="bd-row"><span class="bd-label">🏛 腐败损失</span><span class="bd-val neg">-${fmt(corruptLossFac)}/旬（基础${(_fBaseCorrupt*100).toFixed(0)}%·${_fCnt}城）</span></div>`;
     }
     html += `<div class="bd-row"><span class="bd-label">城防军饷</span><span class="bd-val neg">-${fmt(garSalaryFac)}/旬（城防${fmt(totalGarrisonFac)}兵×0.001）</span></div>`;
-    html += `<div class="bd-row"><span class="bd-label">野战军饷</span><span class="bd-val neg">-${fmt(unitSalaryFac)}/旬（统一×0.008，驻民×0.0016）</span></div>`;
+    html += `<div class="bd-row"><span class="bd-label">野战军饷</span><span class="bd-val neg">-${fmt(unitSalaryFac)}/旬（兵力×0.008，含维护费修正）</span></div>`;
     if(postSalaryFac>0){
       html += `<div class="bd-row"><span class="bd-label">官职俸禄</span><span class="bd-val neg">-${fmt(postSalaryFac)}/旬</span></div>`;
       const posts = getFacPosts(fid);
