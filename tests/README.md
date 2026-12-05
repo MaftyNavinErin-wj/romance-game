@@ -226,4 +226,4 @@ node tools/scan_stubs.js
 - `docs/phase0_static_scan.md`
 - 汇总报告：`docs/phase0_mechanism_inventory.md`
 
-注意边界：快进模式会把玩家势力交给 AI，所以 `playerOnly` 事件和所有玩家按钮入口**必然为 0**，这不是机制坏了，是测法限制。玩家路径需要单独一套测试。
+快进时规则 AI 托管玩家势力，事件仍可为当前玩家触发，并自动选择。阶段 0 扫描只记录冷却和已触发标记。运行 `node tests/player_event_paths.js`，可分别验证 190／214 普通推进的玩家事件手选和快进的自动结算。
