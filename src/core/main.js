@@ -249,6 +249,7 @@ function initGame(scenarioId){
       G.genPost[genName] = postName;
     }
   });
+  getScenarioFactions().forEach(refreshPostBuffs);
   // 初始功绩赋值
   // §8.4 W4b: active 武将功绩 ← m.initialMerit (sc.generals active .merit, 替代 legacy ALL_GENS+MERIT_INIT);
   //   wild 武将仍走 legacy getAllWildGenDefs+MERIT_INIT — 留 W5

@@ -654,6 +654,7 @@ function appointGenPost(genName, postName, fid){
   }
   G.genPost[genName] = postName;
   delete _facInfluenceCache[fid];
+  refreshPostBuffs(fid);
   // 忠诚+8
   if(G.genLoyalty[genName]!==undefined) G.genLoyalty[genName]=Math.min(100,G.genLoyalty[genName]+8);
   if(G.loyaltyAccum[genName]!==undefined) G.loyaltyAccum[genName]=Math.min(100,G.loyaltyAccum[genName]+8);
@@ -674,6 +675,7 @@ function dismissGenPost(genName, fid, silent){
   delete G.genPost[genName];
   delete _facInfluenceCache[fid];
   if(!silent){
+    refreshPostBuffs(fid);
     if(G.genLoyalty[genName]!==undefined) G.genLoyalty[genName]=Math.max(0,G.genLoyalty[genName]-3);
     if(G.loyaltyAccum[genName]!==undefined) G.loyaltyAccum[genName]=Math.max(0,G.loyaltyAccum[genName]-3);
     const rmFac = getGenFaction(genName, fid);
@@ -880,12 +882,14 @@ function getCourtDecreeBuffs(fid, settlingProduction = false){
 }
 
 function refreshPostBuffs(fid, settlingProduction = false){
+  const faction = G.factions[fid];
+  if(!faction) return;
   const buffs = calcPostBuffs(fid);
   const decrees = getCourtDecreeBuffs(fid, settlingProduction);
   for(const key of Object.keys(decrees)){
     if(Object.hasOwn(buffs, key)) buffs[key] += decrees[key];
   }
-  G.factions[fid]._postBuffs = buffs;
+  faction._postBuffs = buffs;
 }
 
 /** 应用朝议结果：选中的提案生效+派系mod */

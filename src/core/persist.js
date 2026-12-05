@@ -199,6 +199,7 @@ function _deserializeG(jsonStr){
   });
   // ★ v155fix P0: 重建GEN_MAP指向G.generals中的活跃对象（替代v154的Object.assign方案）
   _rebuildGEN_MAP();
+  getScenarioFactions().forEach(refreshPostBuffs);
   // ★ v161: 旧存档无counties → 调用initCityGentry初始化
   const _hasCounties = Object.values(G.cities).some(c => c.counties && c.counties.length > 0);
   if(!_hasCounties) initCityGentry();

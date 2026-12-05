@@ -200,9 +200,51 @@ async function recruitAfterDecree(page) {
   }
 }
 
+async function officeRecruitmentPrices(page) {
+  const results = [];
+  for (const [scenario, faction, cityId] of [
+    ['190', 'caocao', 'chenliu'], ['214', 'wei', 'xuchang'],
+  ]) {
+    await startScenario(page, scenario, faction);
+    const before = await page.evaluate(cityId => {
+      const fid = G.playerFac;
+      const expectedBuff = calcPostBuffs(fid).recruitCost;
+      const initialBuff = G.factions[fid]._postBuffs?.recruitCost ?? 0;
+      G.factions[fid]._postBuffs = calcPostBuffs(fid);
+      const price = calcRecruitCost(fid, cityId, 1000, 1);
+      openPostAction('夏侯惇', fid);
+      return { expectedBuff, initialBuff, price };
+    }, cityId);
+    await page.getByRole('button', { name: '罢免', exact: true }).click();
+    const after = await page.evaluate(cityId => {
+      const fid = G.playerFac;
+      return {
+        expectedBuff: calcPostBuffs(fid).recruitCost,
+        currentBuff: G.factions[fid]._postBuffs?.recruitCost ?? 0,
+        price: calcRecruitCost(fid, cityId, 1000, 1),
+        currentPost: G.genPost['夏侯惇'] ?? null,
+      };
+    }, cityId);
+    const order = await prepareRecruitment(page, cityId, 1000);
+    await page.locator('#recruitModal [onclick="confirmRecruit()"]').click();
+    const currentGold = await page.evaluate(() => G.factions[G.playerFac].res.gold);
+    results.push({ scenario, before, after, displayed: Number(order.sample), spent: order.gold - currentGold });
+  }
+  console.log('57', results);
+  for (const { before, after, displayed, spent } of results) {
+    assert.equal(before.initialBuff, before.expectedBuff);
+    assert.ok(before.initialBuff < 0);
+    assert.equal(after.currentPost, null);
+    assert.equal(after.currentBuff, after.expectedBuff);
+    assert.ok(after.price > before.price);
+    assert.equal(displayed, after.price);
+    assert.equal(spent, after.price);
+  }
+}
+
 const checks = {
   36: schemePreviews, 37: zeroLoyalty, 38: fractionalLoyalty, 39: cappedPrefectPreview,
-  45: currentFactionInfluence, 46: recruitAfterDecree,
+  45: currentFactionInfluence, 46: recruitAfterDecree, 57: officeRecruitmentPrices,
 };
 
 async function main() {
