@@ -90,7 +90,28 @@ async function fractionalLoyalty(page) {
   assert.deepEqual(result, [[83, 83.35], [95, 95.184444]]);
 }
 
-const checks = { 36: schemePreviews, 37: zeroLoyalty, 38: fractionalLoyalty };
+async function cappedPrefectPreview(page) {
+  await start214ShuViaClicks(page);
+  await page.evaluate(() => {
+    G.genLoyalty['赵云'] = 93;
+    G.loyaltyAccum['赵云'] = 93.184444;
+    G.genLoyalty['张飞'] = G.loyaltyAccum['张飞'] = 100;
+    G.cities.chengdu.prefect = null;
+    G.cities.hanzhong.prefect = null;
+  });
+  const results = [];
+  for (const [cityId, name, initial] of [['chengdu', '赵云', 93], ['hanzhong', '张飞', 100]]) {
+    await selectPrefect(page, cityId, name);
+    const preview = await page.locator('#genericModalBody').innerText();
+    await confirmPrefect(page);
+    const loyalty = await page.evaluate(name => G.genLoyalty[name], name);
+    results.push([preview.match(/本人忠诚 (\+\d+)/)?.[1], loyalty - initial]);
+  }
+  console.log('39', results);
+  assert.deepEqual(results, [['+7', 7], ['+0', 0]]);
+}
+
+const checks = { 36: schemePreviews, 37: zeroLoyalty, 38: fractionalLoyalty, 39: cappedPrefectPreview };
 
 async function main() {
   const ids = process.argv.slice(2);

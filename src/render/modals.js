@@ -174,7 +174,7 @@ function getPrefectAppointmentPreview(cityId, genName){
   const apFacLabel = city?.fac ? _factionLabelById(getGenFaction(genName, city.fac)) : '所属派系';
   const appointLine = isSamePrefect
     ? {tone:'neutral', text:'已为本城太守，无新增忠诚或派系满意度收益'}
-    : {tone:'good', text:`本人忠诚 +8，${apFacLabel}满意度 +2`};
+    : {tone:'good', text:`本人忠诚 +${getPrefectAppointmentLoyaltyGain(genName)}，${apFacLabel}满意度 +2`};
   const compareLine = (() => {
     if(!oldPrefect) return null;
     const oldPol = GEN_MAP[oldPrefect]?.pol ?? 0;
@@ -297,7 +297,7 @@ function openPrefectModal(cityId){
           <span style="font-family:'Noto Serif SC',serif;font-size:11px;color:${isCurrent?fc.color:'rgba(44,36,22,.75)'}">${g.name}</span>${_localBadge}
           <span style="font-size:8px;color:${hintCol}">${hint}</span>
         </div>
-        <div style="font-size:9px;color:rgba(92,74,50,.45)">政${g.pol} · 💰+${goldDisplay}% · 🌿+${moralePt}/旬${isCurrent?'':' · <span style="color:#60c060">任命+8忠诚</span>'}</div>
+        <div style="font-size:9px;color:rgba(92,74,50,.45)">政${g.pol} · 💰+${goldDisplay}% · 🌿+${moralePt}/旬${isCurrent?'':` · <span style="color:#60c060">任命+${getPrefectAppointmentLoyaltyGain(g.name)}忠诚</span>`}</div>
       </div>
       ${isCurrent ? `<span style="font-size:9px;color:#8a7040">✓任职</span>` : `<span style="font-size:9px;color:rgba(92,74,50,.35)">任命→</span>`}
     </div>`;
@@ -305,7 +305,7 @@ function openPrefectModal(cityId){
 
   const html = `<div style="font-size:11px;color:rgba(92,74,50,.55);padding:10px 12px 8px;border-bottom:1px solid rgba(80,65,40,.10)">
     <b style="color:${fc.color};font-family:'Noto Serif SC',serif">${city.name}</b> · 任命太守
-    <span style="font-size:9px;margin-left:6px">（太守提供政治加成；在外或兼官时buff减半；任命可+8忠诚）</span>
+    <span style="font-size:9px;margin-left:6px">（太守提供政治加成；在外或兼官时buff减半；任命最多+8忠诚）</span>
   </div>
   ${city.prefect ? `<div onclick="setPrefect('${cityId}',null)" style="display:flex;align-items:center;gap:8px;padding:7px 10px;cursor:pointer;border-bottom:1px solid rgba(80,65,40,.08);color:rgba(92,74,50,.40);font-size:10px" onmouseover="this.style.background='rgba(192,48,48,.04)'" onmouseout="this.style.background=''">
     <span style="font-size:12px">✕</span> 撤销太守任命

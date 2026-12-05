@@ -1667,11 +1667,22 @@ function clearPrefectByGen(genName){
   });
 }
 
-function changeDutyLoyalty(genName, delta){
+const PREFECT_APPOINTMENT_LOYALTY = 8;
+
+function getDutyLoyaltyAfterChange(genName, delta){
+  const current = G.loyaltyAccum?.[genName] ?? G.genLoyalty[genName];
+  return Math.max(0, Math.min(100, current + delta));
+}
+
+function getPrefectAppointmentLoyaltyGain(genName){
   const displayed = G.genLoyalty[genName];
-  if(displayed === undefined) return;
-  const current = G.loyaltyAccum?.[genName] ?? displayed;
-  const next = Math.max(0, Math.min(100, current + delta));
+  if(displayed === undefined) return 0;
+  return Math.round(getDutyLoyaltyAfterChange(genName, PREFECT_APPOINTMENT_LOYALTY)) - displayed;
+}
+
+function changeDutyLoyalty(genName, delta){
+  if(G.genLoyalty[genName] === undefined) return;
+  const next = getDutyLoyaltyAfterChange(genName, delta);
   if(G.loyaltyAccum) G.loyaltyAccum[genName] = next;
   G.genLoyalty[genName] = Math.round(next);
 }
@@ -1688,11 +1699,13 @@ function setPrefect(cityId, genName){
   const oldPrefect = city.prefect;
   city.prefect = genName || null;
   const cityFac = city.fac;
+  let loyaltyGain = 0;
 
   // 太守任命忠诚度效果
   if(genName && genName !== oldPrefect){
     // 新任太守：+8忠诚（封官稳人心）
-    changeDutyLoyalty(genName, 8);
+    loyaltyGain = getPrefectAppointmentLoyaltyGain(genName);
+    changeDutyLoyalty(genName, PREFECT_APPOINTMENT_LOYALTY);
     addGenChronicle(genName, `受命为${city.name}太守，忠心倍增。`);
     if(cityFac && getScenarioFactions().includes(cityFac)){
       // ★ B1 降将任太守事件
@@ -1726,7 +1739,7 @@ function setPrefect(cityId, genName){
   renderAllLight();
   if(genName){
     if(genName === oldPrefect) showNotif(`${genName} 已是 ${city.name} 太守`, 'info');
-    else showNotif(`${genName} 已就任 ${city.name} 太守（忠诚+8）`, 'ok');
+    else showNotif(`${genName} 已就任 ${city.name} 太守（忠诚+${loyaltyGain}）`, 'ok');
   }
 }
 
