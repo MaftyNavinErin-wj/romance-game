@@ -97,9 +97,24 @@ async function checkLocalGovernorEvent(page) {
 async function checkGovernorBirthplace(page, scenario) {
   await startGame(page, scenario.faction, '214');
   const result = await page.evaluate(async ({ city, county, governor, post }) => {
-    setPrefect(city, governor);
-    if (post) appointGenPost(governor, post, G.playerFac);
     const countyIndex = G.cities[city].counties.findIndex(c => c.name === county);
+    if (post) {
+      const startingLoyalty = G.cities[city].counties[countyIndex].loyalty;
+      assertAppointment(appointGenPost(governor, post, G.playerFac), post);
+      window.__visualSetFF(true);
+      try {
+        await nextTurn();
+      } finally {
+        window.__visualSetFF(false);
+      }
+      // 兼任已跨旬完成，测量仍从原始属县忠诚开始。
+      G.cities[city].counties[countyIndex].loyalty = startingLoyalty;
+      G.cities[city].gentry = _aggregateGentry(G.cities[city]);
+    }
+    assertAppointment(setPrefect(city, governor), governor);
+    function assertAppointment(ok, title) {
+      if (!ok) throw new Error(`任命未成功 ${title}`);
+    }
     const before = G.cities[city].counties[countyIndex].loyalty;
     showCountyTip({ stopPropagation() {}, clientX: 100, clientY: 100 }, city, countyIndex);
     const tip = document.getElementById('bdTip');
@@ -108,10 +123,12 @@ async function checkGovernorBirthplace(page, scenario) {
     const birthplace = getGenBirthplace(governor);
     const home = [getGenHomeCity(governor), getGenHomeCounty(governor)];
     await nextTurn();
-    return { birthplace, home, governorLines, before, after: G.cities[city].counties[countyIndex].loyalty };
+    return { birthplace, home, governorLines, before, post: G.genPost[governor],
+      after: G.cities[city].counties[countyIndex].loyalty };
   }, scenario);
   console.log('#' + scenario.issue + ' 太守籍贯与属县结算', scenario.governor, result);
   assert.deepEqual(result.home, scenario.home);
+  if (scenario.post) assert.equal(result.post, scenario.post);
   assert.equal(Math.round(result.after * 100) / 100, scenario.loyalty);
   assert.equal(result.governorLines.some(line => line.includes('本县')), Boolean(scenario.home[1]));
 }

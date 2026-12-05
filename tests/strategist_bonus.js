@@ -17,11 +17,17 @@ async function check(scenario, faction, name) {
         button.getAttribute('onclick').includes("'" + name + "'"));
       appoint.click();
       openStrategistModal();
-      return { label: body.firstElementChild.children[1].textContent, rate: _strategyRate(faction, 0.5) };
+      return {
+        label: body.firstElementChild.children[1].textContent,
+        strategist: G.factions[faction].strategist,
+        officeBonus: calcPostBuffs(faction).stratRate,
+        rate: _strategyRate(faction, 0.5),
+      };
     }, { faction, name });
     console.log(scenario, result);
     assert.match(result.label, /\+15\s*个百分点/);
-    assert.equal(result.rate, 0.65);
+    assert.equal(result.strategist, name);
+    assert.equal(result.rate, 0.65 + result.officeBonus);
   } finally {
     await browser.close();
   }

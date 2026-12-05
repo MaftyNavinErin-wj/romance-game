@@ -4,18 +4,29 @@ const assert = require('node:assert/strict');
 const { launchGame } = require('./visual_common');
 
 async function checkScenario(page, scenario, faction, cityId, prefect) {
-  const rows = await page.evaluate(({ scenario, faction, cityId, prefect }) => {
+  const rows = await page.evaluate(async ({ scenario, faction, cityId, prefect }) => {
     startAs(faction, scenario);
     if (document.getElementById('tutOverlay')) closeTutorial();
     const city = G.cities[cityId];
     const tech = G.factions[faction]._tech;
-    for (const owned of Object.values(G.cities).filter(c => c.fac === faction)) {
-      owned.prefect = null;
-    }
+    city.prefect = null;
     const evt = new MouseEvent('mouseover');
     const tip = document.getElementById('bdTip');
 
-    return [null, prefect, null].map(appointee => {
+    const rows = [];
+    for (const appointee of [null, prefect, null]) {
+      if (!appointee && city.prefect) {
+        window.__visualSetFF(true);
+        try {
+          await nextTurn();
+        } finally {
+          window.__visualSetFF(false);
+        }
+      }
+      // 隔离测量城市，推进时触发的任命不会影响势力对照。
+      for (const owned of Object.values(G.cities)) {
+        if (owned.fac === faction && owned !== city) owned.prefect = null;
+      }
       setPrefect(cityId, appointee);
       const outcomes = [false, true].map(researched => {
         if (researched) tech.researched.add('pol4');
@@ -28,8 +39,9 @@ async function checkScenario(page, scenario, faction, cityId, prefect) {
         showFacBreakdown(evt, 'gold', faction);
         return { gold, cityBonus, cityGold, factionBonus: tip.textContent.includes('明镜高悬') };
       });
-      return { prefect: city.prefect, outcomes };
-    });
+      rows.push({ prefect: city.prefect, outcomes });
+    }
+    return rows;
   }, { scenario, faction, cityId, prefect });
   console.log(scenario, cityId, JSON.stringify(rows));
   return rows;
