@@ -1,0 +1,76 @@
+<style>.romance-recap{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;font-size:13px;line-height:1.65;color:#2C2C2A;border:0.5px solid #E3E1D9;border-radius:12px;overflow:hidden;background:transparent}.romance-recap table{width:100%;table-layout:fixed;border-collapse:collapse}.romance-recap th,.romance-recap td{text-align:left;vertical-align:top;padding:11px 12px;border-bottom:1px solid #E3E1D9;overflow-wrap:anywhere;font-weight:400}.romance-recap thead th{background:#F7F6F2;color:#5F5E5A;font-weight:500}.romance-recap td:first-child{font-weight:500}.romance-recap .group th{padding:10px 12px;font-weight:500;font-size:14px}.romance-recap .state{display:block;color:#888780;font-size:11px;margin-bottom:4px}.romance-recap strong{font-weight:500}.romance-recap .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media(max-width:480px){.romance-recap{font-size:12px}.romance-recap th,.romance-recap td{padding:9px 7px}}</style>
+<div class="romance-recap">
+<h2 class="sr-only">Project Romance AI 讨论完整总结：以人为本的目标、标签约束、人物历史、动态判断与受控输出、多 Agent 与暂缓的 bot 方向、长期记忆和成本风险，以及未决设计。</h2>
+<div style="padding:16px 18px;background:#F1EFE8">
+<div style="font-size:15px;font-weight:500">AI 驱动人物：人生记录、动态反应与可控输出</div>
+<div style="font-size:11px;color:#5F5E5A;margin-top:5px">Romance recap · 2026-11-30｜已确认＝制作人明确要求或既有原则；方案建议＝讨论中的 potential solution；假想例子不代表史实或现有功能。整理不构成实装授权。</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:1px;background:#E3E1D9">
+<div style="grid-column:span 2;background:#F7F6F2;padding:9px 7px;border-top:3px solid #5F5E5A;font-size:12px;text-align:center">定位与玩家体验</div>
+<div style="grid-column:span 2;background:#F7F6F2;padding:9px 7px;border-top:3px solid #185FA5;font-size:12px;text-align:center">标签与判断</div>
+<div style="grid-column:span 2;background:#F7F6F2;padding:9px 7px;border-top:3px solid #185FA5;font-size:12px;text-align:center">人物的一本书</div>
+<div style="grid-column:span 2;background:#F7F6F2;padding:9px 7px;border-top:3px solid #534AB7;font-size:12px;text-align:center">输出与表达</div>
+<div style="grid-column:span 2;background:#F7F6F2;padding:9px 7px;border-top:3px solid #5F5E5A;font-size:12px;text-align:center">Agent 与对手</div>
+<div style="grid-column:span 2;background:#F7F6F2;padding:9px 7px;border-top:3px solid #185FA5;font-size:12px;text-align:center">读取与开销</div>
+<div style="grid-column:span 2;background:#F7F6F2;padding:9px 7px;border-top:3px solid #534AB7;font-size:12px;text-align:center">风险与 harness</div>
+<div style="grid-column:span 2;background:#F7F6F2;padding:9px 7px;border-top:3px solid #5F5E5A;font-size:12px;text-align:center">判断与待定</div>
+</div>
+<table aria-label="AI 驱动人物完整讨论 recap">
+<colgroup><col style="width:17%"><col style="width:44%"><col style="width:39%"></colgroup>
+<thead><tr><th>环节／项目</th><th>规则与状态</th><th>逻辑与 takeaway</th></tr></thead>
+<tbody>
+<tr class="group"><th colspan="3" style="background:#F1EFE8;color:#444441">一、定位：让玩家 root 在这一局的人身上</th></tr>
+<tr><td>有侧重点的大战略</td><td><span class="state">已确认 · 制作人目标</span>游戏以人为本，希望玩家 root 在不同武将上，而不只是收集名将、一路打打杀杀；人—关系—派系—地方与统治是核心联系。</td><td>吸引力不只来自开局就认识的名将，也来自<strong>这一局共同经历过事情的人</strong>。不把 AI 当另一套独立卖点。</td></tr>
+<tr><td>生成式是本轮主线</td><td><span class="state">已确认 · 本轮重点</span>重点是人物表达及其背后的政治生态，模型应让机制与体验都更鲜活、dynamic，不是数值算完后修饰一句话。对手 LLM 另有价值，但已暂缓。</td><td>“表达”不只指措辞。先弄清人物怎样理解事情，再让玩家感受到；不能把人物表达预先降成辅助润色。</td></tr>
+<tr><td>已有设计脊柱</td><td><span class="state">已确认 · 既有约束</span>岗位少、主要工作方向清楚；不是 RPG，不细管每人每旬行动；少操作、readable。任何人被使用时都有价值，不要求人人有岗。</td><td>人物资料可以丰富，玩家不必全员阅读或逐个安抚。<strong>复杂藏在人物处境中，不变成更多日常操作。</strong></td></tr>
+<tr><td>Slide 的启发</td><td><span class="state">材料内容＋助手解读</span>所给 slide 的“可积累的长期关系”与“多 Agent 驱动、可积累历史的动态社会”，可连接到人物的共事、信任、分歧和相互倚重。</td><td>借鉴的是关系与历史的连续性，不是照搬陪伴型聊天或全功能开放世界；多 Agent 也不因此成为硬要求。</td></tr>
+<tr><td>为什么用 AI</td><td><span class="state">观察与判断 · 效果未验证</span>规则并非绝对做不到。潜力在于合理理解未被逐条写过的真实经历组合，并形成一致、可读的反应。事件生成与战后复盘不作为当前主线。</td><td>不是故意把公式写不完，而是<strong>少写组合特例，仍能把人理解对</strong>。漂亮文案、复杂程度与模型调用量都不是成功证明。</td></tr>
+<tr class="group"><th colspan="3" style="background:#E6F1FB;color:#0C447C">二、人物标签：保留底色，让处境参与判断</th></tr>
+<tr><td>Parallel 的 framing</td><td><span class="state">已确认 · 人物标签 recap</span>按含义分组、标签平铺，可并存、可为空；有依据的联系可以保留，不互相覆盖。同乡、同族、同出身、同派是不同关系。</td><td><strong>有联系，但含义清楚。</strong>不能因模型需要方便理解，就把这些关系压成一个笼统的“自己人”。</td></tr>
+<tr><td>能力不等于标签</td><td><span class="state">已确认 · 人物标签 recap</span>能力与职类是独立系统；职类不是任命分类。技能、任职不会因为写入人物书就全部标签化；出身、籍贯不能由能力推断。</td><td>让张飞任太守，不等于自动把他改成文臣，也不等于政治能力必然上涨。成长规则与标签变化须分别决定。</td></tr>
+<tr><td>空白与同义</td><td><span class="state">已确认 · 人物标签 recap</span>空白不等于中立、务实或寒门；模型不能补造缺失人格。同义依据统一，一件事不因多处记录而重复奖罚。</td><td>两套崇汉是否区分强弱尚未定；<strong>缺 values 不证明信念更弱</strong>，也不能把资料齐全当作更坚定。</td></tr>
+<tr><td>标签作为缰绳</td><td><span class="state">制作人方向＋方案建议</span>大逻辑仍基于标签。建议由设计明确核心含义与不能越过的边界，模型结合真实处境判断哪些考虑相关、谁更重要，不能任意反转人物底色。</td><td>标签不是所有事件的固定答案，也不是可随口改写的提示。<strong>立场有约束，具体理解有空间。</strong>务实不默认削弱信念，性格不统一压成倍率。</td></tr>
+<tr><td>崇汉与篡汉</td><td><span class="state">假想游戏例子 · 非史实断言</span>按用户“曹操篡汉”的局面讨论：若崇汉定义为维护汉室，则不能因私人恩义就赞同篡汉；但同样反对，可能因真实恩义或此前冲突而对主君形成不同程度的失望。</td><td>对事情的意见、对主君的总体支持、是否离开不是一回事。不得由一次判断直接跳到叛变；只给“崇汉＋篡汉”时，普通规则已经足够。</td></tr>
+<tr><td>轻反应与大反馈</td><td><span class="state">已确认 · 人物标签 recap</span>轻量 reaction 可以没有数值后果；不赞成一次决策不自动降低总体支持，不以拒令制造人物感。大反馈可以由长期经历、关系与当下局势共同形成。</td><td><strong>他们听我的，但有自己的想法。</strong>反应可以是认可、信任或担忧，不是每次皱眉都暗中累计惩罚。</td></tr>
+<tr class="group"><th colspan="3" style="background:#E6F1FB;color:#0C447C">三、人物的一本书：记录人生，而不是累计怨气</th></tr>
+<tr><td>记录的范围</td><td><span class="state">制作人提出的方向 · 格式未定</span>每个人物积累政治与战争经历、自身数值及对人物和势力的相关数值演变、与他人的互动，作为以后反应的依据。</td><td>数值说明发生了变化，<strong>事情经过说明变化为何有意义</strong>。只有加减分流水账，模型仍只是在重算账。</td></tr>
+<tr><td>三种内容分开</td><td><span class="state">方案建议</span>区分真实事件、人物当时的理解、已经落实的结果；例如被调离是事实，觉得受排挤是理解，已发生的支持变化是结果。</td><td>后来可以修正理解，但不能回写旧事实。避免模型的一次解释变成下一次判断的虚假历史。</td></tr>
+<tr><td>具体的人际与地方联系</td><td><span class="state">既有原则＋方案建议</span>保留与谁、在何处、共同经历了什么，以及本人实际知道的内容；数值变化要能指回事由。共同事件可共用事实记录，但每个人的参与和知情不同。</td><td>信任一个异派人物，不等于认可整个派系；任职某城，也不自动改写籍贯、家族根基。记录越丰富，越要分清关系。</td></tr>
+<tr><td>张飞任太守</td><td><span class="state">假想经历 · 非现有功能</span>张飞任太守，与异派文臣甲共同经历守城，对方确有实际贡献；后来调张飞回前线、由甲接任，模型可结合这段共事判断他对交接的反应。</td><td>他可以保留性格，却开始在意城交给谁、信任哪个具体的人。<strong>不必先变成人格不同的文臣，人生已能产生区别。</strong>只有同城记录时不能编出守城功劳。</td></tr>
+<tr><td>哪些可以改变</td><td><span class="state">方案建议 · 未批准改变范围</span>履历随事实增加；关切、关系与具体任用倾向可作为动态候选。能力成长需另有规则；性格和信念是否变化需明确边界，身份事实不能随经历任意改写。</td><td>不必每产生一点变化就新增标签，也不把任职自动等同成长。先讨论变化的方面，不预设一条人物养成路线。</td></tr>
+<tr><td>需要预写多少 combo</td><td><span class="state">观察与判断</span>制作人要明确允许变化的方面、可产生的游戏结果及限制，不必预先写出所有人物、关系、事件顺序的组合答案。</td><td><strong>没逐条写过，但玩家看得懂为什么如此</strong>，才是目标。只有模型能写解释、不产生实际区别，或同样输入随机换答案，都不算涌现。</td></tr>
+<tr class="group"><th colspan="3" style="background:#EEEDFE;color:#3C3489">四、输出端：机制框住后果，表达呈现人物</th></tr>
+<tr><td>只能在游戏里做事</td><td><span class="state">已确认 · 制作人硬边界</span>不走开放对话任意改变世界的方向。输出必须受游戏机制限制，不能凭模型文字产生不存在的物品、兵种、能力或时代越界内容。</td><td>三国不能靠一句话造出火箭大炮。<strong>模型理解复杂人生，不等于获得创造游戏规则的权力。</strong></td></tr>
+<tr><td>判断与结算分工</td><td><span class="state">Potential solution · 未定</span>游戏给真实处境及本次允许的结果，模型给人物判断，游戏检查对象、条件、幅度后落实；数值计算仍由规则承担。</td><td>“较轻／通常／较重”只是讨论过的有限选项示例，不是已定分档。有限输出不等于所有人物必须走同一种反应。</td></tr>
+<tr><td>不统一塞进政治支持</td><td><span class="state">已确认原则 · 修正前轮过窄建议</span>各类标签作用于相关事件和关系，不必都通过政治支持；认识人物也是输出。哪些关系、支持或其他结果开放给模型，仍未决定。</td><td>不能把人物书做成更复杂的忠诚扣分器。也不能因解释动听，擅自打通政治支持与属县等尚未批准的作用。</td></tr>
+<tr><td>当次反应与后续影响</td><td><span class="state">方案建议</span>允许反应后没有数值后果；重要经历也可能留下会影响下次判断的认识或关系。旧事提供理解依据，不在每次读到时重新奖罚。</td><td>既不要求每段经历兑现效果，也不能所有经历结算完就消失。动态来自连续的人生，而非不断追加触发条。</td></tr>
+<tr><td>Narrative 的位置</td><td><span class="state">展示方向 · 表达同样重要</span>在事实与反应确定后鲜活表达，措辞可以变，人物依据与实际结果不能漂移。不能机制没发生，台词却宣布结盟、起兵或发明成功。</td><td>不是“机制没用，靠写得好补救”。<strong>文字让玩家读懂这个人，机制让他的变化有实际分量。</strong>表达不能再被记成虚假新史实。</td></tr>
+<tr class="group"><th colspan="3" style="background:#F1EFE8;color:#444441">五、多 Agent 与 bot：不把组织方式当成体验目标</th></tr>
+<tr><td>每人一本书 ≠ 每人一个 Agent</td><td><span class="state">非 RPG 为已确认边界；具体做法为建议</span>人物可有独立履历与立场，在有关事情发生时形成反应；不要求每个武将持续定目标、规划日常和互相聊天。</td><td>连续性可以留在历史与状态里。共用模型不等于共用人格，每人仍按自己的信息和经历判断。</td></tr>
+<tr><td>动态社会从何而来</td><td><span class="state">设计判断</span>人物反应通过获准的游戏结果改变其他人的处境，产生新经历，才形成社会动态；仅在传记中宣布“两人结党”不算真实变化。</td><td><strong>后果相互影响，不是模型互聊很多轮。</strong>轻反应可以到此为止，不强制全员连锁表态。</td></tr>
+<tr><td>对手 LLM 的方向</td><td><span class="state">曾讨论的方案建议 · 当前暂缓</span>模型决定目标、用人、兵力投入及改变计划的条件；游戏负责合法动作与结算。对手也应承担实际存在的人事与政治后果，而非只按统率排序。</td><td>让它真正在下同一盘棋，不只是输出“积极进攻”。不能凭模型编造战术效果，不能偷看玩家计划或未知信息。</td></tr>
+<tr><td>连续计划与智斗</td><td><span class="state">曾讨论的方案建议 · 当前暂缓</span>对手记住此前意图、观察到的行动与结果；局势变化时调整，不逐旬失忆或死守旧计划。用户称已有 Claude 接入，本轮未核查完成度。</td><td>智斗要表现为可观察、可应对的行动。合法且解释漂亮的计划也可能很差，不默认 LLM 必然强过原 bot。</td></tr>
+<tr class="group"><th colspan="3" style="background:#E6F1FB;color:#0C447C">六、几十年历史：完整保存，有限读取</th></tr>
+<tr><td>存储、上下文、总开销</td><td><span class="state">工程观察 · 未做项目实测</span>历史保存在游戏里不占模型上下文；送入模型的内容才占本次输入。存得下、读得准、整局用得起，是不同问题。</td><td>不能把上百本书逐旬全读，也不能只靠更大的窗口。<strong>装得进不等于准确使用。</strong></td></tr>
+<tr><td>记录与调用分开</td><td><span class="state">Potential solution · 未实现</span>事件与数值变化由游戏记录，不每旬调用模型写小说。有关事情或有意义的持续变化出现时，再处理相关人物；普通既定结算不必反复解释。</td><td><strong>实时记录不等于实时推理。</strong>这与少操作、无需全员每旬表态的设计方向一致。</td></tr>
+<tr><td>三层读取材料</td><td><span class="state">Potential solution · 未实现</span>保留完整原始历史；维护可回查的人物当前状态与经历概览；本次取有关的历史原文。当前数值直接取游戏状态，不从传记重新推算。</td><td>人物书可以厚，每次输入不能无界增长。概览是帮助找材料，不是替代原始事实。</td></tr>
+<tr><td>怎样找回旧事</td><td><span class="state">方案建议 · 读取质量待验证</span>结合人物、地点、事件联系、重要经历与近期变化选材料；旧信任要连同后来的冲突或和解考虑。疑问可回查，不能只取最近几旬。</td><td>省读取的代价是可能漏掉关键旧事。不能保证人生每个细节随时参与判断，目标是重要经历可找回、人物长期连贯。</td></tr>
+<tr><td>整局 token 算例</td><td><span class="state">假设算例 · 已核算，非成本实测</span>假设 100 人、50 年、每人每旬一次，每年 36 旬：100 × 50 × 36＝180,000 次；每次假设输入 4,000 token，则合计 720,000,000，即 7.2 亿输入 token。</td><td>36 旬／年来自用户设定，其余是量级假设；不含输出、摘要和复查。即使每次输入短，<strong>全员逐旬调用仍然昂贵</strong>，不是项目预算或价格承诺。</td></tr>
+<tr><td>两种开销都要管</td><td><span class="state">方案建议 · 无已定数值上限</span>同时限制单次输入输出与整局调用量；全势力大事仍可能集中涉及很多人。摘要、回查与失败重试也属于实际工作量。</td><td>不能只控制上下文长度就宣称成本解决。最终需看事件频率、涉及人数、实际分词及模型用量。</td></tr>
+<tr class="group"><th colspan="3" style="background:#EEEDFE;color:#3C3489">七、Harness：不仅框住动作，还要防止把人读错</th></tr>
+<tr><td>记什么、读什么、做什么、如何纠错</td><td><span class="state">本轮归纳 · 具体做法待定</span>工程与 harness 管住记录、取用材料、允许结果和错误处理；设计仍需决定哪些经历重要、允许人物在哪些方面改变。</td><td>这不是只写一句“不要胡说”。技术解决运行可靠性，不能替制作人决定人物变化的意义。</td></tr>
+<tr><td>摘要与记忆漂移</td><td><span class="state">风险观察＋建议</span>摘要反复改写可能丢失反例、夸大冲突；人物推测可能被误当事实。原始记录保留，理解与事实分开，概览能回查。</td><td>不让“有过分歧”逐渐变成“长期敌视”。历史可以保留，人物的理解也应允许被后来事实修正。</td></tr>
+<tr><td>合法输出仍可能误判</td><td><span class="state">风险观察</span>限制物品、动作、数值幅度可以挡住越界，却不保证人物理解正确；模型仍可能在允许范围内错误降低支持。</td><td><strong>有出处不代表解释合理，格式正确不代表人物判断正确。</strong>不能以规则检查代替长期一致性验证。</td></tr>
+<tr><td>旧事不重复结算</td><td><span class="state">既有同源不双算原则＋建议</span>记录哪些后果已经发生，旧事只作为新判断的背景；不因重读、重写摘要或集团汇总，再把同一件事奖罚一次。</td><td>一本厚历史不应成为反复追账的机器。当前游戏状态与已落实结果必须有明确依据。</td></tr>
+<tr><td>拿不准时的边界</td><td><span class="state">方案建议 · 未实现</span>依据不足、前后矛盾或输出越界时，不直接落实重大后果；可补查、保留原规则判断或不作额外变化，具体处理尚未定。</td><td>不承诺零幻觉，也不把所有谨慎处理都变成玩家的确认弹窗。控制后果，同时验证是否仍保留动态价值。</td></tr>
+<tr class="group"><th colspan="3" style="background:#F1EFE8;color:#444441">八、Observations、takeaways 与还要决定什么</th></tr>
+<tr><td>画龙点睛的潜力</td><td><span class="state">助手判断 · 尚未通过玩法验证</span>真实经历若持续影响人物反应与用人取舍，可能让玩家从收集现成名将，转向关心“我这一局的这些人”。</td><td><strong>玩家的选择写下人生，人物带着这段人生继续回应。</strong>价值不在书厚，而在共同经历没有被游戏忘掉。</td></tr>
+<tr><td>不把资历变成福利或负担</td><td><span class="state">既有用人原则＋讨论判断</span>厚履历不自动加成；撤换老将不必必然受罚，新人仍有价值。合适的长期任用可以稳定地好，不必强制轮换或制造矛盾。</td><td>人物经历增加的是具体判断依据，不是“越老越强”或“谁都不能换”。不要求人人有岗位、人人都被玩家牵挂。</td></tr>
+<tr><td>这场修正的说法</td><td><span class="state">讨论修正 · 不沿用早期过窄建议</span>人物表达不只是润色；不能只落政治账本；不能把同义崇汉默认分成强弱；不以公式绝对无法覆盖为门槛；模型每次不必读完整人生。</td><td>保留底层逻辑，但不把 AI 压成随机调倍率；保留厚历史，但不把无限上下文当可行性前提。</td></tr>
+<tr><td>值得验证的体验</td><td><span class="state">判断标准建议 · 未启动测试</span>同一人物在不同局面有可理解的差异；同一处境大体稳定；重要变化有来由；普通人物也能被认识；不读整本书仍能感受历史。</td><td>检查系统整体是否产生实际用人区别，也承认单次轻反应本身有价值。不能要求每句表达都改变数值来证明 AI 有用。</td></tr>
+<tr><td>下一步设计判断</td><td><span class="state">待确认 · 不是新增实施任务</span>哪些经历值得保留并参与判断；模型能影响哪些已有输出；哪些标签可变；轻反应与大后果怎样分开；有限读取后如何验证仍然理解对人。</td><td><strong>先定变化的范围与允许结果，再定读取和调用方式。</strong>成长、关系变化、结派、具体幅度与全部工程实现均未获本轮批准；bot 暂缓。</td></tr>
+</tbody>
+</table>
+<div style="padding:13px 18px;background:#F7F6F2;font-size:11px;color:#5F5E5A;line-height:1.75"><strong>口径与出处</strong><br><strong>定位与动态化（第一、二、四、八组）：</strong>本轮用户原话：“人物表达是核心体验，但我要的不是修饰性的，产生一句话”；“大逻辑肯定还是基于我们的标签的”；“想让玩家root在不同的武将上……做一个有侧重点的大战略游戏”。生成式与对手 AI 的区分、少操作等来自开场任务单。<br><strong>既有 framing（第二、四、八组）：</strong>用户提供的人物标签总结对应完整原文 docs/recaps/人物标签_recap_20261112.html，已全文读取，重点为第一、三、四节及职类、性格、关系、两套崇汉条目。其现状底稿 docs/clusters/03_人物标签_brief.md 已读；本 recap 不据旧底稿断言当前代码已修改，也不重列覆盖率与效果参数。<br><strong>人物书与假想例子（第三组）：</strong>本轮用户提出“每个人物最终都有一本厚的书”，包含政治、战争、数值 evolution 与人际互动，并举“张飞day 1就当太守”；共同守城、文臣甲、调任及候选反应是助手讨论用假设。“曹操篡汉”是用户给定的游戏情境，不是历史事实断言；恩义和责罚例子亦为假设。<br><strong>输出边界（第四、七组）：</strong>用户明确“拿游戏机制去框死输出端”，以三国出现火箭大炮为越界反例。允许哪些输出、如何回退、何时改变标签等具体安排均是候选建议。<br><strong>Slide 与 Agent（第一、五组）：</strong>用户首张 AI 体验分类 slide（clipboard-2026-11-30T07-39-37-918Z-7236dffe.jpg）；用户后续原话“我们毕竟不是rpg，不需要和npc深互动，不需要每个武将一个agent吧”。不逐将持续自主决策是助手建议。<br><strong>Bot（第五组）：</strong>本轮用户称已接 Claude，并询问大战略 bot 方向；随后明确“bot层面先不管了”。仅保存本场讨论的逻辑，不带入其他会话的频率、预算或新方案。<br><strong>读取与算例（第六、七组）：</strong>用户关于数十年、上百人物历史的 token 与幻觉提问；100 人、50 年、4,000 输入 token 均为助手假设，36 旬／年来自开场设定。已核算 100 × 50 × 36＝180,000；180,000 × 4,000＝720,000,000，仅为输入总量示例。<br><strong>长上下文研究：</strong>Lost in the Middle，https://arxiv.org/abs/2307.03172；本轮已读摘要页面，仅支持被测模型与任务存在信息位置相关的读取差异，不据此声称当前具体模型的性能阈值。<br><strong>状态与留存：</strong>全部具体方案、判断及潜力评价来自本场讨论，不是效果实测；未新增游戏功能、未复核代码、未批准参数。按本轮最终澄清整理，完整对话为原始来源，当日项目日志为辅助记录。</div>
+<div style="margin:14px 18px 18px;padding:12px 15px;background:#F1EFE8;border-left:3px solid #534AB7;font-size:13px;line-height:1.65">让玩家的选择逐渐写出<strong>这一局的人物</strong>；用游戏机制限定后果，用有依据的经历驱动反应，再让表达呈现出来。工程与 harness 要守住的，不只是<strong>不越界</strong>，还有<strong>没有把这个人读错</strong>。</div>
+</div>

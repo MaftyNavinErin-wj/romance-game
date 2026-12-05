@@ -34,3 +34,6 @@ dist/
 build/
 tmp/
 *.tmp
+
+# Phase 0 inventory reports (generated)
+tests/phase0_report*.json

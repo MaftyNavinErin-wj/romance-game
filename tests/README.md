@@ -208,3 +208,22 @@ npm run visual:standard
 2. 把 purpose 翻译成验收点:关键状态、关键文案/tooltip/弹窗、关键用户路径、console/page error 是否干净。
 3. 再写或选择 `visual:*` 脚本。脚本应尽量证明意图,不只证明"没有阻断"。
 4. 跑完后查看关键截图,判断 UI 是否真的可读、无明显遮挡/错位,并在汇报里区分"已验证"和"未穷举"。
+
+---
+
+## 阶段 0：机制存在性扫描（2026-10-21 新增）
+
+```bash
+# 跑 150 旬，统计每个机制被调用多少次、哪些事件从未触发、哪些数值长期触顶
+node tests/phase0_inventory.js 150 project_romance_test_seed_001
+
+# 静态扫：无调用方的函数 / 无状态写入的空壳 / 未实装标记
+node tools/scan_stubs.js
+```
+
+输出：
+- `tests/phase0_report_project_romance_test_seed_XXX.json`（每旬序列 + 调用计数 + 触顶统计）
+- `docs/phase0_static_scan.md`
+- 汇总报告：`docs/phase0_mechanism_inventory.md`
+
+注意边界：快进模式会把玩家势力交给 AI，所以 `playerOnly` 事件和所有玩家按钮入口**必然为 0**，这不是机制坏了，是测法限制。玩家路径需要单独一套测试。

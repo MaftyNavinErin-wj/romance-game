@@ -1,0 +1,72 @@
+Project Romance 地图美术 recap — 来源原话与截图对应
+整理日期：2026-12-04（GMT+8）
+范围：本对话的地图美术、地图信息与 hex/AP 适配讨论。没有查看机制代码；没有实际播放参考作者的视频。
+
+U0｜2026-11-30 用户地图任务单（与本 recap 有关的原文节选）
+“三国题材单机策略。纯前端 HTML + JS，浏览器打开就能玩，无后端、无构建。”
+“1 旬 = 10 天。双剧本 214 / 190。8 条机制链。”
+“玩家在地图上做的事：看局势、选城、调兵、看补给线、看迷雾。”
+“六边形网格：102 列 × 68 行 = 6,936 格”
+“55 座城落在格子上”
+“6,936 格的数据结构不能改（移动、地形、补给、迷雾都按格算）”
+“55 座城的位置不能改”
+“没有专职美术，产出要靠程序化生成 + 少量手绘/AI 生图”
+“不写代码、不给具体像素参数、不谈美术工时”
+“不要直接画一张「概念图」当答案——先定层级和路线，再谈画面”
+“不要假设现有两套模式必须保留”
+“不要扩到 UI 面板、战斗界面”
+“全部是 proof，没有进 runtime”
+旧图位置：docs/map_design/current_view/01_ink_default.png、02_grid_default.png、03_ink_zoomed.png、04_ink_base.png、05_t06_tile_proof.png。
+这些数字与现状为用户提供的底稿，不是本轮代码核查结果。
+
+U1｜2026-11-30 用户第一组美术参考
+“这是b站一个哥们（极乐迪斯秧歌）手搓的中国ck3，你看看这个地图texture，我们需要做到这个level吗，能否做到这个level？”
+附件原名：Clipboard_Screenshot.png（宿主实际保存为 JPEG）
+原始位置：C:/Users/jiejwjwwang/.workbuddy/clipboard-images/clipboard-2026-11-30T15-18-32-639Z-4351d5aa.jpg
+项目副本：01_earlier_ck3_reference.jpg
+作者与作品描述来自用户原话；不将其与下一组作者混同，不据截图确认技术实现。
+
+U2｜2026-12-04 00:14 用户近景与作者主页参考
+“你再看看这个up主的，这个图，非常符合我的预期”
+附件原名：image_picker_F83CEB51-8810-4F93-9206-F95320D2F42F-41319-000009F61AD86B78.png
+原始位置：C:/Users/jiejwjwwang/.workbuddy/clipboard-images/clipboard-2026-12-03T16-14-19-734Z-7fac4dd0.png
+项目副本：02_sandbox_close_reference.png
+附件原名：image_picker_A83416A9-D3C1-44B5-A8A4-3F48690D01A5-41319-000009F61A79AA5E.png
+原始位置：C:/Users/jiejwjwwang/.workbuddy/clipboard-images/clipboard-2026-12-03T16-14-19-772Z-f723148b.png
+项目副本：03_creator_profile.png
+
+U3｜2026-12-04 00:52 用户大地图参考
+“再给你一张，我觉得挺充分的了？”
+附件原名：image_picker_231277C1-FDE1-4D07-8CCE-33BD3FD07E0F-41901-00000A0301819BD4.png
+原始位置：C:/Users/jiejwjwwang/.workbuddy/clipboard-images/clipboard-2026-12-03T16-52-41-919Z-34b3c34e.png
+项目副本：04_strategic_map_reference.png
+
+U4｜2026-12-04 01:00 用户 hex/AP 问题
+“还有个问题，我们本质是hex map，靠ap决定移动速度，和这样的地图适配吗？”
+助手随后讨论：hex/AP 负责移动规则，外观可连续；格子可隐藏但路径、移动成本及可达范围应可理解；行军动画不另算速度；大山河与通道要和通行规则对应，细小纹理不必独立规则化；先定既有地形与城坐标，再制作山川。固定视角预绘是助手建议，不是已验证实现。
+
+U5｜2026-12-04 01:12 用户归档指令（全文）
+“good。我们把这个美术风格/原则，截图都记录下来。不一定说百分百复刻，但确实要抓住这个风格的神韵。形成romance recap”
+认可范围：参考风格和上述兼容原则；并非批准助手曾提出的全部显示细节、软件选择、性能承诺或游戏代码实施。
+
+U6｜2026-11-30 22:08 用户成本边界
+“先不做，做这个token要花多少，花很多吃不消啊”
+本轮只归档用户已有截图与讨论；不生图、不制作样板、不改游戏。此前 token 区间只是助手假设估算，不作为预算事实收入 recap。
+
+W1｜2026-12-04 本会话已取得的公开网页资料
+作者主页：https://space.bilibili.com/32236898
+站内搜索：https://search.bilibili.com/all?keyword=Muscd45
+该页返回作者 Muscd45 的投稿链接：
+绍宋沙盘模拟系列-踏破贺兰山缺：https://www.bilibili.com/video/BV1PBkrzmEeU/
+绍宋沙盘模拟系列-岳飞灭伪齐：https://www.bilibili.com/video/BV1xE16zHEPA/
+绍宋-尧山之战-战前战线变化：https://www.bilibili.com/video/BV1qs1ozHEJ7/
+绍宋-尧山之战-战线：https://www.bilibili.com/video/BV1yZ1Sz1EAx/
+只确认公开作者与链接。未实际观看视频，不写观看结论、时间点、引擎或连续缩放事实。
+
+D1｜本对话设计提炼
+recap 中关于土黄/灰绿/灰蓝、连续山川与浮雕体积感、城关简洁、人物旗号及远近尺度的描述，是对用户选图与此前讨论的设计提炼，不是作者自述或技术文档。最终以保存的原图作为视觉参照。
+一州默认视野、详细缩放档位、三态雾具体颜色、格子开关、SVG/Canvas/瓦片细节属于助手候选，分别标注待确认或展示方向。
+
+留档方式
+四张用户附件均复制原始文件字节；未裁切、重绘、压缩、覆盖原图。复制时逐张比对 SHA-256 一致。
+截图作为本项目内部美术参考；不是本项目自有游戏素材，不构成转载、发布或使用原作者素材的授权。

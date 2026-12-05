@@ -1,0 +1,54 @@
+<style>.romance-recap{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;font-size:13px;line-height:1.65;color:#2C2C2A;border:0.5px solid #E3E1D9;border-radius:12px;overflow:hidden;background:transparent}.romance-recap table{width:100%;table-layout:fixed;border-collapse:collapse}.romance-recap th,.romance-recap td{text-align:left;vertical-align:top;padding:11px 12px;border-bottom:1px solid #E3E1D9;overflow-wrap:anywhere;font-weight:400}.romance-recap thead th{background:#F7F6F2;color:#5F5E5A;font-weight:500}.romance-recap td:first-child{font-weight:500}.romance-recap .group th{padding:10px 12px;font-weight:500;font-size:14px}.romance-recap .state{display:block;color:#888780;font-size:11px;margin-bottom:4px}.romance-recap strong{font-weight:500}.romance-recap .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media(max-width:480px){.romance-recap{font-size:12px}.romance-recap th,.romance-recap td{padding:9px 7px}}</style>
+<div class="romance-recap">
+<h2 class="sr-only">在原有人物政治支持表上，整合派系成员关系、亲密度与相性、核心人物、新派形成、转派和旧派分出，以及对应输入输出和设计原则的完整总表。</h2>
+<div style="padding:16px 18px;background:#F1EFE8">
+<div style="font-size:15px;font-weight:500">人物与派系：政治支持、归属变化与新派系</div>
+<div style="font-size:11px;color:#5F5E5A;margin-top:5px">已有＝原表或制作人提供的现状；方向认可≠参数及实现获批。沿原表扩展，具体触发与数值后续细化。</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:#E3E1D9"><div style="background:#F7F6F2;padding:9px 7px;border-top:3px solid #5F5E5A;font-size:12px;text-align:center">设计逻辑</div><div style="background:#E6F1FB;padding:9px 7px;border-top:3px solid #185FA5;font-size:12px;text-align:center;color:#0C447C">输入</div><div style="background:#F7F6F2;padding:9px 7px;border-top:3px solid #5F5E5A;font-size:12px;text-align:center">计算与归属</div><div style="background:#EEEDFE;padding:9px 7px;border-top:3px solid #534AB7;font-size:12px;text-align:center;color:#3C3489">输出</div><div style="background:#F7F6F2;padding:9px 7px;border-top:3px solid #5F5E5A;font-size:12px;text-align:center">取舍与后续</div></div>
+<table aria-label="人物与派系设计逻辑、输入输出与takeaway完整总表">
+<colgroup><col style="width:17%"><col style="width:44%"><col style="width:39%"></colgroup>
+<thead><tr><th>环节／项目</th><th>规则与状态</th><th>逻辑与 takeaway</th></tr></thead>
+<tbody>
+<tr class="group"><th colspan="3" style="background:#F1EFE8;color:#444441">一、设计逻辑：态度、关系、分量各管一件事</th></tr>
+<tr><td>整体链路</td><td><span class="state">方向认可｜具体落地待细化</span>人物经历事件与任用，形成个人政治支持；人物之间的关系、共同需要与代表人物，决定政治班底怎样形成和变化。实际职位与力量另行决定分量。</td><td><strong>人是主体，派系把人的得失联系起来。</strong>不是给固定派系配技能，也不是只把满意度调高。</td></tr>
+<tr><td>政治支持与忠诚</td><td><span class="state">已有基础｜含义方向认可</span><code>genFactionMod</code>按人记录对主君用人、政策和统治方式的支持或不满；忠诚另存，具体政策意见也不由支持度代替。</td><td>“我仍然跟着你，但不认同你这样用人”可以成立。<strong>支持统治、赞成某项政策、继续效力，不是同一个问题。</strong></td></tr>
+<tr><td>身份与派系归属</td><td><span class="state">现有归类待整理｜新结构待细化</span>原表的主派系按条件现算。讨论方向是把籍贯、出身、经历与实际政治归属分开；开局集团和后来形成的集团共用机制，成员关系保持稳定。</td><td><strong>同乡不必同派，不同出身可以同派。</strong>身份变化或新附时间过去，不应无理由把人物自动换进另一派。</td></tr>
+<tr><td>亲密度、相性与支持度</td><td><span class="state">已有亲密度和相性｜制作人补充</span>优先复用现有设计。候选分工：相性影响是否容易接近，亲密度反映已经建立的关系；政治支持仍表示对主君统治的态度。具体用法对照原定义细化。</td><td><strong>谁和谁亲近，不等于谁支持主君。</strong>相性接近、亲密度高或同样不满，都不能单独触发结派。</td></tr>
+<tr><td>派系领袖／核心</td><td><span class="state">目前没有｜需要补足</span>允许一个派系有多个代表人物，承担凝聚成员、维系集团和承接关系的作用。人数、资格、产生与继承办法后定。</td><td><strong>核心不是额外给玩家分配的岗位。</strong>不只看人物能力排名；要结合实际政治分量和与成员的联系，也不按比例强行凑满。</td></tr>
+<tr class="group"><th colspan="3" style="background:#E6F1FB;color:#0C447C">二、输入：哪些事情改变支持，哪些事情改变关系</th></tr>
+<tr><td>战争、停战与政治立场</td><td><span class="state">部分已有｜标签判定待统一</span>原表已有宣战、停战、结盟及外交宣称等输入。例：主战者可能认可出征，主和者可能欢迎停战；篡汉可能触动明确拥汉者。崇汉相关判定需要统一。</td><td><strong>按人判断相关立场。</strong>同派可以对战争各有意见；没有明确汉室立场，不自动补成相反立场。</td></tr>
+<tr><td>性格、出身与经历</td><td><span class="state">出身处境部分已有｜性格接法待细化</span>原表已有降将、新附等处境输入；性格并未统一进入政治支持。例：重信义者对背盟更反感，有归降经历者更关注降者待遇，均属说明方向。</td><td><strong>不同原因可以汇入同一态度，但不能重复计同一原因。</strong>也不把所有性格、出身都强塞进派系身份。</td></tr>
+<tr><td>本人待遇与同党得失</td><td><span class="state">已有共同得失｜区分本人和集团的方向认可</span>A派太守由A派另一人接任，原任者可能不满，但不自动算整派失位；由B派接任，另有A失位、B得位。原表的任免反应较粗，奖励入口也未完整建立。</td><td><strong>撤换一个人，不等于削弱整个集团。</strong>同一位置损失不能以本人和同党两个名义完整扣两遍。</td></tr>
+<tr><td>共同得失的轻重</td><td><span class="state">方向认可｜衡量办法待细化</span>小幅失位反应较轻，主要政治支撑被拿走反应较重。具体用哪些职位、个人分量或集团原有力量比较，后续确定。</td><td>大集团少一个位置与小集团失去主要支撑，意义不同。<strong>不能只看全国占比少了多少。</strong></td></tr>
+<tr><td>长期结构性漂移</td><td><span class="state">已有且属设计目的｜原表记录</span>高位占比超过40%：成员每旬＋0.20；影响力低于5%／10%：每旬分别−0.25／−0.15。高位指太守及一二品官职；宗亲、创始团队豁免弱势惩罚。</td><td><strong>长期政治处境也是输入，不能在recap里漏掉。</strong>判强看官职占比，判弱看影响力占比，因此可能同时加减；现有阈值与例外不等于新一轮全部获批。</td></tr>
+<tr><td>其他结构与朝议输入</td><td><span class="state">已有｜原表记录</span>降将任太守、新附与旧阀等集团的分量变化，也有逐旬输入；朝议采纳、驳回会再改变同派政治支持，外交还有独立写入路径。</td><td><strong>持续处境与一次事件都要保留来由。</strong>统一解释和避免同源重复，不等于把所有持续输入取消。</td></tr>
+<tr><td>旧部、引荐与共同履历</td><td><span class="state">关系基础可复用｜履历记录是否足够待核</span>亲族、旧部、引荐和实际共事，提供接近某位代表人物的理由；优先用于解释、形成已有亲密关系，不默认再建一套“联系分”。</td><td><strong>关系要有来由，但不模拟日常交心。</strong>被引荐来一次不自动入派；同在一个势力或同城待机，也不等于政治班底。</td></tr>
+<tr><td>共同政治需要</td><td><span class="state">方向认可｜可观察条件待细化</span>考虑人物是否需要共同立足、维护位置或形成独立班底。已讨论的候选例子包括地方班底逐渐自主，以及原派内部任用机会持续流向另一支班底。</td><td><strong>既有共同联系，也要有联合行动的理由。</strong>整个A派一起受压，不自动等于A派内部产生分裂；对主君不满不能替代内部利益分化。</td></tr>
+<tr><td>实际政治分量</td><td><span class="state">已有影响力基础｜代表资格待细化</span>从人物任职、所掌握力量及已有政治贡献判断谁有分量，以及候选班底能否独立。派系影响力与政治支持分开。</td><td><strong>愿意一起行动和有能力独立成团，是不同条件。</strong>不强制每派都有军队或属县，朝廷与人才关系也应有位置。</td></tr>
+<tr class="group"><th colspan="3" style="background:#F1EFE8;color:#444441">三、计算与归属：保留稳定关系，区分新生、转派与分出</th></tr>
+<tr><td>个人政治修正的累计</td><td><span class="state">已有｜上限与时间规则后议</span>原表记录：每人一个<code>genFactionMod</code>，范围−20至＋20；事件和逐旬输入可以加减，但没有自动衰减，达到上限会饱和。</td><td><strong>这是经历留下的当前政治态度，不是完整历史本身。</strong>上限、恢复、漂移和忠诚衔接需一起看，不能只因数值存在就认定体验已经成立。</td></tr>
+<tr><td>个人与集团的汇总</td><td><span class="state">已有平均｜读取方法待细化</span>原表按主派系取非君主成员的算术平均，空派返回6；士气和城金产读派系平均。影响力另有多归属处理，两套归属需要对齐。</td><td><strong>保留个人差异，不把平均结果回灌成第二次反应。</strong>是否加权、各出口读个人还是平均仍属细化，不在本表强行定成全读个人。</td></tr>
+<tr><td>身份、归属与政治账分开</td><td><span class="state">设计方向｜存储及归属数量待定</span>背景信息说明人物从哪里来；成员关系说明他现在属于哪个政治班底；支持度说明他如何看待主君。实际归属需稳定记录，一人可有几派及主次规则后定。</td><td><strong>改派不是换掉人物背景，也不是重置人物态度。</strong>不必为了保存集团成员关系，另造一条会覆盖个人的集团情绪。</td></tr>
+<tr><td>无派成员形成新派</td><td><span class="state">方向认可｜触发待细化</span>原本没有实际政治归属的人，因共同需要、实际关系及代表人物形成班底。开局设定的集团与局内新集团，成立后使用相同规则。</td><td><strong>“边缘的人联合起来”可以自然涌现。</strong>无派不是自动受罚的身份；生成一个名字也不自动赠送地盘、军队或人才。</td></tr>
+<tr><td>加入另一个现有派系</td><td><span class="state">方向认可｜比较办法待细化</span>比较人物与目标核心、原派核心的实际关系，以及是否已有新的引荐或任用依靠；优势需持续存在，不能稍有变化就换派。</td><td><strong>转派不必先凑出一个新集团。</strong>现成集团已有代表和基础；亲密度相性可参与比较，但不能只凭一次好感变化自动跳转。</td></tr>
+<tr><td>从旧派分出新派</td><td><span class="state">方向认可｜metric与threshold待细化</span>共同需要或利益发生分化、新代表与成员联系更强、班底有实际政治分量，并经过稳定期，才考虑独立。不能只凭同乡或共事时长重新切分旧派。</td><td><strong>内部小圈子不等于独立派系。</strong>防止大派莫名被切碎，靠的是成立理由与旧关系比较，不是禁止所有合理分化。</td></tr>
+<tr><td>领袖与既有集团稳定</td><td><span class="state">需要补足｜具体保护及继承规则待确认</span>核心人物承担维系和承接关系的作用。已讨论多核心、原核心不参与普通另立、核心缺位先看其他核心或接班人等方向；比例和例外尚未确定。</td><td><strong>领袖不只是“不能离开”的标签。</strong>成员为什么仍留下也要成立；一位核心退出，不应无理由让整个集团散掉。</td></tr>
+<tr><td>如何定义触发条件</td><td><span class="state">要求明确｜不沿用未批准评分</span>后续把共同需要、亲密关系的新旧比较、代表资格、候选人数、独立分量、持续时间和重复触发处理逐项定清。此前示意的联系分、比例和旬数都不是定案。</td><td><strong>有可计算的条件，但不用玩家盯过程。</strong>先复用已有亲密度与相性，避免另一套关系数值重复计账。</td></tr>
+<tr class="group"><th colspan="3" style="background:#EEEDFE;color:#3C3489">四、输出：成员关系发生变化，原有政治支持链继续工作</th></tr>
+<tr><td>成员归属与集团分量</td><td><span class="state">新派系的直接输出｜实现待细化</span>记录谁属于哪个集团、谁是核心，再按实际成员更新集团影响力与今后共同得失的关联对象。归属变化本身不凭空增加职位或力量。</td><td><strong>新派系改变“谁的得失会牵动谁”。</strong>建议不因成派直接涨跌个人支持、不复制集团平均，也不向新人补扣加入前的旧账。</td></tr>
+<tr><td>军队士气</td><td><span class="state">已有出口｜个人或平均的用法后议</span>原表将领所部读取其主派系平均，超出±15后放大，封顶±30；战斗还有封顶处理。接入新归属后的合并方式与实际强弱，后续统一调整。</td><td><strong>军事出口保持士气，不扩成拒令。</strong>平均值与个人值的选择不能造成同一政治原因叠两遍，也不能只看账面加成而忽略实际生效。</td></tr>
+<tr><td>城金产与属县边界</td><td><span class="state">旧出口已有｜属县连接已按后续澄清修正</span>原表城金产读太守派系平均：≤−15乘0.85，≥15乘1.10。属县有自己的输入；后续已明确不默认与政治支持互读，城金产这条旧修正是否保留另议。</td><td><strong>计算分开，任用选择仍会交织。</strong>不再把“没有打通属县”自动写成必须补的bug，也不新增家族态度或管理层。</td></tr>
+<tr><td>人才招揽与引荐</td><td><span class="state">关系招募已有｜政治支持接入为方向</span>原表已有关系招募和引荐事件，但不读政治支持。方向上，支持程度影响是否愿意动用实际人脉，提供额外招揽帮助。</td><td><strong>政治支持可以带来新的用人机会。</strong>不凭空送名将、不保证指定人物加入，不因推荐关系自动分派；普通招募仍然存在。</td></tr>
+<tr><td>忠诚与离心</td><td><span class="state">已有出口｜生效时机需要对齐</span>原表每旬都将政治修正转为忠诚变化，幅度分段加速；讨论方向是严重、持续的政治不满才成为离心原因。具体严重程度与持续条件后定。</td><td><strong>忠诚且不满的人应当存在。</strong>保留长期政治处境的作用，不等于每次分歧都掉忠诚；也不把政治支持变成日常刷满任务。</td></tr>
+<tr><td>新派通知与玩家感知</td><td><span class="state">展示方向｜未实装</span>通知交代成员、真实共同背景或经历、独立班底的由来，以及归属变化。用“渐成一系”表达结果，细节可回看，不要求逐旬展示关系演化。</td><td><strong>第一次注意到，也能觉得有道理。</strong>例（假设）：一批旧部长期围绕某人任用，又形成自己的班底。不能只提示“人数达标”，也不编造私会和盟誓。</td></tr>
+<tr class="group"><th colspan="3" style="background:#F1EFE8;color:#444441">五、策略取舍、正反馈与后续工作</th></tr>
+<tr><td>长期用人塑造势力</td><td><span class="state">设计意图｜不声称已实测</span>玩家继续通过用人、政策和扩张影响政治处境；不同人才、关系与任用组合，逐渐形成不同的集团分量和后续选择。</td><td><strong>卖点不是把支持分数补回去，而是“我用出来了一套班底”。</strong>普通人物也能因关系和处境有价值，不必人人独占一个岗位。</td></tr>
+<tr><td>稳定的好安排</td><td><span class="state">已确认原则</span>允许长期重用合适的人与集团。不因任职久、集团大就必然出事，也不要求玩家定期轮换、拉票、送礼或维持共事进度。</td><td><strong>有涌现，不等于必须不停变化。</strong>新局势、新人才和真实政治关系变化才提供重新选择的理由。</td></tr>
+<tr><td>指挥权与抽象尺度</td><td><span class="state">已确认边界</span>不因派系拒绝军事命令，不锁死基本任命、招募和出兵。游戏是grand strategy，不是AVG或人物关系模拟，不新增家族管理或全员日常社交操作。</td><td><strong>系统关系可以复杂，玩家操作必须少、结果必须读得懂。</strong>用可查的经历支撑通知，而不是模拟所有私人交往。</td></tr>
+<tr><td>后续细化的范围</td><td><span class="state">方向已收口｜未授权实装</span>优先核对亲密度与相性的现有定义；补领袖与稳定归属；再细化新生、转派、分出的条件和通知，最后对齐原有支持输入输出。旧问题统一整理后再改。</td><td><strong>复用已有基础，补真正缺的结构。</strong>关系评分、领袖比例、持续时间、独立分量等未批准数字不进入正式规则；不因总结成表自动推进为改代码。</td></tr>
+</tbody>
+</table>
+<div style="padding:13px 18px;background:#F7F6F2;font-size:11px;color:#5F5E5A;line-height:1.75"><strong>口径与出处</strong><br>原表：docs/clusters/01_人物政治支持.md。个人累计、集团平均、结构性漂移、朝议外交、士气与城金产等“已有”描述均沿用该表，不冒充本轮重新核过源码。本文现有机制的全部具体数值来自原表第11–14、36、50、59、62行；城金产倍率来自docs/DESIGN_HANDOFF.md第四节。<br>本轮讨论：同派与跨派接任、共同需要／实际联系／代表人物、旧派稳定和分出、通知可读性，以及制作人“方向认同、落地后续细化”的原话；对应记录见.workbuddy/memory/2026-11-11.md中的派系讨论各节。亲密度与相性已有、领袖尚无，直接来自制作人本轮补充。<br>后续修正：docs/SESSION.md及同日日志“制作人澄清属县与政治支持有意分离”一节，优先于旧表中“必须补属县通路”的判断；结构性漂移保留为原表明确记载的设计目的。<br>游戏举例均是假设说明，不是历史断言或当前存档结果；没有新增已批准的数值、触发概率或实施排期。大方向认可不等于每个候选条件获批。</div>
+<div style="margin:14px 18px 18px;padding:12px 15px;background:#F1EFE8;border-left:3px solid #534AB7;font-size:13px;line-height:1.65">政治支持记录人怎样看待主君，派系关系决定哪些人的得失彼此关联；<strong>长期用人形成政治班底，而不是把相似标签切成小组。</strong></div>
+</div>

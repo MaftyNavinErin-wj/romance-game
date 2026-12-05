@@ -1,0 +1,43 @@
+<style>.romance-recap{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;font-size:13px;line-height:1.65;color:#2C2C2A;border:0.5px solid #E3E1D9;border-radius:12px;overflow:hidden;background:transparent}.romance-recap table{width:100%;table-layout:fixed;border-collapse:collapse}.romance-recap th,.romance-recap td{text-align:left;vertical-align:top;padding:11px 12px;border-bottom:1px solid #E3E1D9;overflow-wrap:anywhere;font-weight:400}.romance-recap thead th{background:#F7F6F2;color:#5F5E5A;font-weight:500}.romance-recap td:first-child{font-weight:500}.romance-recap .group th{padding:10px 12px;font-weight:500;font-size:14px}.romance-recap .state{display:block;color:#888780;font-size:11px;margin-bottom:4px}.romance-recap strong{font-weight:500}.romance-recap .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media(max-width:480px){.romance-recap{font-size:12px}.romance-recap th,.romance-recap td{padding:9px 7px}}</style>
+<div class="romance-recap">
+<h2 class="sr-only">部曲机制修改方向：私人归属与兵种分开，保留固定10级，衔接编制与屯田，区分已确认方向和未定参数。</h2>
+<div style="padding:16px 18px;background:#F1EFE8">
+<div style="font-size:15px;font-weight:500">部曲：机制修改方向与 takeaway</div>
+<div style="font-size:11px;color:#5F5E5A;margin-top:5px">方向已确认；人数上限、成长与战损参数、免费或近免费尚未定值。设计总结，不是实装记录。</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:#E3E1D9"><div style="background:#F7F6F2;padding:9px 7px;border-top:3px solid #5F5E5A;font-size:12px;text-align:center">归属与兵种</div><div style="background:#F7F6F2;padding:9px 7px;border-top:3px solid #185FA5;font-size:12px;text-align:center">战斗与成长</div><div style="background:#F7F6F2;padding:9px 7px;border-top:3px solid #534AB7;font-size:12px;text-align:center">编制与供养</div><div style="background:#F7F6F2;padding:9px 7px;border-top:3px solid #5F5E5A;font-size:12px;text-align:center">取舍与待定</div></div>
+<table aria-label="部曲相关机制的现状、已确认修改方向、设计取舍与未定参数">
+<colgroup><col style="width:17%"><col style="width:44%"><col style="width:39%"></colgroup>
+<thead><tr><th>环节／项目</th><th>规则与状态</th><th>逻辑与 takeaway</th></tr></thead>
+<tbody>
+<tr class="group"><th colspan="3" style="background:#F1EFE8;color:#444441">一、归属与兵种：人不换，兵种随编制</th></tr>
+<tr><td>部曲是什么</td><td><span class="state">已确认</span>部曲是<strong>永远属于该武将的一群人</strong>。长期保留归属和实际人数，不再单独保存一个永久兵种；不是额外生成兵力的虚拟加成。</td><td>培养的是这个人的私人班底。<strong>私人归属与军事用途分开</strong>，不用替每批部曲再管一份库存。</td></tr>
+<tr><td>兵种如何确定</td><td><span class="state">已确认</span>部曲自动采用当前所在分队的兵种。将领改带另一兵种，部曲一起采用新兵种，不再锁死将领的编组选择。</td><td>明确接受“不追踪每个士兵过去练什么”的抽象。<strong>任用这个人，就一起用上他的部曲</strong>，不另加改编操作。</td></tr>
+<tr><td>特色兵种</td><td><span class="state">已确认方向</span>当前分队是合法的特色兵种，部曲也按该特色兵种计算。城市资格和特色编制数量限制仍约束整分队，不能仅凭部曲自行开出特色部队。</td><td><strong>继承兵种，不解锁兵种。</strong>额外特色兵力是部曲养成的收益，不是取消特色编制限制。</td></tr>
+<tr><td>用人与指挥</td><td><span class="state">既有原则／继续遵守</span>玩家主要做任用与编组，不逐旬整理私兵。部曲随本人，不新增武将城市位置，不要求回某城领取；私人归属不改变命令执行。</td><td><strong>人是主体，少操作，保留指挥权。</strong>私人兵力有政治含义，不等于军队可以拒令。</td></tr>
+<tr><td>不再采用</td><td><span class="state">已否</span>不采用统一轻步兵、异种部曲留城再取、屯田继续占住武将、另建部曲等级养成线这些方向。</td><td>不为兼容部曲再加一套兵种管理、移动或培养操作。<strong>固定兵种亲随方案已退出。</strong></td></tr>
+<tr class="group"><th colspan="3" style="background:#E6F1FB;color:#0C447C">二、战斗与成长：保留入口，控制规模</th></tr>
+<tr><td>战斗如何衔接</td><td><span class="state">已确认方向／依据现有算式</span>同一分队仍是单一兵种。常备兵和部曲共用该兵种的适性、克制、地形和特色效果；原有攻防汇总、胜负及伤亡率的结算骨架可保留。</td><td><strong>不需要双兵种小队。</strong>不用另算轻步亲随，也不会因有部曲就自动触发一次混编加成；具体代码仍需按新人数关系接好。</td></tr>
+<tr><td>固定10级</td><td><span class="state">已确认保留</span>部曲按<strong>10级</strong>计入战斗。分队有效等级继续由常备兵训练与部曲10级按实际人数加权；不另给部曲开等级成长线。</td><td>部曲保持标准化战斗品质，成长重点在<strong>有多少人跟着这名武将</strong>，不是多练一支独立经验队。</td></tr>
+<tr><td>战胜晋升</td><td><span class="state">已有入口保留／增长量后续调优</span>打赢后，从该分队幸存的非部曲中转出一部分，成为该将的部曲。保留这个入口；原转化速度需结合新上限与战损重新看。</td><td><strong>共同作战形成私人班底。</strong>不用另外发放凭空出现的兵，也不新增一个领取部曲的按钮。</td></tr>
+<tr><td>驻扎成长</td><td><span class="state">已有入口保留／增长量后续调优</span>原机制为驻扎部队每旬从非部曲中转化0.3%。保留和平服役也能成长的方向，具体比例待调；这里指仍由将领统带的驻扎部队。</td><td>不打仗也能形成长期关系。<strong>驻扎不等于billet库存</strong>，也不意味着闲置武将等着就自动长满。</td></tr>
+<tr><td>转化时的人数</td><td><span class="state">已确认保留</span>常备兵减少多少，部曲就增加多少，<strong>转化当下总人数不变</strong>。之后补回常备兵，才增加实际随军人数，并消耗新的兵源。</td><td>部曲是真实兵员的归属变化，不是只给武将加人数、原部队却一个人没少。</td></tr>
+<tr><td>人物部曲上限</td><td><span class="state">统一上限方向已确认／具体数值待定</span>原战胜路径最多到分队兵力50%，驻扎路径没有同样的检查。拟改为两条成长路共用一个人物部曲上限；<strong>1000人只是候选</strong>。</td><td>私兵规模不随临时编组任意扩大。上限是天花板，<strong>不是每个武将都会免费获得的配额</strong>。</td></tr>
+<tr><td>战损与恢复</td><td><span class="state">已有较少伤亡定位／比例后续调优</span>原部曲承担损失的比例为“自身占比 × 0.35”。部曲仍有真实战损；损失比例、转化速度与人数上限一起调整。</td><td>不能很快满额、打完又马上补满。<strong>培养有积累，损失也要有分量</strong>；不把部曲变成无损的永久附件。</td></tr>
+<tr class="group"><th colspan="3" style="background:#EEEDFE;color:#3C3489">三、编制、屯田与供养：保存常备编制，部曲随人</th></tr>
+<tr><td>编制人数怎么算</td><td><span class="state">沿已讨论的容量方向／具体上限待定</span>编制上限约束常备兵，部曲人数另计；<strong>实际总兵力包含两者</strong>。这会改变旧总人数上限的含义，不再因换入部曲更多的将领而自动拆散常备兵。</td><td>换的是人，不是重新分配一仓散兵。部曲越多，能够带来的私人军事力量越多；同时要用人物部曲上限控制规模。</td></tr>
+<tr><td>换将算例</td><td><span class="state">讨论示例／不是已定容量</span>若原总兵8000含凌统部曲200，常备兵为7800。换成有1000部曲的甘宁，常备仍为7800，实际总兵力变为8800；凌统的200人随本人离开。</td><td><strong>常备兵不动，旧将部曲走，新将部曲来。</strong>没有凭空造兵，也不多生成一条待取库存。</td></tr>
+<tr><td>屯田保存什么</td><td><span class="state">已确认方向</span>屯田保存常备分队及其原编组，武将解除领军任职。部曲不进入城市池，不走“入库清零、出库写回”的流程。</td><td><strong>部曲不是屯田存取对象。</strong>原来一支部队，不因部曲和普通兵分拆而变成一串库存条目。</td></tr>
+<tr><td>动员与展示</td><td><span class="state">展示方向</span>屯田名册按原编组看，展开看常备分队。动员时任用将领，自动带上本人部曲；显示常备人数、部曲人数和总兵力，不分别领取两类兵。</td><td>玩家一眼看出<strong>几支部队、谁带、多少兵</strong>。整理发生在用人和编组上，不发生在私兵库存上。</td></tr>
+<tr><td>常备兵的等级</td><td><span class="state">已确认方向</span>各常备分队保留自己的训练。重编后的综合等级可作概览，但不能覆盖各分队等级；不因同城屯田或重新组合而把精锐与新兵平均掉。</td><td><strong>编组可以换，培养成果不能被抹平。</strong>这是常备兵保存方式的要求，与部曲固定10级分别处理。</td></tr>
+<tr><td>维护费</td><td><span class="state">现状已由制作人澄清／降费意向</span><strong>现有部曲维护费与一般部队相同。</strong>拟改为免费或几乎免费；完全免费还是保留少量费用，尚未确定。</td><td>部曲不入billet，也不应因此逼玩家多做一次存取来省钱。<strong>降低私人班底的供养负担</strong>，不再新增城市位置或独立库存。</td></tr>
+<tr class="group"><th colspan="3" style="background:#F1EFE8;color:#444441">四、价值、取舍与待调参数</th></tr>
+<tr><td>政治意义</td><td><span class="state">已有作用保留／强度可后续调优</span>部曲规模继续体现武将的私人力量，并影响所属派系影响力。现有规则为每500人增加0.1影响力；本轮不把这个比例当作已经重新调好的数值。</td><td><strong>部曲不只是战斗加成。</strong>重用一个人，既使用他的军事实力，也保留他背后有私人力量的含义。</td></tr>
+<tr><td>养成的回报</td><td><span class="state">已确认设计意图</span>部曲可随将用于不同兵种，包含特色兵种；在常备容量之外提供有限的随军兵力，不会因换兵种或屯田而变成闲置库存。</td><td>玩家有理由长期培养、持续任用。<strong>养出来的是这个人的班底</strong>，不是一批每次出征都要重新拼的条目。</td></tr>
+<tr><td>高等级兵转化</td><td><span class="state">固定10级带来的已知取舍</span>低等级兵转为部曲会得到标准品质；高于10级的常备兵转为固定10级部曲，当下训练贡献会下降。补回常备兵后，才体现更多随军兵力的收益。</td><td><strong>不是每次转化都立即变强。</strong>降低转化比例能缩小短期影响，但不能改变这一方向；它是保留固定10级的代价。</td></tr>
+<tr><td>接下来调什么</td><td><span class="state">后续调优／本轮不定值</span>一起确定人物部曲上限、战胜与驻扎转化速度、战损比例，以及维护费免费还是近免费。特色兵种继承带来的价值也纳入判断。</td><td>不能只把上限写成1000就认为平衡。<strong>额外兵力、固定品质、较少伤亡和低供养</strong>叠在一起看；不再新增一套管理操作。</td></tr>
+</tbody>
+</table>
+<div style="padding:13px 18px;background:#F7F6F2;font-size:11px;color:#5F5E5A;line-height:1.75"><strong>口径与出处</strong><br>确认范围：制作人本轮原话“部曲维护费现在机制不便宜和一般部队一样，但我觉得可能可以改成免费或者几乎免费”“其他我同意”。上轮明确提出部曲与兵种抽离、永久随本人、不入billet、保留10级、自动采用当前兵种且包含特色兵种。对应归属、兵种、等级、维护与总体方向；免费或近免费仍是未定选择，不是已经实施。<br>现有机制：docs/clusters/05_战斗与等级_brief.md 第8–53行（战斗骨架），第67–71行（等级及特色兵种），第77–94行（成长、损失、影响力），第98–100行（屯田拆条与出库等级）。本轮使用已读底稿，没有重新核查源码。<br>屯田与编制现状：docs/clusters/04_部曲与屯田_prompt.md 第18–45行。第43行的维护费1/5指进入billet后的状态，不等于部曲平时自带优惠；部曲目前无单独维护优惠，以制作人本轮澄清为准。<br>换将算例：8000、凌统200、甘宁1000来自制作人此前提问；7800＝8000−200，8800＝7800＋1000，为算术推导。8000不是本轮新定常备容量；甘宁1000是该例中的部曲人数，与“部曲max1000”的候选上限不是同一个决定。旧底稿的7000也未被改写成已定新参数。<br>状态边界：已确认指本轮认可的设计方向；已有指底稿所述机制；展示方向不表示界面已完成；后续调优不表示参数已批准。本表不构成代码实施授权。</div>
+<div style="margin:14px 18px 18px;padding:12px 15px;background:#F1EFE8;border-left:3px solid #534AB7;font-size:13px;line-height:1.65">部曲<strong>随人，不入库；随编制采用兵种</strong>。玩家培养私人班底，出征时用人，不再整理一份特殊兵员库存。</div>
+</div>
