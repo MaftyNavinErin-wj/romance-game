@@ -518,8 +518,9 @@ const EVENT_DEFS = [
     choices(ctx){
       const c = ctx.city;
       const fid = ctx.fid;
-      const localGentryGens = ctx.localGentryGens.filter(g => !isResearchHost(fid, g.name));
-      const hasLocalGen = localGentryGens.length > 0;
+      const best = ctx.localGentryGens.filter(g => !isResearchHost(fid, g.name) && !hasChangedDutyThisTurn(g.name))
+        .sort((a,b)=>b.pol-a.pol)[0];
+      const canReplace = best && !hasChangedDutyThisTurn(c.prefect);
       const currentPrefect = c.prefect;
       const isLocalPrefect = currentPrefect && _isLocalGentryForCity(currentPrefect, c.id);
       const bounds = STAGE_GENTRY_BOUNDS[getStage(fid)] || STAGE_GENTRY_BOUNDS.regime;
@@ -555,14 +556,12 @@ const EVENT_DEFS = [
               if(G.loyaltyAccum) G.loyaltyAccum[currentPrefect]=G.genLoyalty[currentPrefect];
             }
           }},
-        { label:'② 接受并换本地太守', desc:`金+500，${replacePrefect.desc}${hasLocalGen?'':'  ⚠无本地士族可任'}`,
-          disabled: !hasLocalGen,
+        { label:'② 接受并换本地太守', desc:`金+500，${replacePrefect.desc}${canReplace?'':'  ⚠本旬无可任免人选'}`,
+          disabled: !canReplace,
           effect(){
+            if(!setPrefect(c.id, best.name)) return;
             G.factions[fid].res.gold += 500;
             replacePrefect.apply();
-            // 换最高政治的空闲本地士族为太守（setPrefect内含忠+8+解除旧城）
-            const best = localGentryGens.sort((a,b)=>b.pol-a.pol)[0];
-            if(best) setPrefect(c.id, best.name);
           }},
         { label:'③ 婉拒', desc:`${refuse.desc}，保持控制力`,
           effect(){
@@ -734,7 +733,7 @@ const EVENT_DEFS = [
       const posts = getFacPosts(fid);
       const usedNames = new Set(posts.map(p=>p.postDef.name));
       const avail = allPosts.filter(p=>!usedNames.has(p.name));
-      const canPromote = avail.length > 0;
+      const canPromote = avail.length > 0 && !hasChangedDutyThisTurn(ctx.complainerName);
       return [
         { label:'① 破格提拔', desc:canPromote
             ? `${ctx.complainerName}封官忠+15，全体寒门忠+3，相关城市豪族-3`
@@ -752,9 +751,7 @@ const EVENT_DEFS = [
             Object.values(G.cities).filter(c=>c.fac===fid).forEach(c=>{
               c.gentry = Math.max(0, (c.gentry||50)-3);
             });
-            if(canPromote){
-              appointGenPost(ctx.complainerName, avail[0].name, fid);
-            } else {
+            if(!canPromote || !appointGenPost(ctx.complainerName, avail[0].name, fid)){
               G._eventPromises.push({genName:ctx.complainerName,fid,type:'C3_office',promisedAt:G.turn,deadline:G.turn+3,penalty:-10});
             }
           }},
@@ -822,8 +819,9 @@ const EVENT_DEFS = [
       const c = ctx.city;
       const fid = ctx.fid;
       const gold = G.factions[fid]?.res?.gold ?? 0;
-      const localGentryGens = ctx.localGentryGens.filter(g => !isResearchHost(fid, g.name));
-      const hasLocalGen = localGentryGens.length > 0;
+      const best = ctx.localGentryGens.filter(g => !isResearchHost(fid, g.name) && !hasChangedDutyThisTurn(g.name))
+        .sort((a,b)=>b.pol-a.pol)[0];
+      const canReplace = best && !hasChangedDutyThisTurn(c.prefect);
       return [
         { label:'① 拨款安抚', desc:`金-400，豪族+15，民心+5${gold<400?' ⚠金不足':''}`,
           disabled: gold<400,
@@ -832,12 +830,11 @@ const EVENT_DEFS = [
             c.gentry = Math.min(100, (c.gentry||50)+15);
             c.morale = Math.min(100, c.morale+5);
           }},
-        { label:'② 换本地士族太守', desc:`豪族+12${hasLocalGen?'':' ⚠无本地士族可任'}`,
-          disabled: !hasLocalGen,
+        { label:'② 换本地士族太守', desc:`豪族+12${canReplace?'':' ⚠本旬无可任免人选'}`,
+          disabled: !canReplace,
           effect(){
+            if(!setPrefect(c.id, best.name)) return;
             c.gentry = Math.min(100, (c.gentry||50)+12);
-            const best = localGentryGens.sort((a,b)=>b.pol-a.pol)[0];
-            if(best) setPrefect(c.id, best.name);
           }},
         { label:'③ 不管', desc:`6旬后若豪族仍<30则暴动（城防清零、民心-25、人口-5%）`,
           effect(){

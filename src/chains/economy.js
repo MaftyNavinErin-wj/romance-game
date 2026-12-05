@@ -1209,6 +1209,7 @@ function aiDoAppointments(fid){
     // 候选人：闲置（未部署、未任其他城太守；可兼官，太守加成减半）
     const candidates = gens.filter(g => {
       if(deployedGens.has(g.name)) return false;
+      if(hasChangedDutyThisTurn(g.name)) return false;
       if(Object.values(G.cities).some(c => c.fac === fid && c.prefect === g.name)) return false;
       return true;
     });
@@ -1223,7 +1224,7 @@ function aiDoAppointments(fid){
       return { gen: g, score: s };
     }).sort((a,b) => b.score - a.score);
     const best = scored[0];
-    if(best && best.gen.pol >= 40) { // 最低pol门槛
+    if(best && best.gen.pol >= 40 && reserveDutyChange(fid, best.gen.name)) { // 最低pol门槛
       city.prefect = best.gen.name;
       log(`📜 [AI-${fid}] ${best.gen.name} 任${city.name}太守`, 'economy');
     }
@@ -1257,6 +1258,7 @@ function aiDoAppointments(fid){
         const postDef = availPosts[0];
         const stat = postDef.buffStat === 'com' ? 'com' : 'pol';
         const cands = gens.filter(g => {
+          if(hasChangedDutyThisTurn(g.name)) return false;
           if(G.genPost && G.genPost[g.name]) return false;
           if((G.genMerit[g.name]||0) < postDef.merit) return false;
           return true;

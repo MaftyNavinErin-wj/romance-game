@@ -54,6 +54,7 @@ function _postFactionLabel(genName, fid){
 }
 
 function getPostAppointmentPreview(genName, postName, fid){
+  if(hasChangedDutyThisTurn(genName)) return [`${genName}本旬已任免，下一旬可再调整`];
   const postDef = ALL_POSTS.find(p=>p.name===postName);
   const facLabel = _postFactionLabel(genName, fid);
   const isPrefect = Object.values(G.cities).some(c => c.fac === fid && c.prefect === genName);
@@ -78,7 +79,7 @@ function getPostAppointmentPreview(genName, postName, fid){
 function appointGenPostWithPreview(genName, postName, fid){
   const preview = getPostAppointmentPreview(genName, postName, fid);
   hideTip();
-  appointGenPost(genName, postName, fid);
+  if(!appointGenPost(genName, postName, fid)) return;
   closeModal();
   renderAllLight();
   showNotif(`${genName} 已任 ${postName}｜${preview[0]}`, 'ok');
@@ -157,7 +158,7 @@ function openPostAction(genName, fid){
     <div style="font-size:10px;color:rgba(92,74,50,.55)">忠诚+${postDef.loyalty} | 功绩${merit}</div>
     ${buffInfo}
     <div style="margin-top:12px;text-align:center">
-      <button onclick="dismissGenPost('${genName}','${fid}');closeModal();renderAllLight()" style="padding:5px 16px;background:rgba(192,48,48,.15);border:1px solid rgba(192,48,48,.3);color:#c03030;font-family:'Noto Serif SC',serif;font-size:10px;cursor:pointer;border-radius:2px">罢免</button>
+      <button onclick="if(dismissGenPost('${genName}','${fid}')){closeModal();renderAllLight()}" style="padding:5px 16px;background:rgba(192,48,48,.15);border:1px solid rgba(192,48,48,.3);color:#c03030;font-family:'Noto Serif SC',serif;font-size:10px;cursor:pointer;border-radius:2px">罢免</button>
     </div>
   `);
 }

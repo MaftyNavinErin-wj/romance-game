@@ -647,15 +647,31 @@ function genHasOffice(genName, fid){
   if(!fid){ for(const f of getScenarioFactions()){ if(getFactionRuler(f) === genName && hasFacGen(f, genName)) return true; } }
   return false;
 }
+
+function hasChangedDutyThisTurn(genName){
+  return !!genName && G._dutyChanges?.turn === G.turn
+    && Object.hasOwn(G._dutyChanges.names, genName);
+}
+
+function reserveDutyChange(fid, ...names){
+  const blocked = names.find(hasChangedDutyThisTurn);
+  if(blocked){
+    if(fid === G.playerFac) showNotif(`${blocked}本旬已任免，下一旬可再调整`, 'warn');
+    return false;
+  }
+  if(G._dutyChanges?.turn !== G.turn) G._dutyChanges = {turn:G.turn, names:{}};
+  for(const name of names){
+    if(name) G._dutyChanges.names[name] = true;
+  }
+  return true;
+}
+
 /** 任命官职 */
 function appointGenPost(genName, postName, fid){
-  if(!G.genPost) G.genPost={};
   const postDef = ALL_POSTS.find(p=>p.name===postName);
-  if(!postDef) return;
-  // 若已有其他官职，先卸任
-  if(G.genPost[genName]){
-    dismissGenPost(genName, fid, true); // silent=true，不重复触发-3
-  }
+  if(!postDef || G.genPost?.[genName] === postName || !reserveDutyChange(fid, genName)) return false;
+  if(!G.genPost) G.genPost={};
+  // 改任另一官职计一次任免，保留原有免去旧职不扣忠诚的行为。
   G.genPost[genName] = postName;
   delete _facInfluenceCache[fid];
   refreshPostBuffs(fid);
@@ -670,26 +686,26 @@ function appointGenPost(genName, postName, fid){
   if(_apOrigin === 'gentry') applyEthosShock(fid, 'power', -2, '任命士族');
   else if(_apOrigin === 'humble' || _apOrigin === 'clan') applyEthosShock(fid, 'power', 2, '任命寒门/宗亲');
   log(`📜 ${genName} 被任命为 ${postName}`, 'economy');
+  return true;
 }
 
 /** 卸任官职 */
-function dismissGenPost(genName, fid, silent){
-  if(!G.genPost || !G.genPost[genName]) return;
+function dismissGenPost(genName, fid, forced = false){
+  if(!G.genPost?.[genName] || (!forced && !reserveDutyChange(fid, genName))) return false;
   const oldPost = G.genPost[genName];
   delete G.genPost[genName];
   delete _facInfluenceCache[fid];
-  if(!silent){
-    refreshPostBuffs(fid);
-    if(G.genLoyalty[genName]!==undefined) G.genLoyalty[genName]=Math.max(0,G.genLoyalty[genName]-3);
-    if(G.loyaltyAccum[genName]!==undefined) G.loyaltyAccum[genName]=Math.max(0,G.loyaltyAccum[genName]-3);
-    const rmFac = getGenFaction(genName, fid);
-    if(rmFac) triggerFactionEvent('removePost', fid, {removedFaction:rmFac});
-    // ★ v151: 价值观冲击 — 罢免官职
-    const _rmOrigin = (GEN_TAGS[genName]||{}).origin;
-    if(_rmOrigin === 'gentry') applyEthosShock(fid, 'power', 3, '罢免士族');
-    else if(_rmOrigin === 'humble' || _rmOrigin === 'clan') applyEthosShock(fid, 'power', -1, '罢免寒门/宗亲');
-    log(`📜 ${genName} 被免去 ${oldPost}`, 'economy');
-  }
+  refreshPostBuffs(fid);
+  if(G.genLoyalty[genName]!==undefined) G.genLoyalty[genName]=Math.max(0,G.genLoyalty[genName]-3);
+  if(G.loyaltyAccum[genName]!==undefined) G.loyaltyAccum[genName]=Math.max(0,G.loyaltyAccum[genName]-3);
+  const rmFac = getGenFaction(genName, fid);
+  if(rmFac) triggerFactionEvent('removePost', fid, {removedFaction:rmFac});
+  // ★ v151: 价值观冲击 — 罢免官职
+  const _rmOrigin = (GEN_TAGS[genName]||{}).origin;
+  if(_rmOrigin === 'gentry') applyEthosShock(fid, 'power', 3, '罢免士族');
+  else if(_rmOrigin === 'humble' || _rmOrigin === 'clan') applyEthosShock(fid, 'power', -1, '罢免寒门/宗亲');
+  log(`📜 ${genName} 被免去 ${oldPost}`, 'economy');
+  return true;
 }
 
 /** 清除武将所有职务（死亡/被俘/下野时调用） */
@@ -715,7 +731,7 @@ function checkPostDowngrade(fid){
           .filter(({postDef:p})=>p.track===track && p.tier===tier)
           .sort((a,b)=>(G.genMerit[a.genName]||0)-(G.genMerit[b.genName]||0));
         for(let i=0; i<curCount-max; i++){
-          if(candidates[i]) dismissGenPost(candidates[i].genName, fid, false);
+          if(candidates[i]) dismissGenPost(candidates[i].genName, fid, true);
         }
       }
     });
@@ -1124,15 +1140,13 @@ function _execAppointPost(fid, act) {
     return pd && pd.track === track && pd.tier === postTier && _genInFac(gn, fid);
   }).length;
   if (currentHolders >= maxSlots) { console.warn('[ClaudeAI] appoint: 名额已满', postName, `${currentHolders}/${maxSlots}`); return false; }
-  appointGenPost(genName, postName, fid);
-  return true;
+  return appointGenPost(genName, postName, fid);
 }
 
 function _execDismissPost(fid, act) {
   const genName = act.general;
   if (!genName || !G.genPost?.[genName]) return false;
-  dismissGenPost(genName, fid);
-  return true;
+  return dismissGenPost(genName, fid);
 }
 
 // ════════════════════════════════════════════════════════════════════

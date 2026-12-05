@@ -25,7 +25,8 @@ async function schemePreviews(page) {
     G.factions.shu.res.gold = 5000;
     G._factionSchemeCount = {};
     const count = () => G._factionSchemeCount.shu || 0;
-    const baseRate = 0.5 + Math.max(-0.15, Math.min(0.15, (getStrategistInt('shu') - 60) / 200));
+    const baseRate = 0.5 + Math.max(-0.15, Math.min(0.15, (getStrategistInt('shu') - 60) / 200))
+      + (G.factions.shu._postBuffs?.stratRate || 0);
     switchTab('scheme');
     renderRight();
     renderRight();
@@ -268,8 +269,99 @@ async function ethosCapLogs(page) {
   for (const { power, delta } of results) assert.deepEqual({ power, delta }, { power: 100, delta: 1 });
 }
 
+async function dutyChangeLimit(page) {
+  await start214ShuViaClicks(page);
+  await page.evaluate(() => {
+    G.cities.chengdu.prefect = G.cities.hanzhong.prefect = null;
+    G.factions.shu.strategist = null;
+    delete G.genPost['赵云'];
+    G.genLoyalty['赵云'] = 60;
+    G.loyaltyAccum['赵云'] = 60.35;
+    G.genFactionMod['赵云'] = 0;
+  });
+  const observe = () => page.evaluate(() => ({
+    prefects: [G.cities.chengdu.prefect, G.cities.hanzhong.prefect],
+    strategist: G.factions.shu.strategist,
+    office: G.genPost['赵云'] ?? null,
+    loyalty: G.genLoyalty['赵云'],
+    accumulated: G.loyaltyAccum['赵云'],
+    factionMod: G.genFactionMod['赵云'],
+  }));
+  const changePrefect = async (id, name) => {
+    await selectPrefect(page, id, name);
+    await confirmPrefect(page);
+  };
+  const revokePrefect = async id => {
+    await page.evaluate(id => openPrefectModal(id), id);
+    await page.locator('#genericModalBody').getByText('撤销太守任命').click();
+  };
+  await changePrefect('chengdu', '赵云');
+  const first = await observe();
+  assert.deepEqual(first, {
+    prefects: ['赵云', null], strategist: null, office: null,
+    loyalty: 68, accumulated: 68.35, factionMod: 2,
+  });
+
+  await revokePrefect('chengdu');
+  const afterRevoke = await observe();
+  console.log('34 当旬任后即撤', { first, afterRevoke });
+  assert.deepEqual(afterRevoke, first);
+
+  await changePrefect('hanzhong', '赵云');
+  await changePrefect('chengdu', '张飞');
+  await changeStrategist(page, '赵云');
+  await appointPost(page, '主簿', '赵云');
+  assert.deepEqual(await observe(), first);
+
+  await page.evaluate(() => {
+    closeModal();
+    _deserializeG(_serializeG());
+  });
+  await revokePrefect('chengdu');
+  assert.deepEqual(await observe(), first);
+
+  await page.evaluate(() => { G.turn++; });
+  await changePrefect('chengdu', '张飞');
+  await changePrefect('hanzhong', '赵云');
+  const afterNextTurn = await observe();
+  console.log('34 次旬换任', afterNextTurn);
+  assert.deepEqual(afterNextTurn.prefects, ['张飞', null]);
+  assert.equal(afterNextTurn.loyalty, 65);
+  assert.equal(afterNextTurn.accumulated, 65.35);
+
+  const afterDeath = await page.evaluate(() => {
+    const name = '张飞';
+    G.factions.shu.strategist = name;
+    G.genPost[name] = '前将军';
+    killGen(name, null, { trigger: 'natural_age' });
+    const hasRole = Object.values(G.cities).some(city => city.prefect === name)
+      || G.factions.shu.strategist === name || Boolean(G.genPost[name]);
+    return hasRole;
+  });
+  assert.equal(afterDeath, false);
+
+  await page.evaluate(() => {
+    const legacy = JSON.parse(_serializeG());
+    delete legacy._dutyChanges;
+    _deserializeG(JSON.stringify(legacy));
+    closeModal();
+  });
+  await appointPost(page, '主簿', '赵云');
+  await page.evaluate(() => openPostAction('赵云', 'shu'));
+  await page.getByRole('button', { name: '罢免', exact: true }).click();
+  assert.equal((await observe()).office, '主簿');
+
+  await page.evaluate(() => {
+    closeModal();
+    G.turn++;
+  });
+  await changeStrategist(page, '赵云');
+  await changeStrategist(page, null);
+  assert.equal((await observe()).strategist, '赵云');
+}
+
 const checks = {
-  36: schemePreviews, 37: zeroLoyalty, 38: fractionalLoyalty, 39: cappedPrefectPreview,
+  34: dutyChangeLimit, 36: schemePreviews, 37: zeroLoyalty, 38: fractionalLoyalty, 39: cappedPrefectPreview,
   45: currentFactionInfluence, 46: recruitAfterDecree, 57: officeRecruitmentPrices, 58: ethosCapLogs,
 };
 

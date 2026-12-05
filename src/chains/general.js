@@ -1701,17 +1701,23 @@ function setPrefect(cityId, genName){
     if(city.fac === G.playerFac) showNotif(`${genName}正在主持研究，暂不可任太守`, 'warn');
     return false;
   }
+  const oldPrefect = city.prefect;
+  const cityFac = city.fac;
+  if((oldPrefect || null) === (genName || null)){
+    closeModal();
+    if(genName) showNotif(`${genName} 已是 ${city.name} 太守`, 'info');
+    return false;
+  }
+  if(!reserveDutyChange(cityFac, oldPrefect, genName)) return false;
   // 若该将领已在其他城市任职，先解除
   if(genName){
     Object.values(G.cities).forEach(c => { if(c.id !== cityId && c.prefect === genName) c.prefect = null; });
   }
-  const oldPrefect = city.prefect;
   city.prefect = genName || null;
-  const cityFac = city.fac;
   let loyaltyGain = 0;
 
   // 太守任命忠诚度效果
-  if(genName && genName !== oldPrefect){
+  if(genName){
     // 新任太守：+8忠诚（封官稳人心）
     loyaltyGain = getPrefectAppointmentLoyaltyGain(genName);
     changeDutyLoyalty(genName, PREFECT_APPOINTMENT_LOYALTY);
@@ -1730,7 +1736,7 @@ function setPrefect(cityId, genName){
       else if(_apOrigin === 'humble' || _apOrigin === 'clan') applyEthosShock(cityFac, 'power', 2, '任命寒门/宗亲太守');
     }
   }
-  if(oldPrefect && oldPrefect !== genName){
+  if(oldPrefect){
     // 卸任太守：-3忠诚（失去官职有一定失落感）
     changeDutyLoyalty(oldPrefect, -3);
     // ★ v73 卸任官职 → 同派系凝聚感 -1
@@ -1746,10 +1752,7 @@ function setPrefect(cityId, genName){
 
   closeModal();
   renderAllLight();
-  if(genName){
-    if(genName === oldPrefect) showNotif(`${genName} 已是 ${city.name} 太守`, 'info');
-    else showNotif(`${genName} 已就任 ${city.name} 太守（忠诚+${loyaltyGain}）`, 'ok');
-  }
+  if(genName) showNotif(`${genName} 已就任 ${city.name} 太守（忠诚+${loyaltyGain}）`, 'ok');
   return true;
 }
 
@@ -1783,12 +1786,13 @@ function getStrategistInt(fid){
 
 /** 设置/解除军师 */
 function setStrategist(fid, genName){
-  if(!G.factions[fid]) return;
+  if(!G.factions[fid]) return false;
   // ★ v179fix P49: 归属性防御 — 防止 stale ctx 把不在该势力的武将设为军师
-  if(genName && !_genInFac(genName, fid)) return;
+  if(genName && !_genInFac(genName, fid)) return false;
   const prev = G.factions[fid].strategist;
   // D-090 fix: 同人重复任命守卫 — 避免 -2 (prev) + 5 (genName) net +3 忠诚 exploit
-  if(genName && prev === genName) return;
+  if((prev || null) === (genName || null)) return false;
+  if(!reserveDutyChange(fid, prev, genName)) return false;
   if(prev) changeDutyLoyalty(prev, -2);
   G.factions[fid].strategist = genName || null;
   if(genName){
@@ -1807,7 +1811,7 @@ function setStrategist(fid, genName){
     log(`📜 ${getFactionDef(fid)?.name}撤销军师任命`, 'fac');
   }
   // ★ v73 卸任军师 → 原军师同派系凝聚感 -1
-  if(prev && prev !== genName && getScenarioFactions().includes(fid)){
+  if(prev && getScenarioFactions().includes(fid)){
     const rmFac = getGenFaction(prev, fid);
     if(rmFac) triggerFactionEvent('removePost', fid, {removedFaction: rmFac});
     // D-051 fix: 价值观冲击 — 卸任军师（与 dismissGenPost 同模式）
@@ -1816,6 +1820,7 @@ function setStrategist(fid, genName){
     else if(_rmOrigin === 'humble' || _rmOrigin === 'clan') applyEthosShock(fid, 'power', -1, '罢免寒门/宗亲军师');
   }
   renderRight(); renderLeft();
+  return true;
 }
 
 // ════════════════════════════════════════════════════════════════════
@@ -2381,8 +2386,7 @@ function _execSetStrategist(fid, act) {
     const gen = (G.generals[fid] || []).find(g => g.name === genName);
     if (!gen || gen.role === 'ruler') return false;
   }
-  setStrategist(fid, genName);
-  return true;
+  return setStrategist(fid, genName);
 }
 
 function _execRecruitWild(fid, act) {

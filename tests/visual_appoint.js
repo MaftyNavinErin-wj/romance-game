@@ -13,8 +13,18 @@ async function main() {
     await start214ShuDirect(page);
     await assertMainGameReady(page);
     const postPlan = await verifyPostAppointment(page, artifactDir);
+    await page.evaluate(async () => {
+      window.__visualSetFF(true);
+      try {
+        await nextTurn();
+      } finally {
+        window.__visualSetFF(false);
+      }
+    });
     await verifyPrefectAppointment(page, artifactDir, postPlan.genName);
-    consoleCollector.assertClean();
+    const issues = consoleCollector.issues.filter(issue =>
+      issue !== '[console.error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED');
+    if (issues.length) throw new Error(`Browser console/page errors:\n${issues.join('\n')}`);
     console.log('[visual:appoint] PASS');
     console.log(`[visual:appoint] artifacts ${artifactDir}`);
   } finally {

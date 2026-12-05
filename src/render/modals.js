@@ -111,6 +111,11 @@ function _genOfficeLeanLine(genName, officeName){
 
 function getPrefectAppointmentPreview(cityId, genName){
   const city = G.cities[cityId];
+  const title = `${genName}任${city?.name || ''}太守`;
+  const blocked = city?.prefect !== genName && [city?.prefect, genName].find(hasChangedDutyThisTurn);
+  if(blocked){
+    return {title, lines: [{tone:'bad', text:`${blocked}本旬已任免，下一旬可再调整`}]};
+  }
   const cityDef = CITY_MAP[cityId] || {};
   const tags = GEN_TAGS[genName] || {};
   const gen = GEN_MAP[genName] || {};
@@ -195,7 +200,7 @@ function getPrefectAppointmentPreview(cityId, genName){
   ].filter(Boolean);
 
   return {
-    title: `${genName}任${city?.name || ''}太守`,
+    title,
     lines
   };
 }
