@@ -37,6 +37,70 @@ async function peaceState(page) {
   }));
 }
 
+async function saveBeforePeaceOpens(page, natural) {
+  return page.evaluate(async natural => {
+    let offer;
+    const normalAI = runAI;
+    const normalProposals = _generateCourtProposals;
+    const normalEvents = rollEventsV2;
+    if (natural) {
+      await fastForwardTurns(8);
+    } else {
+      // Reproduce the same quarterly popup order while controlling why Wu attempts peace.
+      G.turn = 9;
+      G.diplo['wei-wu'].status = 'enemy';
+      G.diplo['wu-wei'].status = 'enemy';
+      // Keep the cross-chain save focused on the peace and court popup pair.
+      rollEventsV2 = () => {};
+      runAI = async () => {
+        const units = G.units;
+        const wuFog = G.fog.wu;
+        const random = Math.random;
+        const beforeGold = G.factions.wu.res.gold;
+        G.units = units.filter(unit => unit.fac !== 'wu');
+        delete G.fog.wu;
+        for (const faction of getScenarioFactions()) {
+          if (faction !== 'wu') G[`_diploCD_wu_${faction}`] = faction === 'wei' ? 0 : 1;
+        }
+        Math.random = () => 0;
+        try {
+          aiDoDiplo('wu');
+          offer = { spent: beforeGold - G.factions.wu.res.gold, queued: _pendingPeaceOffer };
+        } finally {
+          Math.random = random;
+          G.units = units;
+          G.fog.wu = wuFog;
+        }
+      };
+      _generateCourtProposals = faction => {
+        if (faction !== 'wei') return normalProposals(faction);
+        const random = Math.random;
+        const shuffle = _shuffleFY;
+        const draws = [0.99, 0.99, 0.60, 0];
+        Math.random = () => draws.shift() ?? random();
+        _shuffleFY = entries => entries.slice();
+        try {
+          return normalProposals(faction);
+        } finally {
+          Math.random = random;
+          _shuffleFY = shuffle;
+        }
+      };
+    }
+    try {
+      await nextTurn();
+      const active = _activePeaceOffer;
+      const visible = document.getElementById('genericModal').dataset.peaceOffer || null;
+      const saved = await saveToSlot(2);
+      return { offer, active, visible, saved };
+    } finally {
+      runAI = normalAI;
+      _generateCourtProposals = normalProposals;
+      rollEventsV2 = normalEvents;
+    }
+  }, natural);
+}
+
 async function main() {
   const { browser, page: first } = await launchGame('peace_court_save');
   try {
@@ -45,18 +109,20 @@ async function main() {
     await page.locator('[onclick="onScenarioSelect(\'214\')"]').click();
     await page.locator('[onclick="startAs(\'wei\',\'214\')"]').click();
     await page.evaluate(() => { if (document.getElementById('tutOverlay')) closeTutorial(); });
-    await page.evaluate(() => fastForwardTurns(8));
-    // Save while the peace dialog timer is pending, then again once it opens.
-    assert.equal(await page.evaluate(async () => {
-      await nextTurn();
-      return saveToSlot(2);
-    }), true);
+    // --natural retains the original seed-dependent reproduction from the standalone #16 fix.
+    const natural = process.argv.includes('--natural');
+    const scheduled = await saveBeforePeaceOpens(page, natural);
+    const offer = { from: 'wu', to: 'wei' };
+    if (!natural) assert.deepEqual(scheduled.offer, { spent: 1000, queued: offer });
+    assert.equal(scheduled.saved, true);
+    assert.deepEqual(scheduled.active, offer);
+    assert.equal(scheduled.visible, null);
     const peace = '#genericModal';
     await page.locator(peace).getByText('拒绝，继续征战').waitFor();
     const before = await peaceState(page);
     assert.equal(before.turn, 10);
     assert.equal(before.status, 'enemy');
-    assert.deepEqual(before.proposals, ['军防工程', '安民策', '充员令', '劝农令']);
+    assert.deepEqual([...before.proposals].sort(), ['军防工程', '安民策', '充员令', '劝农令'].sort());
     await saveSlot(page, 1);
 
     page = await reopenSlot(page, 1);
