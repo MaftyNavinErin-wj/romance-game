@@ -74,6 +74,32 @@ function _serializeG(){
   return JSON.stringify(snap);
 }
 
+// JSON 保留了触发时的目标和候选人，但事件方法和指向 G 的对象引用必须重新接回。
+function _restoreSavedEvent(evt){
+  if(!evt?.ctx || evt.fid !== G.playerFac) return null;
+  const def = EVENT_DEFS.find(d => d.id === evt.def?.id);
+  if(!def) return null;
+  const ctx = evt.ctx;
+  if(ctx.city){
+    ctx.city = G.cities[ctx.city.id];
+    if(!ctx.city) return null;
+  }
+  for(const key of ['unit', 'enemyUnit']){
+    if(!ctx[key]) continue;
+    const id = ctx[key].id;
+    ctx[key] = G.units.find(u => u.id === id);
+    if(!ctx[key]) return null;
+  }
+  const findGen = saved => G.generals[evt.fid].find(g => g.name === saved.name);
+  if(ctx.gen) ctx.gen = findGen(ctx.gen);
+  if(ctx.wildGen) ctx.wildGen = getWildGenDef(ctx.wildName);
+  for(const key of ['localGentryGens', 'humbleNoOffice']){
+    if(ctx[key]) ctx[key] = ctx[key].map(findGen).filter(Boolean);
+  }
+  evt.def = def;
+  return evt;
+}
+
 function _deserializeG(jsonStr){
   const snap = JSON.parse(jsonStr, (key, val) => {
     if(val && typeof val === 'object' && val.__set) return new Set(val.values);
@@ -261,5 +287,13 @@ function _deserializeG(jsonStr){
       // 已过死亡窗口 → 重排到 G.turn + 1~36 旬 (3 年内必死, 不让武将无限苟活); 否则用 raw
       G.genNaturalDeathTurn[g.name] = rawDeathTurn > _curT ? rawDeathTurn : (_curT + 1 + Math.floor(Math.random()*36));
     }));
+  }
+  G._eventQueue = (G._eventQueue || []).map(_restoreSavedEvent).filter(Boolean);
+  G._pendingEvent = _restoreSavedEvent(G._pendingEvent);
+  if(G._pendingEvent){
+    _showEventToPlayer(G._pendingEvent);
+  } else {
+    document.getElementById('eventModal').style.display = 'none';
+    _popEventQueue(); // 两个事件之间存档时，直接展示队首。
   }
 }
