@@ -841,15 +841,19 @@ function _strategyRate(fid, baseRate){
   // ★ D1: 丞相计谋成功率buff
   const _srBuff = G.factions[fid]?._postBuffs?.stratRate || 0;
   // SKILL_INLINE: fengchu_rate — 庞统凤雏：同旬第2计起成功率+20%/次叠加（per-faction计数）
-  if(!G._factionSchemeCount) G._factionSchemeCount = {};
-  const _facCount = G._factionSchemeCount[fid] || 0;
+  const _facCount = G._factionSchemeCount?.[fid] || 0;
   const _pangtongBuff = (hasFacGen(fid, '庞统') && genHasOffice('庞统', fid) && _facCount >= 1)
     ? 0.20 * _facCount : 0;
-  // SKILL_INLINE: fengchu_count — 庞统凤雏：每次用计递增本势力计数
-  G._factionSchemeCount[fid] = _facCount + 1;
   // SKILL_INLINE: qice — 荀攸·奇策：当官时用计成功率+8%
   const _xunyouBuff = (hasFacGen(fid, '荀攸') && genHasOffice('荀攸', fid)) ? 0.08 : 0;
   return Math.max(0.05, Math.min(0.95, baseRate + getStrategistRateBonus(fid) + _srBuff + _pangtongBuff + _xunyouBuff));
+}
+
+function _useStrategyRate(fid, baseRate){
+  const rate = _strategyRate(fid, baseRate);
+  if(!G._factionSchemeCount) G._factionSchemeCount = {};
+  G._factionSchemeCount[fid] = (G._factionSchemeCount[fid] || 0) + 1;
+  return rate;
 }
 
 // ── 计谋：驱虎吞狼（强制A向B宣战）──
@@ -899,7 +903,7 @@ function stratDriveWolf(targetA, targetB){
   if(!fac||fac.res.gold<1500){ log('⚠ 金币不足（需1500）','diplo'); return; }
   if(targetA===fid||targetB===fid||targetA===targetB){ log('⚠ 目标无效','diplo'); return; }
   safeSub(fac.res, 'gold', 1500);
-  const rate = _strategyRate(fid, 0.20);
+  const rate = _useStrategyRate(fid, 0.20);
   if(Math.random()<rate){
     if(_applyDriveWolfWar(targetA, targetB, fid)){
       log(`🐯 驱虎吞狼！${getFactionDef(targetA)?.name}向${getFactionDef(targetB)?.name}宣战`,'diplo');
@@ -921,7 +925,7 @@ function stratTwoTigers(targetA, targetB){
   if(!fac||fac.res.gold<800){ log('⚠ 金币不足（需800）','diplo'); return; }
   if(targetA===fid||targetB===fid||targetA===targetB){ log('⚠ 目标无效','diplo'); return; }
   safeSub(fac.res, 'gold', 800);
-  const rate = _strategyRate(fid, 0.50);
+  const rate = _useStrategyRate(fid, 0.50);
   if(Math.random()<rate){
     addDiplo(targetA, targetB, -20);
     log(`⚔️ 二虎竞食！${getFactionDef(targetA)?.name}与${getFactionDef(targetB)?.name}关系 -20`,'diplo');
@@ -944,7 +948,7 @@ function stratSpy(target, genName){
   safeSub(fac.res, 'gold', 1200);
   // SKILL_INLINE: lijian — 贾诩离间：当官/君主时反间计成功率+20%
   const _jiaxuBuff = hasFacGen(fid, '贾诩') && genHasOffice('贾诩', fid) ? 0.20 : 0;
-  const rate = _strategyRate(fid, 0.40 + _jiaxuBuff);
+  const rate = _useStrategyRate(fid, 0.40 + _jiaxuBuff);
   if(Math.random()<rate){
     const gens = (G.generals[target]||[]).filter(g=>g.role!=='ruler');
     // ★ v116fix: 优先使用指定武将，找不到则随机
@@ -981,7 +985,7 @@ function stratRumor(target, cityId){
   const city = G.cities[cityId] || targetCities.sort((a,b)=>b.pop-a.pop)[0];
   if(!city){ log('⚠ 目标势力无城市','diplo'); return; }
   safeSub(fac.res, 'gold', 600);
-  const rate = _strategyRate(fid, 0.45);
+  const rate = _useStrategyRate(fid, 0.45);
   if(Math.random()<rate){
     city.morale = Math.max(0, (city.morale||50) - 20);
     log(`📢 谣言四起！${getFactionDef(target)?.name} ${city.name} 民心 -20（现${Math.round(city.morale)}）`,'diplo');
@@ -1014,7 +1018,7 @@ function stratScout(targetCityId){
     log('⚠ 该城已在侦察中','diplo'); return;
   }
   safeSub(fac.res, 'gold', _scoutCost);
-  const rate = _strategyRate(fid, 0.75);
+  const rate = _useStrategyRate(fid, 0.75);
   if(Math.random()<rate){
     if(!G.scoutReveals) G.scoutReveals = [];
     G.scoutReveals.push({fid, cityId:targetCityId, expiresAt:G.turn+3});
@@ -1132,7 +1136,7 @@ function stratEnvoy(targetFid){
   if(!fac || fac.res.gold < _cost){ log(`⚠ 金币不足（需${_cost}）`,'diplo'); return; }
 
   safeSub(fac.res, 'gold', _cost);
-  const rate = _strategyRate(fid, 0.65);
+  const rate = _useStrategyRate(fid, 0.65);
 
   if(Math.random() < rate){
     // 成功
@@ -1914,7 +1918,7 @@ function _execSchemeDriveWolf(fid, act) {
   const fac = G.factions[fid];
   if (fac.res.gold < 1500) return false;
   safeSub(fac.res, 'gold', 1500);
-  const rate = _strategyRate(fid, 0.20);
+  const rate = _useStrategyRate(fid, 0.20);
   if (Math.random() < rate) {
     if (_applyDriveWolfWar(targetA, targetB, fid)) {
       log(`🐯 [AI] ${getFactionDef(fid)?.name}驱虎吞狼！${getFactionDef(targetA)?.name}向${getFactionDef(targetB)?.name}宣战`, 'diplo');
@@ -1935,7 +1939,7 @@ function _execSchemeTwoTigers(fid, act) {
   const fac = G.factions[fid];
   if (fac.res.gold < 800) return false;
   safeSub(fac.res, 'gold', 800);
-  const rate = _strategyRate(fid, 0.50);
+  const rate = _useStrategyRate(fid, 0.50);
   if (Math.random() < rate) {
     addDiplo(targetA, targetB, -20);
     log(`⚔️ [AI] ${getFactionDef(fid)?.name}二虎竞食！${getFactionDef(targetA)?.name}与${getFactionDef(targetB)?.name}关系-20`, 'diplo');
@@ -1956,7 +1960,7 @@ function _execSchemeSpy(fid, act) {
   if (fac.res.gold < 1200) return false;
   safeSub(fac.res, 'gold', 1200);
   const _jiaxuBuff = hasFacGen(fid, '贾诩') && genHasOffice('贾诩', fid) ? 0.20 : 0;
-  const rate = _strategyRate(fid, 0.40 + _jiaxuBuff);
+  const rate = _useStrategyRate(fid, 0.40 + _jiaxuBuff);
   if (Math.random() < rate) {
     const gens = (G.generals[target] || []).filter(g => g.role !== 'ruler');
     const victim = (genName && gens.find(g => g.name === genName)) || gens[Math.floor(Math.random() * gens.length)];
@@ -1985,7 +1989,7 @@ function _execSchemeRumor(fid, act) {
   const targetCities = Object.values(G.cities).filter(c => c.fac === target);
   const city = (cityId && G.cities[cityId]?.fac === target) ? G.cities[cityId] : targetCities.sort((a, b) => b.pop - a.pop)[0];
   if (!city) return false;
-  const rate = _strategyRate(fid, 0.45);
+  const rate = _useStrategyRate(fid, 0.45);
   if (Math.random() < rate) {
     city.morale = Math.max(0, (city.morale || 50) - 20);
     log(`📢 [AI] ${getFactionDef(fid)?.name}散布谣言！${city.name}民心-20`, 'diplo');
@@ -2012,7 +2016,7 @@ function _execSchemeScout(fid, act) {
   if (!isAdj) { console.warn('[ClaudeAI] scout: 目标不相邻', cityId, '己方城:', myCities.map(c=>c.id).join(',')); return false; }
   if ((G.scoutReveals || []).some(sr => sr.fid === fid && sr.cityId === cityId && sr.expiresAt > G.turn)) return false;
   safeSub(fac.res, 'gold', cost);
-  const rate = _strategyRate(fid, 0.75);
+  const rate = _useStrategyRate(fid, 0.75);
   if (Math.random() < rate) {
     if (!G.scoutReveals) G.scoutReveals = [];
     G.scoutReveals.push({ fid, cityId, expiresAt: G.turn + 3 });
