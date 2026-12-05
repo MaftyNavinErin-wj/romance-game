@@ -2030,7 +2030,7 @@ const GEN_BASE = {
     "deathYear": 264,
     "debutYear": 211,
     "deathCause": "natural",
-    "birthplace": "襄阳中卢",
+    "birthplace": "襄阳中庐",
     "clan": null,
     "faction_clan": null,
     "gentry": null,

@@ -125,6 +125,10 @@ async function main() {
     await checkGovernorBirthplace(page, {
       issue: 43, faction: 'wei', city: 'anding', county: '高平', governor: '刘琮', home: [null, null], loyalty: 30,
     });
+    await checkGovernorBirthplace(page, {
+      issue: 44, faction: 'shu', city: 'xiangyang', county: '中庐', governor: '廖化', post: '主簿',
+      home: ['xiangyang', '中庐'], loyalty: 30.75,
+    });
   } finally {
     await browser.close();
   }
