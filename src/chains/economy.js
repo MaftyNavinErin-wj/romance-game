@@ -1636,6 +1636,7 @@ function buildBld(cityId,bldId){
 
 function setTax(id){
   G.factions[G.playerFac].taxId=id;
+  invalidateLeftCache();
   renderLeft();
   log(`📋 ${getFactionDef(G.playerFac)?.name}赋税调整为「${TAX.find(t=>t.id===id).name}」`,'economy');
 }
