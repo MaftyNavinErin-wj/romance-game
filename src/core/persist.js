@@ -54,7 +54,7 @@
 // ── 存档序列化/反序列化 ──────────────────────────────
 function _serializeG(){
   // 深拷贝G，处理Set→Array ★ v154fix M10: 排除已知运行时缓存字段减小存档体积
-  const _CACHE_KEYS = new Set(['_corruptRate','_corruptLoss','_salaryDebt','_deployedGensCache','_deployedGensTurn']);
+  const _CACHE_KEYS = new Set(['_corruptRate','_corruptLoss','_deployedGensCache','_deployedGensTurn']);
   const snap = JSON.parse(JSON.stringify(G, (key, val) => {
     if(val instanceof Set) return {__set:true, values:[...val]};
     if(_CACHE_KEYS.has(key)) return undefined;
