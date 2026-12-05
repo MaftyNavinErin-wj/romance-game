@@ -5663,15 +5663,17 @@ function autoResolvePendingBattle(conf){
     const r = resolveAmbush(playerSide, enemySide, conf.ambushTerrain, false);
     r.node = nodeLabel; _battleReports.push(r);
   } else if(siegeBattle && siegeCity){
-    // ★ v130fix: 攻城战——根据playerIsAttacker决定攻守方向
-    if(conf.playerIsAttacker === false){
-      // 玩家是守方：enemySide是攻方，playerSide是守方
-      const r = resolveSiegeBattle(enemySide, playerSide, siegeCity, nodeLabel);
-      if(r){ r.playerWasAttacker = false; _battleReports.push(r); }
-    } else {
-      const r = resolveSiegeBattle(playerSide, enemySide, siegeCity, nodeLabel);
-      if(r){ r.playerWasAttacker = true; _battleReports.push(r); }
-    }
+    // 快进处理确认前，城池可能已易主，排队的攻方也可能已败退。
+    if(siegeCity.fac !== conf.siegeDefFac) return;
+    const playerWasAttacker = conf.playerIsAttacker !== false;
+    const queuedAttackers = playerWasAttacker ? playerSide : enemySide;
+    const attackers = queuedAttackers.filter(u =>
+      G.units.includes(u) && getUnitTroops(u) > 0 && !u._retreatedThisTurn
+    );
+    if(!attackers.length) return;
+    const defenders = playerWasAttacker ? enemySide : playerSide;
+    const r = resolveSiegeBattle(attackers, defenders, siegeCity, nodeLabel);
+    if(r){ r.playerWasAttacker = playerWasAttacker; _battleReports.push(r); }
   } else if(campBattle && campRole==='attacker'){
     // 营寨战：直接强攻（快进时不劫营，规避概率波动）
     const r = resolveCampBattle(playerSide, enemySide, 'assault', nodeLabel);
@@ -6270,7 +6272,7 @@ function aiInitiateBattle(aggressorUnit) {
       _pendingBattleConfirms.push({
         playerSide, enemySide,
         nodeLabel: _defCitySiege.name,
-        siegeBattle: true, siegeCity: _defCitySiege,
+        siegeBattle: true, siegeCity: _defCitySiege, siegeDefFac: _defCitySiege.fac,
         playerIsAttacker,  // ★ v130fix: 记录玩家是攻方还是守方
       });
     } else {
@@ -7258,6 +7260,7 @@ function launchSiegeAttack(uid){
     nodeLabel: city.name,
     siegeBattle: true,
     siegeCity: city,
+    siegeDefFac: city.fac,
     playerIsAttacker: true,  // ★ v133fix: 玩家主动攻城必须标记为攻方，否则走守城弹窗导致攻守反转
   });
   _showNextBattleConfirm();

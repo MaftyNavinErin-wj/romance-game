@@ -99,8 +99,8 @@ async function fight(page, id, viaArrival = false) {
   await page.locator(aftermath).first().waitFor();
 }
 
-async function setupContact(page) {
-  const [unit] = await setupSiege(page, 'wei', { attackTroops: 8000 });
+async function setupContact(page, options = {}) {
+  const [unit] = await setupSiege(page, 'wei', { attackTroops: 8000, ...options });
   return page.evaluate(({ unit, cityId }) => {
     const attacker = G.units.find(u => u.id === unit);
     const defender = G.units.find(u => u.fac === 'shu');
@@ -120,6 +120,65 @@ async function advance(page) {
   const turn = await page.evaluate(() => G.turn);
   await page.locator('#btnTurn').click();
   await page.waitForFunction(old => G.turn === old + 1 && !document.querySelector('#btnTurn').disabled, turn);
+}
+
+async function fastForwardOwnership(page) {
+  const before = await snapshot(page);
+  await page.evaluate(cityId => {
+    window.__ownershipTrace = [];
+    const siege = resolveSiegeBattle;
+    resolveSiegeBattle = function(attackers, defenders, city, location) {
+      const owner = city.fac;
+      const fromConfirmation = _currentBattleConfirm?.siegeCity === city;
+      const result = siege(attackers, defenders, city, location);
+      if (city.id === cityId) {
+        window.__ownershipTrace.push({ action: 'siege', turn: G.turn, owner, currentOwner: city.fac,
+          attack: result?.atkFac, defense: result?.defFac, victory: result?.atkWins, occupation: city.occupied,
+          fromConfirmation, retreated: attackers.filter(u => u._retreatedThisTurn).map(u => u.id) });
+      }
+      return result;
+    };
+    const gentry = _triggerGentryBetray;
+    _triggerGentryBetray = function(id, faction) {
+      const owner = G.cities[id].fac;
+      const result = gentry(id, faction);
+      if (id === cityId) window.__ownershipTrace.push({ action: 'gentry', turn: G.turn, owner, faction });
+      return result;
+    };
+    const settle = _applySiegeAftermath;
+    _applySiegeAftermath = function(id, faction, choice) {
+      const morale = G.cities[id].morale;
+      const gold = G.factions[faction].res.gold;
+      const result = settle(id, faction, choice);
+      if (id === cityId) window.__ownershipTrace.push({ action: choice, turn: G.turn, faction,
+        morale, newMorale: G.cities[id].morale, gold, newGold: G.factions[faction].res.gold });
+      return result;
+    };
+  }, target);
+  await page.locator('.tab[onclick="switchTab(\'stats\')"]').click();
+  await page.locator('#ffSelect').selectOption('5');
+  await page.locator('#btnFastForward').click();
+  await page.waitForFunction(turn => G.turn === turn + 5 && !document.querySelector('#btnFastForward').disabled,
+    before.turn);
+  const after = await snapshot(page);
+  const firstTurn = before.turn + 1;
+  const trace = await page.evaluate(() => window.__ownershipTrace);
+  console.log('  快进操作跟踪', trace);
+  console.log('  快进：魏实时/缓存/势力卡、上庸易手记录', after.count.wei, after.summary, after.card, after.changes);
+  assert.equal(await page.locator(aftermath + ':visible').count(), 0);
+  return { after, firstTurn, actions: trace.filter(action => action.turn === firstTurn) };
+}
+
+function assertFastForwardConquest({ after, firstTurn, actions }, fromConfirmation) {
+  assert.deepEqual(actions.map(entry => entry.action), ['siege', 'pacify']);
+  const [siege, pacify] = actions;
+  assert.deepEqual([siege.attack, siege.defense, siege.victory, siege.fromConfirmation],
+    ['wei', 'shu', true, fromConfirmation]);
+  assert.equal(pacify.faction, 'wei');
+  assert.equal(pacify.newMorale, Math.min(100, pacify.morale + 10));
+  assert.equal(after.owner, 'wei');
+  assert.deepEqual(after.changes.filter(change => change.turn === firstTurn),
+    [{ turn: firstTurn, cityId: target, from: 'shu', to: 'wei' }]);
 }
 
 const cases = {
@@ -276,49 +335,34 @@ const cases = {
   'fast-forward': async page => {
     await start(page);
     await setupContact(page);
-    const before = await snapshot(page);
+    assertFastForwardConquest(await fastForwardOwnership(page), false);
+  },
+  'fast-forward-contact': async page => {
+    await start(page);
+    await setupContact(page, { garrison: 40000 });
+    assertFastForwardConquest(await fastForwardOwnership(page), true);
+  },
+  'fast-forward-siege-loss': async page => {
+    await start(page);
+    const unit = await setupContact(page);
     await page.evaluate(cityId => {
-      window.__ownershipTrace = [];
-      const siege = resolveSiegeBattle;
-      resolveSiegeBattle = function(attackers, defenders, city, location) {
-        const owner = city.fac;
-        const result = siege(attackers, defenders, city, location);
-        if (city.id === cityId) {
-          window.__ownershipTrace.push({ action: 'siege', turn: G.turn, owner, currentOwner: city.fac,
-            attack: result?.atkFac, defense: result?.defFac, victory: result?.atkWins, occupation: city.occupied });
+      const firstTurn = G.turn + 1;
+      const siege = aiDoSiege;
+      aiDoSiege = function(faction) {
+        // 接敌已入队时才加强城防，确保即时攻城仍会发起并败退。
+        if (faction === 'wei' && G.turn === firstTurn) {
+          Object.assign(G.cities[cityId], { garrison: 100000, siegeDecay: 1 });
         }
-        return result;
-      };
-      const gentry = _triggerGentryBetray;
-      _triggerGentryBetray = function(id, faction) {
-        const owner = G.cities[id].fac;
-        const result = gentry(id, faction);
-        if (id === cityId) window.__ownershipTrace.push({ action: 'gentry', turn: G.turn, owner, faction });
-        return result;
-      };
-      const settle = _applySiegeAftermath;
-      _applySiegeAftermath = function(id, faction, choice) {
-        const morale = G.cities[id].morale;
-        const gold = G.factions[faction].res.gold;
-        const result = settle(id, faction, choice);
-        if (id === cityId) window.__ownershipTrace.push({ action: choice, turn: G.turn, faction,
-          morale, newMorale: G.cities[id].morale, gold, newGold: G.factions[faction].res.gold });
-        return result;
+        return siege(faction);
       };
     }, target);
-    await page.locator('.tab[onclick="switchTab(\'stats\')"]').click();
-    await page.locator('#ffSelect').selectOption('5');
-    await page.locator('#btnFastForward').click();
-    await page.waitForFunction(turn => G.turn === turn + 5 && !document.querySelector('#btnFastForward').disabled,
-      before.turn);
-    const after = await snapshot(page);
-    const firstTurn = before.turn + 1;
-    console.log('  快进操作跟踪', await page.evaluate(() => window.__ownershipTrace));
-    console.log('  快进：魏实时/缓存/势力卡、上庸易手记录', after.count.wei, after.summary, after.card, after.changes);
-    assert.equal(after.owner, 'wei');
-    assert.deepEqual(after.changes.filter(change => change.turn === firstTurn),
-      [{ turn: firstTurn, cityId: target, from: 'shu', to: 'wei' }]);
-    assert.equal(await page.locator(aftermath + ':visible').count(), 0);
+    const { after, firstTurn, actions } = await fastForwardOwnership(page);
+    assert.deepEqual(actions.map(entry => entry.action), ['siege']);
+    const [siege] = actions;
+    assert.deepEqual([siege.attack, siege.defense, siege.victory, siege.fromConfirmation],
+      ['wei', 'shu', false, false]);
+    assert.deepEqual(siege.retreated, [unit]);
+    assert.deepEqual(after.changes.filter(change => change.turn === firstTurn), []);
   },
   'siege-loss': async page => {
     await start(page);
