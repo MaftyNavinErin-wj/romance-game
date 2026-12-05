@@ -44,7 +44,10 @@ async function saveBeforePeaceOpens(page, natural) {
     const normalProposals = _generateCourtProposals;
     const normalEvents = rollEventsV2;
     if (natural) {
+      startAs('wei', '214');
+      if (document.getElementById('tutOverlay')) closeTutorial();
       await fastForwardTurns(8);
+      document.getElementById('titleScreen')?.remove();
     } else {
       // Reproduce the same quarterly popup order while controlling why Wu attempts peace.
       G.turn = 9;
@@ -105,12 +108,14 @@ async function main() {
   const { browser, page: first } = await launchGame('peace_court_save');
   try {
     let page = first;
-    await page.locator('#titleScreen .primary').click();
-    await page.locator('[onclick="onScenarioSelect(\'214\')"]').click();
-    await page.locator('[onclick="startAs(\'wei\',\'214\')"]').click();
-    await page.evaluate(() => { if (document.getElementById('tutOverlay')) closeTutorial(); });
-    // --natural retains the original seed-dependent reproduction from the standalone #16 fix.
+    // Run --natural with the game files at 128d16a to replay the standalone #16 case.
     const natural = process.argv.includes('--natural');
+    if (!natural) {
+      await page.locator('#titleScreen .primary').click();
+      await page.locator('[onclick="onScenarioSelect(\'214\')"]').click();
+      await page.locator('[onclick="startAs(\'wei\',\'214\')"]').click();
+      await page.evaluate(() => { if (document.getElementById('tutOverlay')) closeTutorial(); });
+    }
     const scheduled = await saveBeforePeaceOpens(page, natural);
     const offer = { from: 'wu', to: 'wei' };
     if (!natural) assert.deepEqual(scheduled.offer, { spent: 1000, queued: offer });

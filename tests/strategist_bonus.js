@@ -37,4 +37,3 @@ async function check(scenario, faction, name) {
   await check('190', 'dongzhuo', '贾诩');
   await check('214', 'wu', '陆逊');
 })().catch(error => { console.error(error); process.exitCode = 1; });
-
