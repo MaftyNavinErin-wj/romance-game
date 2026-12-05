@@ -39,7 +39,7 @@ async function main() {
   });
 
   const { window } = dom;
-  await waitFor(() => typeof window.initGame === 'function', 10000);
+  await waitFor(() => window.document.readyState === 'complete' && typeof window.initGame === 'function', 10000);
 
   const exposeScript = window.document.createElement('script');
   exposeScript.textContent = `

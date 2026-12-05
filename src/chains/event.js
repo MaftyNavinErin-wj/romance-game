@@ -460,7 +460,7 @@ function _isQueuedEventStillValid(evt){
 
 /** 从队列中弹出下一个玩家事件（如有） */
 function _popEventQueue(){
-  if(!G._eventQueue || !G._eventQueue.length) return false;
+  if(G._pendingEvent || !G._eventQueue?.length) return false;
   const next = G._eventQueue.shift();
   if(!_isQueuedEventStillValid(next)){
     return _popEventQueue();
@@ -498,7 +498,12 @@ function resolveEventChoice(idx){
   document.getElementById('eventModal').style.display = 'none';
 
   // 同一旬内串行处理队列事件，不拖到下旬
-  if(G._eventQueue && G._eventQueue.length){
-    setTimeout(_popEventQueue, 120);
+  const queue = G._eventQueue;
+  if(queue?.length){
+    const next = queue[0];
+    setTimeout(()=>{
+      // 推进按钮可能已弹出队首，读档和开新局则会替换队列。
+      if(G._eventQueue === queue && queue[0] === next) _popEventQueue();
+    }, 120);
   }
 }
