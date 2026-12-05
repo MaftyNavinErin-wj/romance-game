@@ -42,7 +42,35 @@ async function checkMigration(page) {
   });
 }
 
-const cases = { 24: checkMigration };
+async function checkFamineTooltip(page) {
+  const outcomes = await page.evaluate(() => {
+    startAs('caocao', '190');
+    if (document.getElementById('tutOverlay')) closeTutorial();
+    const city = G.cities.guandu;
+    const initial = { ...city };
+    const gap = -getCityFoodNet(city);
+    return [1, gap, gap + 0.001, 0].map(storage => {
+      Object.assign(city, initial, { storage });
+      showPopBreakdown(new MouseEvent('click'), city.id);
+      const tip = document.getElementById('bdTip');
+      const net = tip.querySelector('.bd-total + .bd-total').textContent;
+      const famine = Array.from(tip.querySelectorAll('.bd-row'))
+        .find(row => row.querySelector('.bd-label')?.textContent === '饥荒损耗')
+        ?.querySelector('.bd-val').textContent || null;
+      processPop(city, processCityFood(city));
+      return { net, famine, populationChange: city.pop - initial.pop };
+    });
+  });
+  console.log('#60', outcomes);
+  assert.deepEqual(outcomes.map(outcome => outcome.populationChange), [-2388, 39, 39, -2491]);
+  assert.deepEqual(outcomes.map(outcome => outcome.net), ['-2,388', '+39', '+39', '-2,491']);
+  assert.match(outcomes[0].famine, /^-2,427\/旬/);
+  assert.equal(outcomes[1].famine, null);
+  assert.equal(outcomes[2].famine, null);
+  assert.match(outcomes[3].famine, /^-2,530\/旬/);
+}
+
+const cases = { 24: checkMigration, 60: checkFamineTooltip };
 
 async function main() {
   const run = cases[process.argv[2]];

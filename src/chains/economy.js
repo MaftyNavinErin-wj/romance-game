@@ -375,15 +375,17 @@ function getCityFoodCost(city){
   return{ civil, garrison, total: civil+garrison };
 }
 
+function getCityFoodProduction(city, baseFood = getCityProd(city).food){
+  let production = baseFood; // 已含科技粮产加成
+  const pb = G.factions[city.fac]?._postBuffs;
+  if(pb?.foodProd) production = Math.floor(production * (1 + pb.foodProd));
+  if(hasFacGen(city.fac, '蒋琬') && genHasOffice('蒋琬', city.fac)) production = Math.floor(production * 1.05);
+  return production;
+}
+
 // v0.5: 粮食净值（产>耗为正）
 function getCityFoodNet(city){
-  let prod=getCityProd(city).food;
-  // ★ v150fix C1: 叠加官职/朝议粮产buff+蒋琬（对齐processCityFood，影响16处调用）
-  const pb = G.factions[city.fac]?._postBuffs;
-  if(pb && pb.foodProd) prod = Math.floor(prod * (1 + pb.foodProd));
-  if(hasFacGen(city.fac, '蒋琬') && genHasOffice('蒋琬', city.fac)) prod = Math.floor(prod * 1.05);
-  const cost=getCityFoodCost(city).total;
-  return prod-cost;
+  return getCityFoodProduction(city) - getCityFoodCost(city).total;
 }
 
 // 可撑旬数
@@ -635,25 +637,24 @@ function _aiConsiderMigration(fid){
 // ── E4 turn processors (v181 L5279-L5617) ──
 // ════════════════════════════════════════════════════════════════════
 
+function getCityFoodSettlement(city, baseFood){
+  const production = getCityFoodProduction(city, baseFood);
+  const cost = getCityFoodCost(city).total;
+  const balance = city.storage + production - cost;
+  const spoilage = balance > 0 ? balance * SPOIL_RATES[city.buildings.granary || 0] : 0;
+  return {
+    production,
+    cost,
+    spoilage,
+    storage: Math.max(0, balance - spoilage),
+    foodDeficitRatio: Math.min(1, Math.max(0, -balance) / (cost || 1)),
+  };
+}
+
 function processCityFood(city){
   if(city.fac === 'rebel') return 0; // ★ batch-21 D-026: rebel 城状态冻结
-  let prod=getCityProd(city).food; // 已含科技粮产加成(getTechEffect)
-  const cost=getCityFoodCost(city).total;
-  // ★ D1: 官职+朝议 粮食产出buff（与科技加成独立叠加，设计意图：科技是永久基础，官职/朝议是临时加成）
-  const pb = G.factions[city.fac]?._postBuffs;
-  if(pb && pb.foodProd) prod = Math.floor(prod * (1 + pb.foodProd));
-  // SKILL_INLINE: sheji — 蒋琬稳政：当官/君主时粮产+5%
-  if(hasFacGen(city.fac, '蒋琬') && genHasOffice('蒋琬', city.fac)) prod = Math.floor(prod * 1.05);
-  // ★ v136: 腐损率大幅提高——无粮仓5%，粮仓三级: 3%/1.5%/0.5%（旧2%/1.2%/0.8%/0.3%）
-  const granLv=city.buildings.granary||0;
-  const spoilRate=SPOIL_RATES[granLv];
-
-  city.storage += prod;
-  city.storage -= cost;
-  // 归零前记录库存和产量都已抵扣后，仍未满足的用粮比例。
-  const foodDeficitRatio = Math.min(1, Math.max(0, -city.storage) / (cost || 1));
-  if(city.storage > 0) city.storage -= city.storage * spoilRate; // ★ v167fix #30: 负存粮不应有腐损回弹
-  city.storage = Math.max(0, city.storage);
+  const { storage, foodDeficitRatio } = getCityFoodSettlement(city);
+  city.storage = storage;
   return foodDeficitRatio;
 }
 

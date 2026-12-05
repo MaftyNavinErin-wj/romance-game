@@ -1157,7 +1157,9 @@ function showPopBreakdown(e, cityId){
   const city = G.cities[cityId];
   if(!city) return;
 
-  const net = getCityFoodNet(city);
+  const { production, cost, foodDeficitRatio } = getCityFoodSettlement(city);
+  const net = production - cost;
+  const famineLoss = Math.floor(city.pop * foodDeficitRatio * 0.05);
   const tax = TAX.find(t=>t.id===(G.factions[city.fac]?.taxId||'norm'));
   const cap = getCityCap(city);
   const capPct = (city.pop / cap * 100).toFixed(0);
@@ -1166,11 +1168,7 @@ function showPopBreakdown(e, cityId){
   const _bdGrowRate = 0.00017 + 0.00017 * (city.popQuality / 100);
   let pd = 0;
   pd += Math.floor(city.pop * _bdGrowRate);
-  if(net < 0 && city.storage <= 0){
-    const _bfCost2 = getCityFoodCost(city).total || 1;
-    const _bfDef2 = Math.min(1, (-net) / _bfCost2);
-    pd -= Math.floor(city.pop * _bfDef2 * 0.05);
-  }
+  pd -= famineLoss;
   if(tax) pd += Math.floor(city.pop * tax.popMod);
   const cityDef0 = CITY_MAP[city.id];
   const hasHostile = cityDef0 && G.units.some(u =>
@@ -1194,11 +1192,8 @@ function showPopBreakdown(e, cityId){
   const natGrow = Math.floor(city.pop * _bdGrowRate);
   const _annualPct = (_bdGrowRate * 36 * 100).toFixed(1);
   html += `<div class="bd-row"><span class="bd-label">自然增长</span><span class="bd-val pos">+${fmt(natGrow)}/旬（≈${_annualPct}%/年·质量${city.popQuality.toFixed(0)}%）</span></div>`;
-  if(net < 0 && city.storage <= 0){
-    const _bfCost = getCityFoodCost(city).total || 1;
-    const _bfDefRatio = Math.min(1, (-net) / _bfCost);
-    const famineLoss = Math.floor(city.pop * _bfDefRatio * 0.05);
-    html += `<div class="bd-row"><span class="bd-label">饥荒损耗</span><span class="bd-val neg">-${fmt(famineLoss)}/旬（${Math.round(_bfDefRatio*100)}%人口挨饿）</span></div>`;
+  if(foodDeficitRatio > 0){
+    html += `<div class="bd-row"><span class="bd-label">饥荒损耗</span><span class="bd-val neg">-${fmt(famineLoss)}/旬（${Math.round(foodDeficitRatio*100)}%人口挨饿）</span></div>`;
   } else if(net < 0){
     html += `<div class="bd-row"><span class="bd-label">粮食不足</span><span class="bd-val neuc">消耗存粮中（可撑${getCityFoodTurns(city).toFixed(1)}旬）</span></div>`;
   }
