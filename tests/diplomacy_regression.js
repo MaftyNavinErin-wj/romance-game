@@ -6,6 +6,7 @@ const { launchGame } = require('./visual_common');
 async function checkNegativeRelations(page) {
   const result = await page.evaluate(async () => {
     function start() {
+      document.getElementById('titleScreen')?.remove();
       startAs('dongzhuo', '190');
       if (document.getElementById('tutOverlay')) closeTutorial();
     }
@@ -51,10 +52,51 @@ async function checkNegativeRelations(page) {
   assert.deepEqual(result.upperBound, [100, 100, 'enemy', 'enemy']);
 }
 
+async function checkPeacePreview(page) {
+  const scenarios = [
+    { withOffice: true, accept: true },
+    { withOffice: false, accept: true },
+    { withOffice: true, accept: false },
+  ];
+  for (const scenario of scenarios) {
+    await page.evaluate(({ withOffice }) => {
+      startAs('wei', '214');
+      if (document.getElementById('tutOverlay')) closeTutorial();
+      if (!withOffice) dismissGenPost('诸葛瑾', 'wu', true);
+      showDiploSueForPeace({ from: 'wu', to: 'wei' });
+    }, scenario);
+
+    const modal = page.locator('#genericModal');
+    const advertised = Number((await modal.innerText()).match(/友好度重置为(\d+)/)[1]);
+    const snapshot = () => page.evaluate(() => ({
+      relations: ['wei-wu', 'wu-wei'].map(key => [G.diplo[key].status, G.diplo[key].rel]),
+      cooldowns: [G._diploCD_wei_wu, G._diploCD_wu_wei],
+      gold: G.factions.wu.res.gold,
+    }));
+    const before = await snapshot();
+    await modal.getByRole('button', { name: scenario.accept ? '接受停战' : '拒绝，继续征战' }).click();
+    const after = await snapshot();
+
+    console.log('#52 214 魏响应吴使者', { ...scenario, advertised, before, after });
+    const expected = scenario.withOffice ? 45 : 40;
+    assert.equal(advertised, expected);
+    if (scenario.accept) {
+      assert.deepEqual(after.relations, [['neutral', expected], ['neutral', expected]]);
+      assert.deepEqual(after.cooldowns, [15, 15]);
+      assert.equal(after.gold, before.gold);
+    } else {
+      assert.deepEqual(after.relations, before.relations.map(([status, relation]) => [status, relation - 5]));
+      assert.deepEqual(after.cooldowns, before.cooldowns);
+      assert.equal(after.gold, before.gold + 700);
+    }
+  }
+}
+
 async function main() {
   const { browser, page } = await launchGame('diplomacy_regression');
   try {
     await checkNegativeRelations(page);
+    await checkPeacePreview(page);
   } finally {
     await browser.close();
   }

@@ -182,7 +182,7 @@ function showDiploSueForPeace(offer){
     </div>
     <div style="font-size:11px;color:rgba(44,36,22,.75);line-height:1.9;margin-bottom:16px">
       ${facName}深感连年征战，国力损耗，愿与我方暂罢兵戈，化干戈为玉帛。<br>
-      如接受停战，双方关系将转为中立（友好度重置为35）。
+      如接受停战，双方关系将转为中立（友好度重置为${getPeaceAgreementRelation(from, to)}）。
     </div>
     <div style="display:flex;gap:10px;justify-content:center">
       <button onclick="acceptPeaceOffer('${from}')" style="padding:6px 18px;background:rgba(26,122,58,.12);color:#1a7a3a;border:1px solid rgba(26,122,58,.3);border-radius:3px;cursor:pointer;font-size:11px">接受停战</button>

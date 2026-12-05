@@ -245,6 +245,12 @@ function rejectPeaceOffer(from){
   _checkPendingCourtAfterPopup(); // ★ I3
 }
 
+/** 停战友好度，包含任一方在任的诸葛瑾「缓颊」。 */
+function getPeaceAgreementRelation(fidA, fidB){
+  const hasHuanJia = [fidA, fidB].some(fid => hasFacGen(fid, '诸葛瑾') && genHasOffice('诸葛瑾', fid));
+  return hasHuanJia ? 45 : 40;
+}
+
 /** ★ v179fix P15c: 停战达成的全部状态变更——单一入口
  *  统一了 4 个停战路径（玩家接受 / 玩家发起 / AI peaceWillingness / Claude AI _execDiploArmistice）的副作用：
  *    - status='neutral'、rel=40、_peaceTurn、CD=15
@@ -258,13 +264,10 @@ function _applyPeaceAgreement(fidA, fidB){
   const dBA = G.diplo[`${fidB}-${fidA}`];
   if(dAB) dAB.status = 'neutral';
   if(dBA) dBA.status = 'neutral';
-  // 诸葛瑾缓颊：在 fidA 或 fidB 任一方当官并属于该方，停战后好感 +5
-  let zhugeJinBonus = 0;
-  if(hasFacGen(fidA, '诸葛瑾') && genHasOffice('诸葛瑾', fidA)) zhugeJinBonus = 5;
-  else if(hasFacGen(fidB, '诸葛瑾') && genHasOffice('诸葛瑾', fidB)) zhugeJinBonus = 5;
+  const relation = getPeaceAgreementRelation(fidA, fidB);
   [`${fidA}-${fidB}`, `${fidB}-${fidA}`].forEach(key => {
     if(G.diplo[key]){
-      G.diplo[key].rel = 40 + zhugeJinBonus;
+      G.diplo[key].rel = relation;
       G.diplo[key]._peaceTurn = G.turn; // C3 停战时间戳
     }
   });
