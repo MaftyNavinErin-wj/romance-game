@@ -671,10 +671,10 @@ function _showSiegeBattleConfirm(attackers, defenders, city, nodeLabel){
     const aiDefChallenger = aiDecideDuelChallenger(defenders, 'defender', attackers);
     if (aiDefChallenger && _currentBattleConfirm) {
       _currentBattleConfirm._aiPreDuel = { challengerName: aiDefChallenger, pending: true, aiIsDefender: true };
-      const challGLocal = allGensLocal.find(x => x.name === aiDefChallenger) || { war: 60 };
+      const challGLocal = GEN_MAP[aiDefChallenger] || { war: 60 };
       const atkCandidates = getDuelCandidates(attackers, false);
       const bestAtk = atkCandidates.length
-        ? atkCandidates.map(c => ({ ...c, war: (allGensLocal.find(x => x.name === c.name) || { war: 60 }).war })).sort((a, b) => b.war - a.war)[0]
+        ? atkCandidates.map(c => ({ ...c, war: (GEN_MAP[c.name] || { war: 60 }).war })).sort((a, b) => b.war - a.war)[0]
         : null;
       const myAcceptPct = bestAtk ? Math.round(Math.min(95, Math.max(15, bestAtk.war - 5))) : 50;
       // 在叫阵提示区显示守方叫阵横幅
