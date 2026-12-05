@@ -620,7 +620,7 @@ function _aiConsiderMigration(fid){
 // ════════════════════════════════════════════════════════════════════
 
 function processCityFood(city){
-  if(city.fac === 'rebel') return; // ★ batch-21 D-026: rebel 城状态冻结
+  if(city.fac === 'rebel') return 0; // ★ batch-21 D-026: rebel 城状态冻结
   let prod=getCityProd(city).food; // 已含科技粮产加成(getTechEffect)
   const cost=getCityFoodCost(city).total;
   // ★ D1: 官职+朝议 粮食产出buff（与科技加成独立叠加，设计意图：科技是永久基础，官职/朝议是临时加成）
@@ -634,8 +634,11 @@ function processCityFood(city){
 
   city.storage += prod;
   city.storage -= cost;
+  // 归零前记录库存和产量都已抵扣后，仍未满足的用粮比例。
+  const foodDeficitRatio = Math.min(1, Math.max(0, -city.storage) / (cost || 1));
   if(city.storage > 0) city.storage -= city.storage * spoilRate; // ★ v167fix #30: 负存粮不应有腐损回弹
   city.storage = Math.max(0, city.storage);
+  return foodDeficitRatio;
 }
 
 // ═══════════════════════════════════════
@@ -744,21 +747,15 @@ function getCityCap(city){
   return Math.floor(cap);
 }
 
-function processPop(city){
+function processPop(city, foodDeficitRatio = 0){
   if(city.fac === 'rebel') return; // ★ batch-21 D-026: rebel 城状态冻结
-  const net=getCityFoodNet(city);
   const tax=TAX.find(t=>t.id===(G.factions[city.fac]?.taxId||'norm'));
   // ★ v166: 人口始终自然增长，粮食制约通过饥荒独立生效
   // 增长率与人口质量挂钩：质量0→0.6%/年，质量50→0.9%/年，质量100→1.2%/年
   const _growRate = (0.00017 + 0.00017 * (city.popQuality / 100)); // 0.00017~0.00034/旬 ≈ 0.6~1.2%/年
   let pd=0;
   pd += Math.floor(city.pop * _growRate);
-  if(net < 0 && city.storage <= 0){
-    // ★ v166: 饥荒死亡与粮食缺口成正比——缺口越大饿死越快
-    const _foodCost = getCityFoodCost(city).total || 1;
-    const _deficitRatio = Math.min(1, (-net) / _foodCost); // 吃不上饭的人口比例（0~1）
-    pd -= Math.floor(city.pop * _deficitRatio * 0.05); // 挨饿人口每旬死5%
-  }
+  pd -= Math.floor(city.pop * foodDeficitRatio * 0.05); // 挨饿人口每旬死5%
   if(tax) pd+=Math.floor(city.pop*tax.popMod);
   // 战乱惩罚：城市3格hex内有非己方部队 → 人口流失+质量停止恢复
   const cityDef0 = CITY_MAP[city.id];

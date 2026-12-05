@@ -395,9 +395,9 @@ async function nextTurn(){
 
   Object.values(G.cities).forEach(city=>{
     city.recruitedThisTurn=false; // 重置征兵冷却
-    processCityFood(city);   // ★ 城市级粮食先处理
+    const foodDeficitRatio = processCityFood(city);   // ★ 城市级粮食先处理
     processMorale(city);
-    processPop(city);
+    processPop(city, foodDeficitRatio);
     processGarrisonRecovery(city); // 城防军自然补员
     if(city.fac !== 'rebel' && city.occupied>0) city.occupied--; // ★ batch-21 D-026: rebel 期间 occupied 字段冻结
   });
