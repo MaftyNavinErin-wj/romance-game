@@ -277,20 +277,22 @@ function renderFoodAlerts(){
 }
 function _doFATransfer(cityId){
   const a=(G.foodAlertCards||[]).find(x=>x.cityId===cityId);
-  if(!a||!a.donor) return;
-  const donor=G.cities[a.donor.id]; if(!donor) return;
+  if(!a||!a.donor) return 0;
+  const donor=G.cities[a.donor.id];
+  if(!donor||donor.transferCD>0) return 0;
   const amount=Math.floor(getCityFoodCost(G.cities[cityId]).total*8);
-  if(amount<=0) return;
+  if(amount<=0) return 0;
   const dist=cityDist(cityId,donor.id);
-  doTransfer(donor.id,cityId,amount,Math.ceil(dist*1.5),dist<=1?.05:dist<=2?.12:.20);
+  return doTransfer(donor.id,cityId,amount,Math.ceil(dist*1.5),dist<=1?.05:dist<=2?.12:.20);
 }
 function confirmFALong(cityId){
   const a=(G.foodAlertCards||[]).find(x=>x.cityId===cityId);
   if(!a||!a.donor) return;
-  if(!G.supplyLines) G.supplyLines={};
-  G.supplyLines[cityId]={fromId:a.donor.id,fromName:a.donor.name};
-  log(`📦 长期补给线：${a.donor.name}→${a.cityName}`,'transfer');
-  _doFATransfer(cityId);
+  if(_doFATransfer(cityId)>0){
+    if(!G.supplyLines) G.supplyLines={};
+    G.supplyLines[cityId]={fromId:a.donor.id,fromName:a.donor.name};
+    log(`📦 长期补给线：${a.donor.name}→${a.cityName}`,'transfer');
+  }
   G.foodAlertCards=G.foodAlertCards.filter(x=>x.cityId!==cityId);
   renderFoodAlerts(); renderAllLight();
 }
