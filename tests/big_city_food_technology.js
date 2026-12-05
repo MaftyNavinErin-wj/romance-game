@@ -19,7 +19,13 @@ async function checkScenario(page, scenario, faction, cityId, expected) {
         const tip = document.getElementById('bdTip');
         const bonus = [...tip.querySelectorAll('.bd-row')].find(row => row.textContent.includes('屯田制'));
         const output = getCityProd(city).food;
-        return { output, displayed: tip.textContent.includes(`= ${fmt(output)} 石`), bonus: bonus?.textContent || '' };
+        const initialStock = city.storage;
+        const consumption = getCityFoodCost(city).total;
+        const spoilage = SPOIL_RATES[city.buildings.granary || 0];
+        processCityFood(city);
+        const harvested = Math.round(city.storage / (1 - spoilage) - initialStock + consumption);
+        city.storage = initialStock;
+        return { output, harvested, displayed: tip.textContent.includes(`= ${fmt(harvested)} 石`), bonus: bonus?.textContent || '' };
       });
       return { pop, outcomes };
     });
