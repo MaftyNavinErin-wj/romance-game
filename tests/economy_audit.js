@@ -197,8 +197,29 @@ async function checkUnitSupply(page) {
   assert.equal(outcome.untouched, true);
 }
 
+async function checkFactionGrain(page) {
+  const outcome = await page.evaluate(async () => {
+    startAs('caocao', '190');
+    if (document.getElementById('tutOverlay')) closeTutorial();
+    const cities = Object.values(G.cities).filter(city => city.fac === 'caocao');
+    const stock = () => cities.reduce((total, city) => total + city.storage, 0);
+    const card = document.querySelector(".fc.caocao [onclick*=\"'food','caocao'\"]").textContent;
+    showFacBreakdown(new MouseEvent('click'), 'food', 'caocao');
+    const tip = document.getElementById('bdTip');
+    const total = [...tip.querySelectorAll('.bd-total')]
+      .find(node => node.textContent === '净变化').nextElementSibling.textContent;
+    const initial = stock();
+    await nextTurn();
+    return { card, total, actual: stock() - initial };
+  });
+  console.log('#27', outcome);
+  assert.ok(Math.abs(outcome.actual - 392.6208) < 1e-9, outcome.actual);
+  assert.equal(outcome.card, '+392/旬');
+  assert.equal(outcome.total, outcome.card);
+}
+
 const cases = {
-  24: checkMigration, 26: checkUnitSupply, 29: checkGoldTaxes, 30: checkFieldSalary,
+  24: checkMigration, 26: checkUnitSupply, 27: checkFactionGrain, 29: checkGoldTaxes, 30: checkFieldSalary,
   33: checkCityProduction, 60: checkFamineTooltip,
 };
 

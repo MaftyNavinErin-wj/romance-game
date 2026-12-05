@@ -59,11 +59,7 @@ function renderLeft(){
     if(!canSee) return '';
     const facColor = fd?.color || '#888';
     // 一次遍历城市，计算所有需要的净收入/存粮
-    let totalFood=0,grossGold=0,woodNet=0,ironNet=0,totalGar=0,foodNetRaw=0;
-    // ★ v150fix BUG5: 预计算粮食buff（官职/朝议/蒋琬），与processCityFood保持一致
-    const _pb = f?._postBuffs;
-    const _foodProdBuff = (_pb && _pb.foodProd) ? (1 + _pb.foodProd) : 1;
-    const _jiangwanBuff = (hasFacGen(fid, '蒋琬') && genHasOffice('蒋琬', fid)) ? 1.05 : 1;
+    let totalFood=0,grossGold=0,woodNet=0,ironNet=0,totalGar=0;
     const _facCities = Object.values(G.cities).filter(c=>c.fac===fid);
     const _cityCount = _facCities.length;
     _facCities.forEach(city=>{
@@ -75,11 +71,6 @@ function renderLeft(){
       woodNet    += p.wood;
       ironNet    += p.iron;
       totalGar   += city.garrison;
-      const granLv=city.buildings.granary||0;
-      // ★ v150fix BUG4: 使用SPOIL_RATES常量（旧值[0.020,0.012,0.008,0.003]已过期）
-      // ★ v150fix BUG5: 粮产叠加官职/朝议/蒋琬buff
-      const buffedFood = Math.floor(Math.floor(p.food * _foodProdBuff) * _jiangwanBuff);
-      foodNetRaw += buffedFood - getCityFoodCost(city).total - city.storage*SPOIL_RATES[granLv];
     });
     const { goldWithBuff: buffedGold } = getFactionGoldIncome(fid, grossGold);
     // ★ v150fix B2: 木铁叠加费祎+5%（对齐processFacEconomy）
@@ -92,7 +83,7 @@ function renderLeft(){
     const tributeDisplay=f._tributePaid||0; // ★ v150fix B1: 附庸纳贡扣金
     const _tradeAgrDisplay=calcTradeAgrIncome(fid); // ★ v165: 通商收入
     const goldNet=buffedGold+_tradeAgrDisplay-garSalDisplay-unitSalDisplay-postSalDisplay-tributeDisplay;
-    const foodNet=foodNetRaw;
+    const { net: foodNet } = getFactionFoodForecast(fid, _facCities);
 
     const foodNetStr=fmtSigned(foodNet);
     const foodNetCls=foodNet>=0?'pos':'danger';

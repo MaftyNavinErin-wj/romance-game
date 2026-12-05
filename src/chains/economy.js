@@ -649,6 +649,31 @@ function getCityFoodSettlement(city, baseFood){
   };
 }
 
+/** 按当前城市和部队状态估算本地粮仓的收支。 */
+function getFactionFoodForecast(fid, cities = Object.values(G.cities).filter(city=>city.fac===fid)){
+  let production = 0, cityFood = 0, spoilage = 0, armyFood = 0;
+  const forecast = new Map();
+  cities.forEach(city => {
+    const turn = getCityFoodSettlement(city);
+    const cityConsumption = Math.min(turn.cost, city.storage + turn.production);
+    production += turn.production;
+    cityFood += cityConsumption;
+    spoilage += turn.spoilage;
+    forecast.set(city.id, { stock: turn.storage, consumption: cityConsumption });
+  });
+  G.units.forEach(unit => {
+    if(unit.fac !== fid || fid === 'rebel') return;
+    const { city, amount } = getUnitFoodAllocation(unit, source=>forecast.get(source.id).stock);
+    if(!city || amount <= 0) return;
+    const entry = forecast.get(city.id);
+    entry.stock -= amount;
+    entry.consumption += amount;
+    armyFood += amount;
+  });
+  const net = cities.reduce((sum, city) => sum + (forecast.get(city.id).stock - city.storage), 0);
+  return { production, cityFood, spoilage, armyFood, net, forecast };
+}
+
 function processCityFood(city){
   if(city.fac === 'rebel') return 0; // ★ batch-21 D-026: rebel 城状态冻结
   const { storage, foodDeficitRatio } = getCityFoodSettlement(city);

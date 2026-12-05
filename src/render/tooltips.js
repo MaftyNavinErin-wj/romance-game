@@ -709,26 +709,20 @@ function showFacBreakdown(e, type, fid){
   let html = '';
 
   if(type==='food'){
-    // ★ v150fix D1: 使用getCityFoodNet（含官职/蒋琬buff），对齐processCityFood
-    const totalNet = cities.reduce((s,c)=>s+getCityFoodNet(c),0);
-    const totalProd = cities.reduce((s,c)=>s+getCityProd(c).food,0);
-    const totalCost = cities.reduce((s,c)=>s+getCityFoodCost(c).total,0);
-    html = `<div class="bd-title">🌾 势力粮食 · 各城贡献</div>`;
-    html += `<div class="bd-row"><span class="bd-label">全势力产粮</span><span class="bd-val pos">+${fmt(Math.floor(totalProd))}/旬</span></div>`;
-    html += `<div class="bd-row"><span class="bd-label">全势力消耗</span><span class="bd-val neg">-${fmt(Math.floor(totalCost))}/旬</span></div>`;
-    // buff行
-    const _fPb = G.factions[fid]?._postBuffs;
-    const _fFoodBuff = (_fPb && _fPb.foodProd) ? _fPb.foodProd : 0;
-    const _fJwActive = hasFacGen(fid,'蒋琬') && genHasOffice('蒋琬',fid);
-    if(_fFoodBuff>0) html += `<div class="bd-row"><span class="bd-label">📜 官职/朝议</span><span class="bd-val pos">粮产+${(_fFoodBuff*100).toFixed(0)}%</span></div>`;
-    if(_fJwActive) html += `<div class="bd-row"><span class="bd-label">🏷 蒋琬·稳政</span><span class="bd-val pos">粮产+5%</span></div>`;
-    html += `<div class="bd-row"><span class="bd-total">净变化</span><span class="bd-total ${totalNet>=0?'pos':'neg'}">${fmtSigned(totalNet)}/旬</span></div>`;
+    const { production, cityFood, spoilage, armyFood, net, forecast } = getFactionFoodForecast(fid);
+    html = `<div class="bd-title">🌾 势力粮食 · 本地产耗预估</div>`;
+    html += `<div class="bd-row"><span class="bd-label">全势力产粮</span><span class="bd-val pos">+${fmt(production)}/旬</span></div>`;
+    html += `<div class="bd-row"><span class="bd-label">城内实耗</span><span class="bd-val neg">-${fmt(cityFood)}/旬</span></div>`;
+    html += `<div class="bd-row"><span class="bd-label">粮仓腐损</span><span class="bd-val neg">-${fmt(spoilage)}/旬</span></div>`;
+    html += `<div class="bd-row"><span class="bd-label">野战军粮</span><span class="bd-val neg">-${fmt(armyFood)}/旬</span></div>`;
+    html += `<div class="bd-row"><span class="bd-total">净变化</span><span class="bd-total ${net>=0?'pos':'neg'}">${fmtSigned(net)}/旬</span></div>`;
     html += `<div class="bd-sep"></div>`;
     cities.forEach(c=>{
-      const net=getCityFoodNet(c), cost=getCityFoodCost(c).total, turns=getCityFoodTurns(c);
+      const { stock, consumption } = forecast.get(c.id);
+      const turns = getCityFoodTurns(c);
       const col=turns===Infinity?'#1a7a3a':turns>=9?'#8a6a10':'#c03030';
       const turnsStr=turns===Infinity?'∞':turns.toFixed(0)+'旬';
-      html+=`<div class="bd-row"><span class="bd-label">${c.name}</span><span class="bd-val" style="color:${col}">净${fmtSigned(net)} 耗${fmt(Math.floor(cost))} · ${turnsStr}</span></div>`;
+      html+=`<div class="bd-row"><span class="bd-label">${c.name}</span><span class="bd-val" style="color:${col}">净${fmtSigned(stock-c.storage)} 耗${fmt(consumption)} · ${turnsStr}</span></div>`;
     });
   }
   else if(type==='gold'){
