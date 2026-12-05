@@ -981,7 +981,8 @@ function getWildRecruitChance(genName, fid){
   // SKILL_INLINE: shicai — 徐庶·识才：当官时在野招募率+10%
   const shicaiBonus = hasFacGen(fid, '徐庶') && genHasOffice('徐庶', fid) ? 0.10 : 0;
   const rate = Math.min(0.92, 0.70 + retryBonus + chaBonus + regionData.bonus + clanData.bonus
-    + gentryData.bonus + courtWildBuff + jiupinBonus + shicaiBonus);
+    + gentryData.bonus + courtWildBuff + jiupinBonus + shicaiBonus
+    + getTechEffect(fid, 'captureRateBonus')); // 天下归心
   return { rate, regionData, clanData, gentryData };
 }
 
