@@ -1225,6 +1225,7 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
           interrupted = true;
           break;
         }
+        endUnitMuster(unit);
         unit.status = 'siege';
         unit.siegeTarget = cityIdHere;
         unit._siegeTurnCount = 0;
@@ -1297,6 +1298,7 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
     }
 
     // ── 实际移动到该格 ──
+    if(i === 0) endUnitMuster(unit);
     unit.hq = next.col; unit.hr = next.row;
     unit._apRemaining = Math.max(0, (unit._apRemaining || 0) - cost);
 

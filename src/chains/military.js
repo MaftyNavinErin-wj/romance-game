@@ -3228,6 +3228,7 @@ function processUnitMovement(){
           // ★ v138: 水上部队不可围城
           if(isUnitOnWater(unit)) { unit.status = 'halt'; unit.hexPath = []; return; }
           // 不进入城市hex，在当前位置围城
+          if(unit.fac === G.playerFac) endUnitMuster(unit);
           unit.status = 'siege';
           unit.siegeTarget = cityId;
           unit._siegeTurnCount = 0;
@@ -3315,6 +3316,7 @@ function processUnitMovement(){
         ap -= cost;
         unit._apRemaining = ap; // ★ v99: 同步剩余AP
         unit.hexPath.shift();
+        if(unit.fac === G.playerFac) endUnitMuster(unit);
         unit.hq = next.col;
         unit.hr = next.row;
 
@@ -3891,22 +3893,28 @@ function isAiMusterReady(unit) {
   });
 }
 
+/** 终止未完成的集结，保留已集结兵力。 */
+function endUnitMuster(unit) {
+  unit.squads.forEach(sq => {
+    if (sq._musterTarget) {
+      sq._musterTarget = null;
+      sq._mustered = null;
+    }
+  });
+}
+
 /** 每旬处理所有部队的集结进度（在processMobilizing之后调用） */
 function processMuster() {
   G.units.forEach(unit => {
     // ★ v114: 非garrison部队——终止集结，清理标记（离城=集结终止）
     if (unit.status !== 'garrison') {
-      unit.squads.forEach(sq => {
-        if (sq._musterTarget) { sq._musterTarget = null; sq._mustered = null; }
-      });
+      endUnitMuster(unit);
       return;
     }
     const atCity = getUnitAtCity(unit);
     if (!atCity || atCity.fac !== unit.fac) {
       // 不在己方城市——也终止
-      unit.squads.forEach(sq => {
-        if (sq._musterTarget) { sq._musterTarget = null; sq._mustered = null; }
-      });
+      endUnitMuster(unit);
       return;
     }
 
@@ -7104,13 +7112,6 @@ function issueUnitMove(unit, destCol, destRow, destLabel, attackIntent){
       }
     }
   }
-  // ★ v114: 离城即终止集结，带走已集结兵力
-  unit.squads.forEach(sq => {
-    if(sq._musterTarget) {
-      sq._musterTarget = null;
-      sq._mustered = null;
-    }
-  });
   const result = hexAstar(unit.hq, unit.hr, destCol, destRow, getMainTroopType(unit), unit.fac);
   if(!result){ showNotif('无法到达该位置','warn'); return false; }
 
@@ -7145,6 +7146,7 @@ function issueUnitMove(unit, destCol, destRow, destLabel, attackIntent){
       clearMovePreview();
       const sides = collectBattleSides(unit);
       if(!sides || !sides.defenders.length){ showNotif('附近未发现可攻击的敌军','warn'); renderAllLight(); return false; }
+      endUnitMuster(unit);
       const { attackers: sideA, defenders: sideB } = sides;
       const nodeLabel = G.cities[getUnitNodeId(unit)]?.name || '野外';
       const hasCampDef = sideB.some(u => u.status === 'camp');
@@ -7193,6 +7195,7 @@ function issueUnitMove(unit, destCol, destRow, destLabel, attackIntent){
   }
   if(stepsThisTurn === 0){
     // AP不够走第一格（地形消耗太高），提示并设为march等下旬
+    // 部队仍在城内，实际出发时再终止集结。
     const firstCost = getHexMoveCost(fullPath[0].col, fullPath[0].row, troopType);
     showNotif(`行动力不足（需${firstCost}，剩${unit._apRemaining}），下旬继续`, 'warn');
     unit.hexPath = fullPath;
