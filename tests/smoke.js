@@ -26,7 +26,10 @@ const seedrandom = require('./vendor/seedrandom.js');
 const SEED      = 'project_romance_test_seed_001';
 const NUM_TURNS = 50;
 const HTML_PATH = path.resolve(__dirname, '..', 'project_romance_v181.html');
-const OUT_PATH  = path.resolve(__dirname, 'current.json');
+const scenario = process.argv[2] || '214';
+if (!['190', '214'].includes(scenario)) throw new Error('Usage: node tests/smoke.js [190|214] [output.json]');
+const defaultFile = scenario === '214' ? 'current.json' : 'current-190.json';
+const OUT_PATH = process.argv[3] ? path.resolve(process.argv[3]) : path.join(__dirname, defaultFile);
 
 // ─────────────────────────────────────────────────────────────────
 // 状态采样
@@ -286,8 +289,9 @@ async function main() {
 
   // 显式调 initGame
   console.log('[smoke] calling initGame()...');
-  window.initGame();
   const G = window.__G__;
+  if (scenario === '190') G.playerFac = 'caocao';
+  window.initGame(scenario);
   console.log(`[smoke] initGame done, G.turn=${G.turn}, factions=${Object.keys(G.factions).length}, cities=${Object.keys(G.cities).length}`);
 
   // 开启 fastForward —— v181 自带 headless 推进开关(L25073)
@@ -314,6 +318,7 @@ async function main() {
 
   const out = {
     meta: {
+      scenario,
       seed: SEED,
       turns: NUM_TURNS,
       v181_html: path.basename(HTML_PATH),
