@@ -73,6 +73,17 @@
     $('.meta small').textContent='董卓、吕布　骑兵 '+getUnitTroops(army).toLocaleString('zh-CN')+'　行动力 '+ap()+' / '+calcUnitAP(army)+' AP';
     $('.date').textContent='初平元年 · 第 '+G.turn+' 旬';
   }
+  // 相邻格心的中点落在公共边上。每段曲线留在实际经过的格内。
+  function routeStroke(points){
+    if(points.length<2)return '';
+    let d='M '+points[0].x+' '+points[0].y;
+    for(let i=0;i<points.length-1;i++){
+      const a=points[i],b=points[i+1];
+      d+=(i===0?' L':' Q '+a.x+' '+a.y)+' '+(a.x+b.x)/2+' '+(a.y+b.y)/2;
+    }
+    const end=points[points.length-1];
+    return d+' L '+end.x+' '+end.y;
+  }
   function drawPath(){
     const pathLayer=$('#route');pathLayer.replaceChildren();
     if(!selected||!route||busy||advanced)return;
@@ -84,13 +95,13 @@
       if(onWater!==isWaterHex(p.col,p.row))break;
     }
     const pts=route.path.map(p=>project(p.col,p.row));
-    const line=a=>a.map(p=>p.x+','+p.y).join(' ');
+    const currentLeg=routeStroke(pts.slice(0,last+1));
+    const laterLeg=routeStroke(pts.slice(last));
     const end=pts[last];
-    pathLayer.innerHTML=`<polyline class="wire" points="${line(pts)}" stroke="#49382b" stroke-width="7" opacity=".7" stroke-dasharray="5 10"/>
-      <polyline class="wire" points="${line(pts.slice(0,last+1))}" stroke="#fff0bd" stroke-width="7"/>
-      <polyline class="wire" points="${line(pts.slice(0,last+1))}" stroke="#a24d31" stroke-width="3"/>
-      ${pts.slice(1,-1).map(p=>`<circle cx="${p.x}" cy="${p.y}" r="3.4" fill="#fbe4b4" stroke="#75492e"/>`).join('')}
-      <circle cx="${end.x}" cy="${end.y}" r="12" fill="none" stroke="#ffedac" stroke-width="3"/>`;
+    pathLayer.innerHTML=`<path class="wire" d="${laterLeg}" stroke="#594632" stroke-width="3" stroke-dasharray="5 8"/>
+      <path class="wire" d="${currentLeg}" stroke="#f4dfb4" stroke-width="5" opacity=".9"/>
+      <path class="wire" d="${currentLeg}" stroke="#904b36" stroke-width="2.5"/>
+      <circle cx="${end.x}" cy="${end.y}" r="9" fill="none" stroke="#ffedac" stroke-width="2.5"/>`;
     $('.reading').textContent=destination.name+' · '+(pts.length-1)+' 步 / '+route.cost+' AP　'+(last===pts.length-1?'本旬可达':'本旬至格 '+route.path[last].col+'，'+route.path[last].row);
   }
   function render(){
