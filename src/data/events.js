@@ -614,13 +614,31 @@ const EVENT_DEFS = [
       const tier3Used = posts.filter(p=>p.postDef.tier===3).length;
       const tier3Free = tier3Total - tier3Used;
       const canBatch = tier3Free >= 3;
+      const eventReward = 10;
+      const usedNames = new Set(posts.map(p=>p.postDef.name));
+      const availablePosts = [...(MIL_POSTS.tier3||[]), ...(CIV_POSTS.tier3||[])].filter(post=>!usedNames.has(post.name));
+      const batchPosts = canBatch ? availablePosts : [];
+      const batchTerms = canBatch
+        ? `实际授三品官另加 +${POST_APPOINTMENT_LOYALTY} 忠诚。`
+        : '三品官空位不足 3 个，本次只兑现事件奖励。3 旬内须补齐官位，否则三人各扣 8 忠诚。';
+      const batchPreview = gens3.map((name, index)=>{
+        const post = batchPosts[index];
+        const blocked = post && hasChangedDutyThisTurn(name);
+        const appointed = post && !blocked;
+        let office = '';
+        if(post) office = blocked ? ' · 本旬已任免' : ` · 任${post.name}`;
+        const loyalty = G.genLoyalty[name];
+        if(loyalty === undefined) return name + office;
+        const afterEvent = Math.min(100, loyalty + eventReward);
+        const afterAppointment = appointed ? Math.min(100, afterEvent + POST_APPOINTMENT_LOYALTY) : afterEvent;
+        const appointmentGain = appointed ? `，任官 +${afterAppointment - afterEvent}` : '';
+        return `${name}${office} · 忠诚 ${loyalty} → ${afterAppointment}（事件 +${afterEvent - loyalty}${appointmentGain}）`;
+      });
       return [
-        { label:'① 批量封官', desc:canBatch
-            ? `${gens3.join('、')}各得三品官，各忠+10，其他派系忠各-3`
-            : `各忠+10，其他派系忠各-3，3旬内须补齐3个官位（否则各忠-8）`,
+        { label:'① 批量封官', desc:`事件奖励各 +${eventReward} 忠诚。${batchTerms}忠诚上限 100。其他派系忠诚各 −3。<br>${batchPreview.join('<br>')}`,
           effect(){
             gens3.forEach(name=>{
-              if(G.genLoyalty[name]!==undefined) G.genLoyalty[name]=Math.min(100,G.genLoyalty[name]+10);
+              if(G.genLoyalty[name]!==undefined) G.genLoyalty[name]=Math.min(100,G.genLoyalty[name]+eventReward);
               if(G.loyaltyAccum) G.loyaltyAccum[name]=G.genLoyalty[name];
             });
             // 其他派系武将忠各-3
@@ -633,10 +651,7 @@ const EVENT_DEFS = [
             });
             if(canBatch){
               // 有空位：自动封
-              const allPosts = [...(MIL_POSTS.tier3||[]), ...(CIV_POSTS.tier3||[])];
-              const usedNames = new Set(posts.map(p=>p.postDef.name));
-              const avail = allPosts.filter(p=>!usedNames.has(p.name));
-              gens3.forEach((name,i)=>{ if(avail[i]) appointGenPost(name, avail[i].name, fid); });
+              gens3.forEach((name,i)=>{ if(batchPosts[i]) appointGenPost(name, batchPosts[i].name, fid); });
             } else {
               // 无足够空位：3旬promise
               gens3.forEach(name=>{
@@ -655,10 +670,7 @@ const EVENT_DEFS = [
               if(G.loyaltyAccum) G.loyaltyAccum[name]=G.genLoyalty[name];
             });
             if(tier3Free>=1){
-              const allPosts = [...(MIL_POSTS.tier3||[]), ...(CIV_POSTS.tier3||[])];
-              const usedNames = new Set(posts.map(p=>p.postDef.name));
-              const avail = allPosts.filter(p=>!usedNames.has(p.name));
-              if(avail.length) appointGenPost(gens3[0], avail[0].name, fid);
+              if(availablePosts.length) appointGenPost(gens3[0], availablePosts[0].name, fid);
             } else {
               G._eventPromises.push({genName:gens3[0],fid,type:'C2_office',promisedAt:G.turn,deadline:G.turn+3,penalty:-5});
             }
