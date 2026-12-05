@@ -79,16 +79,10 @@ function showMigrateDialog(srcCityId){
 
   function buildContent(){
     const dst = G.cities[dstId];
-    // ★ v166: 科技减免
-    const _uiLossReduce = getTechEffect(src.fac, 'migrateLossReduce');
+    const { movedPop, arrivedPop, effectiveLossRate: _uiLossRate, srcScale } = getMigrationPlan(src, ratio);
     const _uiDstReduce = 1 - getTechEffect(src.fac, 'migrateDstPenReduce');
-    const _uiLossRate = Math.max(0.10, MIGRATE_LOSS_RATE - _uiLossReduce);
-    const hasMigTech = _uiLossReduce > 0;
-
-    const movedPop = Math.floor(src.pop * ratio);
-    const arrivedPop = Math.floor(movedPop * (1 - _uiLossRate));
+    const hasMigTech = getTechEffect(src.fac, 'migrateLossReduce') > 0;
     const lostPop = movedPop - arrivedPop;
-    const srcScale = ratio / 0.50;
     const dstPopBefore = dst.pop;
     const dstRatio = arrivedPop / Math.max(1, dstPopBefore);
     const dstScale = dstRatio / 0.30;

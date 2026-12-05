@@ -407,6 +407,7 @@ function getCityFoodColor(city){
 function canMigrate(srcCityId){
   const city = G.cities[srcCityId];
   if(!city || city.fac !== G.playerFac) return {ok:false, reason:'非己方城市'};
+  if(city.pop <= 25000) return {ok:false, reason:'来源城人口已达下限'};
   if(G._migratedThisTurn) return {ok:false, reason:'本旬已迁移过'};
   if((city._migrateCooldown||0) > G.turn) return {ok:false, reason:`冷却中（第${city._migrateCooldown}旬解除）`};
   // 安全检查：来源城2hex内无敌军
@@ -440,27 +441,34 @@ function getMigrateTargets(srcCityId){
   });
 }
 
+/** 根据来源城人口下限计算实迁和损耗，供预览与执行共用。 */
+function getMigrationPlan(src, ratio){
+  const effectiveRatio = Math.min(ratio, Math.max(0, src.pop - 25000) / Math.max(1, src.pop));
+  const movedPop = Math.min(Math.floor(src.pop * ratio), Math.max(0, src.pop - 25000));
+  const lossReduction = getTechEffect(src.fac, 'migrateLossReduce');
+  const effectiveLossRate = Math.max(0.10, MIGRATE_LOSS_RATE - lossReduction);
+  return {
+    movedPop,
+    arrivedPop: Math.floor(movedPop * (1 - effectiveLossRate)),
+    effectiveLossRate,
+    srcScale: effectiveRatio / 0.50,
+  };
+}
+
 /** 执行迁民 */
 function executeMigration(srcCityId, dstCityId, ratio){
   const src = G.cities[srcCityId], dst = G.cities[dstCityId];
   if(!src || !dst) return;
   const fid = src.fac;
 
-  // ★ v166: 徙民实边科技——降低损耗率和目的城惩罚
-  const _migLossReduce = getTechEffect(fid, 'migrateLossReduce'); // 0 or 0.10
-  const _migDstReduce = 1 - getTechEffect(fid, 'migrateDstPenReduce'); // 1 or 0.70
+  const { movedPop, arrivedPop, effectiveLossRate, srcScale } = getMigrationPlan(src, ratio);
+  if(movedPop <= 0) return;
+  const _migDstReduce = 1 - getTechEffect(fid, 'migrateDstPenReduce');
 
-  const movedPop = Math.floor(src.pop * ratio);
-  const effectiveLossRate = Math.max(0.10, MIGRATE_LOSS_RATE - _migLossReduce); // 下限10%
-  const arrivedPop = Math.floor(movedPop * (1 - effectiveLossRate));
-
-  // ── 人口变动 ──
   src.pop -= movedPop;
-  src.pop = Math.max(25000, src.pop);
   dst.pop += arrivedPop;
 
   // ── 比例计算 ──
-  const srcScale = ratio / 0.50;  // 以50%迁出为基准
   const dstRatio = arrivedPop / Math.max(1, dst.pop - arrivedPop); // 涌入比（对迁入前人口）
   const dstScale = dstRatio / 0.30; // 以30%涌入为基准
 

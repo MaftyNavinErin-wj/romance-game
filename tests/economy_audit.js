@@ -1,0 +1,58 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { launchGame } = require('./visual_common');
+
+async function checkMigration(page) {
+  const outcomes = await page.evaluate(() => {
+    return [
+      ['shu', '214', 'yizhou_n', 'hanzhong', null, 80],
+      ['caocao', '190', 'guandu', 'xuchang', 30000, 50],
+      ['shu', '214', 'yizhou_n', 'hanzhong', null, 50],
+    ].map(([fid, scenario, from, to, pop, ratio]) => {
+      startAs(fid, scenario);
+      if (document.getElementById('tutOverlay')) closeTutorial();
+      const source = G.cities[from], target = G.cities[to];
+      if (pop !== null) source.pop = pop;
+      const initialTotal = source.pop + target.pop;
+      showMigrateDialog(from);
+      const select = document.getElementById('_migDst');
+      select.value = to;
+      select.dispatchEvent(new Event('change'));
+      const slider = document.getElementById('_migSlider');
+      slider.value = ratio;
+      slider.dispatchEvent(new Event('input'));
+      const button = document.getElementById('_migOk');
+      const preview = button.parentElement.parentElement.textContent.replace(/\s+/g, ' ');
+      button.click();
+      return [source.pop, target.pop, initialTotal - source.pop - target.pop, preview];
+    });
+  });
+  console.log('#24', outcomes);
+  const expected = [
+    [25000, 214000, 26000, '迁出 6.5万人', '到达 3.9万人'],
+    [25000, 428000, 2000, '迁出 5,000人', '到达 3,000人'],
+    [45000, 202000, 18000, '迁出 4.5万人', '到达 2.7万人'],
+  ];
+  outcomes.forEach(([source, target, lost, preview], index) => {
+    const [expSource, expTarget, expLost, sentText, arrivedText] = expected[index];
+    assert.deepEqual([source, target, lost], [expSource, expTarget, expLost]);
+    assert.ok(preview.includes(sentText), preview);
+    assert.ok(preview.includes(arrivedText), preview);
+  });
+}
+
+const cases = { 24: checkMigration };
+
+async function main() {
+  const run = cases[process.argv[2]];
+  assert.ok(run, 'Usage: node tests/economy_audit.js <issue>');
+  const { browser, page } = await launchGame('economy_audit');
+  try {
+    await run(page);
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch(error => { console.error(error); process.exitCode = 1; });
