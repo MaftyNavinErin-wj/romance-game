@@ -870,7 +870,7 @@ function getGenFactionModBreakdown(genName, fid){
 function addGenChronicle(genName, text){
   if(!G.genChronicle) return;
   if(!G.genChronicle[genName]) G.genChronicle[genName]=[];
-  const yearStr=YEARS[G.year]||`第${G.year+1}年`;
+  const yearStr=getYearLabel();
   const seasonStr=SEASONS[G.seasonIdx]||'';
   G.genChronicle[genName].push({turn:G.turn,yearStr,seasonStr,text});
   // 最多保留30条
@@ -1261,7 +1261,7 @@ function _showIntimacyAlert(nameA, nameB, val, type, colA, colB){
   const titleCol = isBond ? '#8a7040' : '#c03030';
 
   // 用 log panel 推一条特殊事件（非阻塞，不打断游戏流程）
-  const timeStr = (YEARS[G.year]||`第${G.year+1}年`) + (SEASONS[G.seasonIdx]||'');
+  const timeStr = (getYearLabel()) + (SEASONS[G.seasonIdx]||'');
   log(`${icon} 【${title}】${timeStr} · ${narrative}`, 'event');
 
   // 同时写入双方小传

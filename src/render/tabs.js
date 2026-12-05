@@ -324,7 +324,7 @@ function renderStatsTab(c){
       ${sparkline(key)}
     </div>`;
 
-  const yearStr=YEARS[G.year]||`第${G.year+1}年`;
+  const yearStr=getYearLabel();
   const season=SEASONS[G.seasonIdx];
 
   c.innerHTML=`

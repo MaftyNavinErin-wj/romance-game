@@ -1538,7 +1538,7 @@ async function _getSaveSlots(){
         const facDef = (typeof SCENARIOS !== 'undefined' && SCENARIOS[scenarioId] && SCENARIOS[scenarioId].factions?.[data.playerFac])
           ? FACTION_BASE[data.playerFac] : null;
         const legacyFacNames = {wei:'曹魏',shu:'蜀汉',wu:'东吴',nanman:'南蛮'};
-        const yearStr = YEARS[data.year] || `第${(data.year||0)+1}年`;
+        const yearStr = getYearLabel(data);
         const seasonNames = ['春','夏','秋','冬'];
         const seasonStr = seasonNames[data.seasonIdx || 0] || '春';
         const cityCount = Object.values(data.cities||{}).filter(c => c.fac === data.playerFac).length;

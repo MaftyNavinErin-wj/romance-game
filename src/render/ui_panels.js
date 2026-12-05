@@ -34,7 +34,7 @@
 
 // ── 顶部信息栏 ──
 function renderTurnInfo(){
-  document.getElementById('turnDisp').textContent=`${YEARS[G.year]} · 第${G.turn}旬`;
+  document.getElementById('turnDisp').textContent=`${getYearLabel()} · 第${G.turn}旬`;
   const s=SEASONS[G.seasonIdx];
   const el=document.getElementById('seasonTag');
   el.textContent=s;

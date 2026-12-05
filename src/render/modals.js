@@ -256,7 +256,7 @@ function _showEventToPlayer(evt){
   `;
 
   document.getElementById('eventModalTitle').textContent = `${def.icon} ${def.name}`;
-  document.getElementById('eventModalSeason').textContent = `${YEARS[G.year]} · ${SEASONS[G.seasonIdx]}`;
+  document.getElementById('eventModalSeason').textContent = `${getYearLabel()} · ${SEASONS[G.seasonIdx]}`;
   document.getElementById('eventModalBody').innerHTML = bodyHtml;
   document.getElementById('eventModal').style.display = 'flex';
 }

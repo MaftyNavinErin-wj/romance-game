@@ -329,7 +329,7 @@ async function nextTurn(){
   // ★ v78: 1旬=10天，1季=9旬，1年=36旬
   G.seasonIdx = Math.floor(((G.turn - 1) % 36) / 9); // 0春1夏2秋3冬
   if(G.turn > 1 && (G.turn - 1) % 36 === 0) G.year = Math.min(G.year + 1, YEARS.length - 1);
-  document.getElementById('ovMsg').textContent=`${YEARS[G.year]} · ${SEASONS[G.seasonIdx]}`;
+  document.getElementById('ovMsg').textContent=`${getYearLabel()} · ${SEASONS[G.seasonIdx]}`;
 
   // §5.6 机制 2: 自然死亡 hook — 每旬维护 G.genNaturalDeathTurn + 触发死亡
   //   3 步: (a) orphan sweep — 武将已不在 active (反间计 fled / 其他 .filter 删) → 清 entry

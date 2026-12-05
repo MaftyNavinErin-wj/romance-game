@@ -274,7 +274,7 @@ function renderMap(){
   svg.innerHTML = defsStr +
     `<g id="mapRoot" transform="translate(${_mapTx.toFixed(1)},${_mapTy.toFixed(1)}) scale(${_mapScale.toFixed(4)})">${bodyStr}</g>` +
     `<text x="955" y="736" text-anchor="end" font-size="9" font-family="Noto Serif SC,sans-serif"
-      fill="rgba(80,65,40,.25)" pointer-events="none">三国志 · 建安十九年</text>`;
+      fill="rgba(80,65,40,.25)" pointer-events="none">三国志 · ${getYearLabel({startYear:G.startYear, turn:1})}</text>`;
   const fogLayer = document.getElementById('fogLayer');
   if (fogLayer && typeof _getFogRenderKey === 'function') fogLayer.setAttribute('data-render-key', _getFogRenderKey());
   const citiesLayer = document.getElementById('citiesLayer');

@@ -1133,7 +1133,7 @@ function showGameEndOverlay(isVictory, winnerFid){
 
   // 统计数据
   const turnCount = G.turn;
-  const yearStr = YEARS[G.year] || `第${G.year+1}年`;
+  const yearStr = getYearLabel();
   const seasonStr = SEASONS[G.seasonIdx] || '';
   const playerCities = Object.values(G.cities).filter(c => c.fac === G.playerFac).length;
   const playerTroops = G.factions[G.playerFac]?.totalTroops || 0;

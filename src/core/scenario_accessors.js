@@ -42,6 +42,13 @@
 
 'use strict';
 
+// ── year display ──
+function getYearLabel(state = G) {
+  const year = (state.startYear ?? 214) + Math.floor(((state.turn ?? 1) - 1) / 36);
+  if (year === 190) return '初平元年';
+  return YEARS[year - 214] ?? `公元${year}年`;
+}
+
 // ── faction accessors (1d-c: backing → _scenarioMaterialized) ──
 
 function getFactionDef(fid) {

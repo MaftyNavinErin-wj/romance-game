@@ -61,7 +61,7 @@ function showCourtCouncil(proposals){
   const modal = document.getElementById('courtModal');
   const body = document.getElementById('courtModalBody');
   const seasonLabel = document.getElementById('courtSeasonLabel');
-  seasonLabel.textContent = (YEARS[G.year]||'') + ' · ' + (SEASONS[G.seasonIdx]||'');
+  seasonLabel.textContent = getYearLabel() + ' · ' + (SEASONS[G.seasonIdx]||'');
 
   function render(){
     let html = `<div style="font-size:11px;color:rgba(44,36,22,.55);margin-bottom:14px;text-align:center">
