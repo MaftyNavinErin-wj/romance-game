@@ -142,9 +142,67 @@ async function currentFactionInfluence(page) {
   assert.equal(after, '创始团队 12%');
 }
 
+async function prepareRecruitment(page, cityId, troops) {
+  return page.evaluate(([cityId, troops]) => {
+    const fid = G.playerFac;
+    const deployed = getDeployedGens(fid);
+    const gen = G.generals[fid].find(g => g.role !== 'ruler' && !deployed.has(g.name));
+    for (const city of Object.values(G.cities)) {
+      if (city.billetPool) city.billetPool = city.billetPool.filter(entry => entry.genName !== gen.name);
+    }
+    setRetainers(gen.name, 0);
+    openRecruitModal(cityId);
+    rmPickGen('main', gen.name);
+    rmPickType('main', 'light');
+    rmSetTroops('main', troops);
+    return {
+      gold: G.factions[fid].res.gold,
+      sample: document.querySelector('#rmContent .rm-cost-row .rm-cost-ok')?.textContent,
+    };
+  }, [cityId, troops]);
+}
+
+async function recruitAfterDecree(page) {
+  const results = [];
+  for (const [scenario, faction, cityId, troops] of [
+    ['190', 'dongzhuo', 'luoyang', 1000], ['214', 'shu', 'chengdu', 2000],
+  ]) {
+    await startScenario(page, scenario, faction);
+    const expected = await page.evaluate(([cityId, troops]) => {
+      const fid = G.playerFac;
+      const city = G.cities[cityId];
+      const office = calcPostBuffs(fid);
+      G.factions[fid]._postBuffs = office;
+      const postDef = ALL_POSTS.find(post => post.name === '前将军');
+      const proposer = G.generals[fid].find(g => g.role !== 'ruler');
+      const [proposal, other] = COURT_PROPOSALS_MIL;
+      const effectVal = proposal.baseVal - Math.min(0.05, Math.max(0, (proposer.com - 70) * 0.001));
+      showCourtCouncil([
+        { proposal, proposer, postDef, effectVal },
+        { proposal: other, proposer, postDef, effectVal: other.baseVal },
+      ]);
+      const base = 1200 * troops / 5000 * getGentryRecruitMult(cityId) * getBarracksDiscount(city);
+      return { before: Math.floor(base * (1 + office.recruitCost)),
+        after: Math.floor(base * (1 + office.recruitCost + effectVal)), effectVal };
+    }, [cityId, troops]);
+    await page.locator('#courtModal .court-card').getByText('征兵令', { exact: true }).click();
+    await page.locator('#_courtBtnOk').click();
+    const order = await prepareRecruitment(page, cityId, troops);
+    await page.locator('#recruitModal [onclick="confirmRecruit()"]').click();
+    const currentGold = await page.evaluate(() => G.factions[G.playerFac].res.gold);
+    results.push({ scenario, expected, displayed: Number(order.sample), spent: order.gold - currentGold });
+  }
+  console.log('46', results);
+  for (const { expected, displayed, spent } of results) {
+    assert.ok(expected.after < expected.before);
+    assert.equal(displayed, expected.after);
+    assert.equal(spent, expected.after);
+  }
+}
+
 const checks = {
   36: schemePreviews, 37: zeroLoyalty, 38: fractionalLoyalty, 39: cappedPrefectPreview,
-  45: currentFactionInfluence,
+  45: currentFactionInfluence, 46: recruitAfterDecree,
 };
 
 async function main() {

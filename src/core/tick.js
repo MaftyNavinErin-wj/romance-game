@@ -387,10 +387,7 @@ async function nextTurn(){
   // ★ I3 fix: 预计算 _postBuffs（含朝议decree），使 processCityFood/processMorale 在首旬即能读到
   Object.keys(G.factions).forEach(fid => {
     if(fid === 'rebel') return;
-    const pb = calcPostBuffs(fid);
-    const db = getCourtDecreeBuffs(fid, true);
-    Object.keys(db).forEach(k => { if(pb.hasOwnProperty(k)) pb[k] += db[k]; });
-    G.factions[fid]._postBuffs = pb;
+    refreshPostBuffs(fid, true);
   });
 
   Object.values(G.cities).forEach(city=>{

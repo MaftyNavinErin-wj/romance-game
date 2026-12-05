@@ -879,6 +879,15 @@ function getCourtDecreeBuffs(fid, settlingProduction = false){
   return buffs;
 }
 
+function refreshPostBuffs(fid, settlingProduction = false){
+  const buffs = calcPostBuffs(fid);
+  const decrees = getCourtDecreeBuffs(fid, settlingProduction);
+  for(const key of Object.keys(decrees)){
+    if(Object.hasOwn(buffs, key)) buffs[key] += decrees[key];
+  }
+  G.factions[fid]._postBuffs = buffs;
+}
+
 /** 应用朝议结果：选中的提案生效+派系mod */
 function _applyCourtDecisions(fid, proposals, chosenIndices){
   if(!G.courtDecrees) G.courtDecrees = [];
@@ -944,6 +953,7 @@ function _applyCourtDecisions(fid, proposals, chosenIndices){
       }
     }
   });
+  if(chosenIndices.length) refreshPostBuffs(fid);
 }
 
 /** 清除过期朝议decree */
