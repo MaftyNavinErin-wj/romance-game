@@ -1022,9 +1022,10 @@ function showCountyTip(e, cityId, countyIdx){
     html += `<div class="bd-row"><span class="bd-label">无太守</span><span class="bd-val neg">-0.15</span></div>`;
   }
   // 占领期
+  const stageChange = getGentryStageChange(fid);
   if(city.occupied > 0){
-    g1Shared -= 0.3;
-    html += `<div class="bd-row"><span class="bd-label">占领期（${city.occupied}旬）</span><span class="bd-val neg">-0.3</span></div>`;
+    g1Shared += stageChange.occupation;
+    html += `<div class="bd-row"><span class="bd-label">占领期（${city.occupied}旬）</span><span class="bd-val neg">${stageChange.occupation}</span></div>`;
   }
   // 吕蒙围城
   const _lvmengSiege = G.units.some(u =>
@@ -1053,8 +1054,8 @@ function showCountyTip(e, cityId, countyIdx){
     html += `<div class="bd-row"><span class="bd-label">孙权·坐断</span><span class="bd-val pos">+0.15</span></div>`;
   }
   // 自然漂移
-  g1Shared += 0.05;
-  html += `<div class="bd-row"><span class="bd-label">自然漂移</span><span class="bd-val neuc">+0.05</span></div>`;
+  g1Shared += stageChange.drift;
+  html += `<div class="bd-row"><span class="bd-label">自然漂移</span><span class="bd-val neuc">+${stageChange.drift.toFixed(2)}</span></div>`;
   const g1 = (g1Shared + prefectMod) * typeSens;
   html += `<div class="bd-row"><span class="bd-label">第1组小计 × ${typeSens}</span><span class="bd-val ${g1>=0?'pos':'neg'}">${g1>=0?'+':''}${g1.toFixed(2)}</span></div>`;
 

@@ -373,6 +373,16 @@ function applyFamilyLoyaltyShock(fid, clanName, delta){
   });
 }
 
+const GENTRY_STAGE_CHANGE = {
+  warlord: {occupation: -0.4, drift: 0},
+  regional: {occupation: -0.3, drift: 0.05},
+  regime: {occupation: -0.2, drift: 0.10},
+};
+
+function getGentryStageChange(fid){
+  return GENTRY_STAGE_CHANGE[getStage(fid)] || GENTRY_STAGE_CHANGE.regime;
+}
+
 /** 每旬处理豪族支持度变化 — ★ v170 重写：3层结构
  *  第1组（shared × TYPE_SENS）：太守因子 + 占领期 + 围城 + 技能 + 科技 + 孙权江东 + 漂移
  *  第2组（按县 × 本族sens）：本县/同城辐射/本族加成（上限1.0）
@@ -439,12 +449,10 @@ function processGentry(){
 
       // ── 第1组（共享部分 — 和具体县/太守身份无关） ──
       // ★ v172+: 按势力 stage 差异化（政权制度威望恢复快，军阀靠刀把子摁但人心难聚）
-      const _stage = getStage(fid);
-      const _occMod   = _stage === 'warlord' ? -0.4 : _stage === 'regional' ? -0.3 : -0.2;
-      const _driftMod = _stage === 'warlord' ?  0   : _stage === 'regional' ?  0.05 : 0.10;
+      const stageChange = getGentryStageChange(fid);
       let g1Shared = 0;
       // 占领期（军阀更重、政权更轻）
-      if(city.occupied > 0) g1Shared += _occMod;
+      if(city.occupied > 0) g1Shared += stageChange.occupation;
       // SKILL_INLINE: gongxin — 吕蒙攻心
       const _lvmengSiege = G.units.some(u =>
         u.status === 'siege' && u.siegeTarget === city.id &&
@@ -459,7 +467,7 @@ function processGentry(){
       // SKILL_INLINE: zuoduan_gentry — 孙权坐断
       if(hasFacGen(fid,'孙权') && genHasOffice('孙权',fid) && city.fac===fid && isJiangdong(city.id)) g1Shared += 0.15;
       // 自然漂移（军阀0/一方之主0.05/政权0.10）
-      g1Shared += _driftMod;
+      g1Shared += stageChange.drift;
 
       // ── 太守信息（按县计prefectMod）──
       const pref = city.prefect;
