@@ -4232,6 +4232,47 @@ function aiDecideFireAttack(attackers, defenders, terrain, fid){
  */
 const AMBUSH_BASE_CHANCE={mountain:0.65,forest:0.55,hill:0.40,plain:0.15,road:0.15,water:0.05,river:0.10,impassable:0,deep_water:0,coastal_water:0};
 
+function applyBattleLoss(units, rate, rand, multiplier = 1, limit = Infinity){
+  const losses = units.flatMap(unit => unit.squads.map(sq => ({
+    sq,
+    rolled: Math.floor(sq.troops * rate * rand(0.8, 1.2)),
+  })));
+  const rolledTotal = losses.reduce((sum, loss) => sum + loss.rolled, 0);
+  if(rolledTotal === 0) return 0;
+
+  const total = Math.min(Math.round(rolledTotal * multiplier), limit);
+  // 按原掷出的分队战损比例分配整数，确保所有分队扣除合计等于战报。
+  let rolledSoFar = 0, appliedSoFar = 0;
+  for(const { sq, rolled } of losses){
+    rolledSoFar += rolled;
+    const accumulated = Math.round(total * rolledSoFar / rolledTotal);
+    const lost = accumulated - appliedSoFar;
+    appliedSoFar = accumulated;
+
+    // v163：以分队实际战损计算部曲损耗，保留既有保护系数。
+    const ret = getRetainers(sq.genName);
+    if(ret > 0 && sq.troops > 0){
+      const retInSq = Math.min(ret, sq.troops);
+      const retShare = (retInSq / sq.troops) * RETAINER_PROTECT;
+      const retLost = Math.min(retInSq, Math.floor(lost * retShare));
+      setRetainers(sq.genName, ret - retLost);
+    }
+    sq.troops = Math.max(0, sq.troops - lost);
+  }
+  return total;
+}
+
+function settleBattleLosses(winners, losers, { wL, lL }, rand){
+  const winnerTroops = winners.reduce((sum, unit) => sum + getUnitTroops(unit), 0);
+  const loserTroops = losers.reduce((sum, unit) => sum + getUnitTroops(unit), 0);
+  const loserLost = applyBattleLoss(losers, lL, rand);
+  // v85：兵多方获胜时按兵力比降低伤亡，且不高于败方战损。
+  const winnerLost = winnerTroops > loserTroops
+    ? applyBattleLoss(winners, wL, rand, Math.sqrt(loserTroops / winnerTroops), loserLost)
+    : applyBattleLoss(winners, wL, rand);
+  return { winnerLost, loserLost };
+}
+
 function resolveAmbush(ambushUnits,victimUnits,terrainType,useFireAttack){
   const rand=(lo,hi)=>lo+Math.random()*(hi-lo);
   const ambushInt=getMaxInt(ambushUnits);
@@ -4340,23 +4381,6 @@ function resolveAmbush(ambushUnits,victimUnits,terrainType,useFireAttack){
     ? ambushRoll / Math.max(1, victimRoll)
     : victimRoll / Math.max(1, ambushRoll);
 
-  function applyLoss(units, lossRate){
-    let total = 0;
-    units.forEach(u => u.squads.forEach(sq => {
-      const lost = Math.floor(sq.troops * lossRate * rand(0.8, 1.2));
-      // ★ v163: 部曲战损分配（保护系数0.35）
-      const ret = getRetainers(sq.genName);
-      if(ret > 0 && sq.troops > 0){
-        const retInSq = Math.min(ret, sq.troops);
-        const retShare = (retInSq / sq.troops) * RETAINER_PROTECT;
-        const retLost = Math.min(retInSq, Math.floor(lost * retShare));
-        setRetainers(sq.genName, ret - retLost);
-      }
-      sq.troops = Math.max(0, sq.troops - lost);
-      total += lost;
-    }));
-    return total;
-  }
   function applyAnnihilationAmbush(losers, ratio){
     if(ratio < 3.0) return false;
     losers.forEach(u => u.squads.forEach(sq => { sq.troops = 0; setRetainers(sq.genName, 0); }));
@@ -4376,32 +4400,14 @@ function resolveAmbush(ambushUnits,victimUnits,terrainType,useFireAttack){
 
   let ambushLost, victimLost, annihilated = false;
   if(ambushWins){
-    const {wL, lL} = calcAmbushLossRates(ambushATK, ambushDEF, victimATK, victimDEF);
-    victimLost = applyLoss(victimUnits, lL);
-    ambushLost = applyLoss(ambushUnits, wL);
-    // v85: 兵力比修正
-    // ★ v179 fix #57: +xxxLost 必须移出 reduce
-    const ambTr = ambushUnits.reduce((s,u)=>s+getUnitTroops(u),0) + ambushLost;
-    const vicTr = victimUnits.reduce((s,u)=>s+getUnitTroops(u),0) + victimLost;
-    if(ambTr > vicTr){
-      const corrected = Math.round(ambushLost * Math.pow(vicTr/ambTr, 0.5));
-      ambushLost = Math.min(corrected, victimLost);
-    }
+    const rates = calcAmbushLossRates(ambushATK, ambushDEF, victimATK, victimDEF);
+    ({ winnerLost: ambushLost, loserLost: victimLost } = settleBattleLosses(ambushUnits, victimUnits, rates, rand));
     annihilated = applyAnnihilationAmbush(victimUnits, cpRatio);
     ambushUnits.forEach(u=>u.squads.forEach(sq=>{ sq.morale=Math.min(100,sq.morale+Math.floor(rand(8,15))); }));
     victimUnits.forEach(u=>u.squads.forEach(sq=>{ sq.morale=Math.max(10, sq.morale-Math.floor(rand(15,25))); }));
   } else {
-    const {wL, lL} = calcAmbushLossRates(victimATK, victimDEF, ambushATK, ambushDEF);
-    ambushLost = applyLoss(ambushUnits, lL);
-    victimLost = applyLoss(victimUnits, wL);
-    // v85: 兵力比修正
-    // ★ v179 fix #57: +xxxLost 必须移出 reduce — 否则按 N 部队加 N 次，导致兵力虚高、修正过度
-    const ambTr = ambushUnits.reduce((s,u)=>s+getUnitTroops(u),0) + ambushLost;
-    const vicTr = victimUnits.reduce((s,u)=>s+getUnitTroops(u),0) + victimLost;
-    if(vicTr > ambTr){
-      const corrected = Math.round(victimLost * Math.pow(ambTr/vicTr, 0.5));
-      victimLost = Math.min(corrected, ambushLost);
-    }
+    const rates = calcAmbushLossRates(victimATK, victimDEF, ambushATK, ambushDEF);
+    ({ winnerLost: victimLost, loserLost: ambushLost } = settleBattleLosses(victimUnits, ambushUnits, rates, rand));
     annihilated = applyAnnihilationAmbush(ambushUnits, cpRatio);
     victimUnits.forEach(u=>u.squads.forEach(sq=>{ sq.morale=Math.min(100,sq.morale+Math.floor(rand(5,12))); }));
     ambushUnits.forEach(u=>u.squads.forEach(sq=>{ sq.morale=Math.max(10, sq.morale-Math.floor(rand(15,25))); }));
@@ -4803,26 +4809,6 @@ function resolveBattle(attackers, defenders, terrain){
   defenders.forEach(u => { u._isDefenderThisBattle = true; });
   attackers.forEach(u => { u._isDefenderThisBattle = false; });
 
-  function applyLoss(units, lossRate){
-    let totalLost=0;
-    units.forEach(unit=>{
-      unit.squads.forEach(sq=>{
-        const lost = Math.floor(sq.troops * lossRate * rand(0.8,1.2));
-        // ★ v163: 部曲战损分配（保护系数0.35）
-        const ret = getRetainers(sq.genName);
-        if(ret > 0 && sq.troops > 0){
-          const retInSq = Math.min(ret, sq.troops);
-          const retShare = (retInSq / sq.troops) * RETAINER_PROTECT;
-          const retLost = Math.min(retInSq, Math.floor(lost * retShare));
-          setRetainers(sq.genName, ret - retLost);
-        }
-        sq.troops = Math.max(0, sq.troops - lost);
-        totalLost += lost;
-      });
-    });
-    return totalLost;
-  }
-
   // v85: 全歼判定——确定性，cpRatio≥3.0必定全歼，无随机
   function applyAnnihilation(losers, ratio){
     if(ratio < 3.0) return false;
@@ -5128,32 +5114,14 @@ function resolveBattle(attackers, defenders, terrain){
   }
 
   if(atkWins){
-    const {wL, lL} = calcLossRates(atkATK_val, atkDEF_val, defATK_val, defDEF_val);
-    defLost = applyLoss(defenders, lL);
-    atkLost = applyLoss(attackers, wL);
-    // v85: 兵力比修正——兵多方赢时，绝对损失乘 √(少方/多方)，且不超过败方损失
-    // ★ v179 fix #57: +xxxLost 必须移出 reduce
-    const atkTr = attackers.reduce((s,u)=>s+getUnitTroops(u),0) + atkLost; // 战前兵力
-    const defTr = defenders.reduce((s,u)=>s+getUnitTroops(u),0) + defLost;
-    if(atkTr > defTr){
-      const corrected = Math.round(atkLost * Math.pow(defTr/atkTr, 0.5));
-      atkLost = Math.min(corrected, defLost);
-    }
+    const rates = calcLossRates(atkATK_val, atkDEF_val, defATK_val, defDEF_val);
+    ({ winnerLost: atkLost, loserLost: defLost } = settleBattleLosses(attackers, defenders, rates, rand));
     annihilated = applyAnnihilation(defenders, cpRatio);
     applyMorale(attackers, +Math.floor(rand(5,12)));
     applyMorale(defenders, -Math.floor(rand(15,30)));
   } else {
-    const {wL, lL} = calcLossRates(defATK_val, defDEF_val, atkATK_val, atkDEF_val);
-    atkLost = applyLoss(attackers, lL);
-    defLost = applyLoss(defenders, wL);
-    // v85: 兵力比修正
-    // ★ v179 fix #57: +xxxLost 必须移出 reduce
-    const atkTr = attackers.reduce((s,u)=>s+getUnitTroops(u),0) + atkLost;
-    const defTr = defenders.reduce((s,u)=>s+getUnitTroops(u),0) + defLost;
-    if(defTr > atkTr){
-      const corrected = Math.round(defLost * Math.pow(atkTr/defTr, 0.5));
-      defLost = Math.min(corrected, atkLost);
-    }
+    const rates = calcLossRates(defATK_val, defDEF_val, atkATK_val, atkDEF_val);
+    ({ winnerLost: defLost, loserLost: atkLost } = settleBattleLosses(defenders, attackers, rates, rand));
     annihilated = applyAnnihilation(attackers, cpRatio);
     applyMorale(defenders, +Math.floor(rand(5,12)));
     applyMorale(attackers, -Math.floor(rand(15,30)));
