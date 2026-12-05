@@ -504,11 +504,7 @@ const EVENT_DEFS = [
       // 找空闲本地士族武将（v172: 按士族派系匹配——同 gentryFac 即为本地）
       const localGentryGens = (G.generals[fid]||[]).filter(g=>{
         if(g.role==='ruler') return false;
-        const tags = GEN_TAGS[g.name]||{};
-        if(tags.origin!=='gentry') return false;
-        // 客居集团（东州/淮泗）不算本地
-        if(tags.clique) return false;
-        if(!tags.state || STATE_TO_GENTRY_FAC[tags.state] !== gentryFacId) return false;
+        if(!_isLocalGentryForCity(g.name, city.id)) return false;
         if(getGenPostDef(g.name)) return false;
         if(Object.values(G.cities).some(c=>c.fac===fid && c.prefect===g.name)) return false;
         if(G.units.some(u=>u.fac===fid && u.squads.some(sq=>sq.genName===g.name))) return false;
@@ -524,7 +520,7 @@ const EVENT_DEFS = [
       const fid = ctx.fid;
       const hasLocalGen = ctx.localGentryGens.length > 0;
       const currentPrefect = c.prefect;
-      const isLocalPrefect = currentPrefect && ctx.localGentryGens.some(g=>g.name===currentPrefect);
+      const isLocalPrefect = currentPrefect && _isLocalGentryForCity(currentPrefect, c.id);
       return [
         { label:'① 接受资助', desc:`金+500，豪族+8，非本地太守忠-5`,
           effect(){

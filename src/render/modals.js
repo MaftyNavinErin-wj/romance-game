@@ -103,14 +103,6 @@ function _genOfficeLeanLine(genName, officeName){
   return `${officeName}后，权力结构基本稳定`;
 }
 
-function _isLocalGentryForCity(genName, cityId){
-  const tags = GEN_TAGS[genName] || {};
-  const cityState = CITY_TO_STATE[cityId] || '';
-  const cityGFac = cityState ? STATE_TO_GENTRY_FAC[cityState] : null;
-  return !!(cityGFac && tags.origin === 'gentry' && !tags.clique &&
-    tags.state && STATE_TO_GENTRY_FAC[tags.state] === cityGFac);
-}
-
 function getPrefectAppointmentPreview(cityId, genName){
   const city = G.cities[cityId];
   const cityDef = CITY_MAP[cityId] || {};

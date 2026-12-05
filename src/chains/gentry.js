@@ -145,6 +145,14 @@ function isMagnateCounty(county){
   return !!county && county.magnate === true;
 }
 
+function _isLocalGentryForCity(genName, cityId){
+  const tags = GEN_TAGS[genName] || {};
+  const cityState = CITY_TO_STATE[cityId] || '';
+  const cityGFac = cityState ? STATE_TO_GENTRY_FAC[cityState] : null;
+  return !!(cityGFac && tags.origin === 'gentry' && !tags.clique &&
+    tags.state && STATE_TO_GENTRY_FAC[tags.state] === cityGFac);
+}
+
 const GENTRY_LEVELS = [
   { min:80, label:'拥戴', goldMult:1.15, recruitMult:0.85, moraleMod: 5, defMult:1.25, color:'#daa520' },
   { min:60, label:'支持', goldMult:1.05, recruitMult:0.95, moraleMod: 2, defMult:1.00, color:'#4caf50' },

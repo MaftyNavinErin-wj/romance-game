@@ -57,11 +57,49 @@ async function checkStageForecast(page) {
   }
 }
 
+async function checkLocalGovernorEvent(page) {
+  for (const [governor, expectedLoss] of [['毛玠', 0], ['钟繇', 0], ['许褚', 5]]) {
+    await startGame(page, 'wei', '214');
+    const result = await page.evaluate(governor => {
+      const city = G.cities.xiaopei;
+      setPrefect(city.id, governor);
+      for (const other of Object.values(G.cities)) {
+        if (other.fac === 'wei' && other !== city) other.gentry = 70;
+      }
+      const def = EVENT_DEFS.find(event => event.id === 'gentry_offer');
+      const random = Math.random;
+      Math.random = () => 0;
+      let ctx;
+      try {
+        ctx = def.condition('wei');
+      } finally {
+        Math.random = random;
+      }
+      if (!ctx) throw new Error('豪族献策未触发');
+      const before = { loyalty: G.genLoyalty[governor], gold: G.factions.wei.res.gold };
+      G._pendingEvent = { def, ctx: { ...ctx, fid: 'wei' }, fid: 'wei' };
+      resolveEventChoice(0);
+      return {
+        id: ctx.city.id,
+        candidates: ctx.localGentryGens.map(g => g.name),
+        before,
+        after: { loyalty: G.genLoyalty[governor], gold: G.factions.wei.res.gold },
+      };
+    }, governor);
+    console.log('#42 214 魏小沛豪族献策', governor, result);
+    assert.equal(result.id, 'xiaopei');
+    assert.ok(!result.candidates.includes(governor), '现任太守不在换任名单');
+    assert.equal(result.before.loyalty - result.after.loyalty, expectedLoss);
+    assert.equal(result.after.gold - result.before.gold, 500);
+  }
+}
+
 async function main() {
   const { browser, page } = await launchGame('county_regression');
   try {
     await checkWarlordAggregation(page);
     await checkStageForecast(page);
+    await checkLocalGovernorEvent(page);
   } finally {
     await browser.close();
   }
