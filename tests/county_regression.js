@@ -138,6 +138,76 @@ async function checkGovernorLabels(page) {
   assert.equal(governor, '骆统');
 }
 
+async function checkGentryOfferSave(page) {
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await startGame(page, 'wei', '214');
+  await page.evaluate(() => nextTurn());
+  assert.deepEqual(await page.evaluate(() => [G._pendingEvent?.def.id, G._pendingEvent?.ctx.city.id]),
+    ['gentry_offer', 'xiaopei']);
+
+  const readSupport = () => page.evaluate(() => {
+    const city = G.cities.xiaopei;
+    return {
+      turn: G.turn,
+      support: city.gentry,
+      weighted: _aggregateGentry(city),
+      counties: city.counties.map(county => Math.round(county.loyalty * 1000) / 1000),
+      gold: G.factions.wei.res.gold,
+    };
+  });
+  const before = await readSupport();
+  const offer = page.locator('#eventModalBody [onclick="resolveEventChoice(0)"]');
+  const advertised = await offer.innerText();
+  await offer.click();
+  await page.locator('#eventModalBody').getByText('③ 不搞', { exact: true }).click();
+  const accepted = await readSupport();
+
+  const saved = await page.evaluate(() => saveToSlot(1));
+  const loaded = await page.evaluate(() => loadFromSlot(1));
+  const restored = await readSupport();
+  await page.evaluate(() => nextTurn());
+  const advanced = await readSupport();
+
+  console.log('#17 214 魏受领小沛资助、存读与下一旬', { before, accepted, restored, advanced });
+  assert.equal(saved, true);
+  assert.equal(loaded, true);
+  assert.match(advertised, /豪族\+8/);
+  assert.equal(before.support, 73.9);
+  assert.equal(accepted.support, 81.9);
+  assert.equal(accepted.gold - before.gold, 500);
+  assert.deepEqual(restored, accepted);
+  assert.deepEqual(accepted.counties, [98.575, 79.45, 58.55]);
+  assert.equal(accepted.support, accepted.weighted);
+  assert.equal(advanced.turn, 3);
+  assert.equal(advanced.support, 82.8);
+  assert.equal(advanced.support, advanced.weighted);
+}
+
+async function checkGentryOfferCap(page) {
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await startGame(page, 'wei', '214');
+  await page.evaluate(async () => {
+    await nextTurn();
+    const event = G._pendingEvent;
+    if (event?.def.id !== 'gentry_offer' || event.ctx.city.id !== 'xiaopei') throw new Error('缺少小沛豪族献策');
+    const city = event.ctx.city;
+    [98, 72, 50].forEach((loyalty, index) => { city.counties[index].loyalty = loyalty; });
+    city.gentry = _aggregateGentry(city);
+    _showEventToPlayer(event);
+  });
+  const offer = page.locator('#eventModalBody [onclick="resolveEventChoice(0)"]');
+  const advertised = await offer.innerText();
+  await offer.click();
+  const result = await page.evaluate(() => ({
+    support: G.cities.xiaopei.gentry,
+    counties: G.cities.xiaopei.counties.map(county => county.loyalty),
+  }));
+
+  console.log('#17 小沛沛县封顶后按实际加权值显示', { advertised, result });
+  assert.match(advertised, /豪族\+5\.6/);
+  assert.deepEqual(result, { support: 82.5, counties: [100, 80, 58] });
+}
+
 async function main() {
   const { browser, page } = await launchGame('county_regression');
   try {
@@ -152,6 +222,8 @@ async function main() {
       home: ['xiangyang', '中庐'], loyalty: 30.75,
     });
     await checkGovernorLabels(page);
+    await checkGentryOfferSave(page);
+    await checkGentryOfferCap(page);
   } finally {
     await browser.close();
   }

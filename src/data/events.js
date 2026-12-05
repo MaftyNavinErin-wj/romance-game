@@ -521,29 +521,51 @@ const EVENT_DEFS = [
       const hasLocalGen = ctx.localGentryGens.length > 0;
       const currentPrefect = c.prefect;
       const isLocalPrefect = currentPrefect && _isLocalGentryForCity(currentPrefect, c.id);
+      const bounds = STAGE_GENTRY_BOUNDS[getStage(fid)] || STAGE_GENTRY_BOUNDS.regime;
+      const currentSupport = c.gentry ?? 50;
+      const counties = c.counties || [];
+      const clamp = value => Math.max(bounds.min, Math.min(bounds.max, value));
+      const projectSupport = delta => {
+        const projected = counties.map(county => ({
+          popShare: county.popShare,
+          loyalty: clamp(county.loyalty + delta),
+        }));
+        const support = _aggregateGentry({counties: projected, gentry: clamp(currentSupport + delta)});
+        const change = Number((support - currentSupport).toFixed(1));
+        return {
+          desc: `豪族${change >= 0 ? '+' : ''}${change}`,
+          apply(){
+            projected.forEach((county, index) => { counties[index].loyalty = county.loyalty; });
+            c.gentry = support;
+          },
+        };
+      };
+      const accept = projectSupport(8);
+      const replacePrefect = projectSupport(3);
+      const refuse = projectSupport(-8);
       return [
-        { label:'① 接受资助', desc:`金+500，豪族+8，非本地太守忠-5`,
+        { label:'① 接受资助', desc:`金+500，${accept.desc}，非本地太守忠-5`,
           effect(){
             G.factions[fid].res.gold += 500;
-            c.gentry = Math.min(100, (c.gentry||50)+8);
+            accept.apply();
             // 非本地太守忠-5
             if(currentPrefect && !isLocalPrefect){
               if(G.genLoyalty[currentPrefect]!==undefined) G.genLoyalty[currentPrefect]=Math.max(0,G.genLoyalty[currentPrefect]-5);
               if(G.loyaltyAccum) G.loyaltyAccum[currentPrefect]=G.genLoyalty[currentPrefect];
             }
           }},
-        { label:'② 接受并换本地太守', desc:`金+500，豪族+3${hasLocalGen?'':'  ⚠无本地士族可任'}`,
+        { label:'② 接受并换本地太守', desc:`金+500，${replacePrefect.desc}${hasLocalGen?'':'  ⚠无本地士族可任'}`,
           disabled: !hasLocalGen,
           effect(){
             G.factions[fid].res.gold += 500;
-            c.gentry = Math.min(100, (c.gentry||50)+3);
+            replacePrefect.apply();
             // 换最高政治的空闲本地士族为太守（setPrefect内含忠+8+解除旧城）
             const best = ctx.localGentryGens.slice().sort((a,b)=>b.pol-a.pol)[0];
             if(best) setPrefect(c.id, best.name);
           }},
-        { label:'③ 婉拒', desc:`豪族-8，保持控制力`,
+        { label:'③ 婉拒', desc:`${refuse.desc}，保持控制力`,
           effect(){
-            c.gentry = Math.max(0, (c.gentry||50)-8);
+            refuse.apply();
           }},
       ];
     },
