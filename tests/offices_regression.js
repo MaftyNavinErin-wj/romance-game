@@ -71,7 +71,26 @@ async function zeroLoyalty(page) {
   });
 }
 
-const checks = { 36: schemePreviews, 37: zeroLoyalty };
+async function fractionalLoyalty(page) {
+  await start214ShuViaClicks(page);
+  await page.evaluate(() => {
+    G.cities.chengdu.prefect = null;
+    G.factions.shu.strategist = null;
+    G.genLoyalty['赵云'] = 75;
+    G.loyaltyAccum['赵云'] = 75.35;
+    G.genLoyalty['张飞'] = 90;
+    G.loyaltyAccum['张飞'] = 90.184444;
+  });
+  await selectPrefect(page, 'chengdu', '赵云');
+  await confirmPrefect(page);
+  await changeStrategist(page, '张飞');
+  const result = await page.evaluate(() => ['赵云', '张飞'].map(name =>
+    [G.genLoyalty[name], G.loyaltyAccum[name]]));
+  console.log('38', result);
+  assert.deepEqual(result, [[83, 83.35], [95, 95.184444]]);
+}
+
+const checks = { 36: schemePreviews, 37: zeroLoyalty, 38: fractionalLoyalty };
 
 async function main() {
   const ids = process.argv.slice(2);

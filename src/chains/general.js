@@ -1667,6 +1667,15 @@ function clearPrefectByGen(genName){
   });
 }
 
+function changeDutyLoyalty(genName, delta){
+  const displayed = G.genLoyalty[genName];
+  if(displayed === undefined) return;
+  const current = G.loyaltyAccum?.[genName] ?? displayed;
+  const next = Math.max(0, Math.min(100, current + delta));
+  if(G.loyaltyAccum) G.loyaltyAccum[genName] = next;
+  G.genLoyalty[genName] = Math.round(next);
+}
+
 function setPrefect(cityId, genName){
   const city = G.cities[cityId];
   if(!city) return;
@@ -1683,10 +1692,7 @@ function setPrefect(cityId, genName){
   // 太守任命忠诚度效果
   if(genName && genName !== oldPrefect){
     // 新任太守：+8忠诚（封官稳人心）
-    if(G.genLoyalty[genName] !== undefined){
-      G.genLoyalty[genName] = Math.min(100, G.genLoyalty[genName] + 8);
-      if(G.loyaltyAccum) G.loyaltyAccum[genName] = G.genLoyalty[genName];
-    }
+    changeDutyLoyalty(genName, 8);
     addGenChronicle(genName, `受命为${city.name}太守，忠心倍增。`);
     if(cityFac && getScenarioFactions().includes(cityFac)){
       // ★ B1 降将任太守事件
@@ -1704,10 +1710,7 @@ function setPrefect(cityId, genName){
   }
   if(oldPrefect && oldPrefect !== genName){
     // 卸任太守：-3忠诚（失去官职有一定失落感）
-    if(G.genLoyalty[oldPrefect] !== undefined){
-      G.genLoyalty[oldPrefect] = Math.max(0, G.genLoyalty[oldPrefect] - 3);
-      if(G.loyaltyAccum) G.loyaltyAccum[oldPrefect] = G.genLoyalty[oldPrefect];
-    }
+    changeDutyLoyalty(oldPrefect, -3);
     // ★ v73 卸任官职 → 同派系凝聚感 -1
     if(cityFac && getScenarioFactions().includes(cityFac)){
       const rmFac = getGenFaction(oldPrefect, cityFac);
@@ -1763,18 +1766,10 @@ function setStrategist(fid, genName){
   const prev = G.factions[fid].strategist;
   // D-090 fix: 同人重复任命守卫 — 避免 -2 (prev) + 5 (genName) net +3 忠诚 exploit
   if(genName && prev === genName) return;
-  if(prev){
-    if(G.genLoyalty[prev] !== undefined){
-      G.genLoyalty[prev] = Math.max(0, G.genLoyalty[prev] - 2);
-      if(G.loyaltyAccum) G.loyaltyAccum[prev] = G.genLoyalty[prev];
-    }
-  }
+  if(prev) changeDutyLoyalty(prev, -2);
   G.factions[fid].strategist = genName || null;
   if(genName){
-    if(G.genLoyalty[genName] !== undefined){
-      G.genLoyalty[genName] = Math.min(100, G.genLoyalty[genName] + 5);
-      if(G.loyaltyAccum) G.loyaltyAccum[genName] = G.genLoyalty[genName];
-    }
+    changeDutyLoyalty(genName, 5);
     // ★ v73 任命军师 → 同派系凝聚感 +2
     if(getScenarioFactions().includes(fid)){
       const apFac = getGenFaction(genName, fid);
