@@ -1201,7 +1201,7 @@ function isHostile(facA, facB){
 function addDiplo(facA, facB, delta){
   if(!facA||!facB||facA===facB) return;
   [`${facA}-${facB}`,`${facB}-${facA}`].forEach(k=>{
-    if(G.diplo[k]) G.diplo[k].rel = Math.max(0, Math.min(100, G.diplo[k].rel + delta));
+    if(G.diplo[k]) G.diplo[k].rel = Math.max(-100, Math.min(100, G.diplo[k].rel + delta));
   });
 }
 
