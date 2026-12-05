@@ -265,9 +265,10 @@ function renderRecruitModal(){
       troopInput(editSlot,editSlot==='main'?_rm.mainTroops:editSlot==='sub1'?_rm.sub1Troops:_rm.sub2Troops):''}
   </div>`:'';
   const goldOk=fac.res.gold>=costGold;
-  // ★ v136: 征兵惩罚预估（质量×100，民心×120）
-  const _rcPenQual = totalTroops > 0 ? (totalTroops / city.pop) * 100 : 0;
-  const _rcPenMor  = totalTroops > 0 ? (totalTroops / city.pop) * 120 : 0;
+  // 民力只受新征兵员影响，唤回休整部曲沿用现有人数。
+  const recruitRatio = _rmNewTroops / city.pop;
+  const _rcPenQual = recruitRatio * 100;
+  const _rcPenMor  = recruitRatio * 120;
   const _penCol = _rcPenMor < 2 ? '#4caf50' : _rcPenMor < 5 ? '#8a6a10' : '#c03030';
   const totalOk=totalTroops<=15000;
   const matRows=Object.entries(matCost).map(([r,v])=>{
