@@ -116,6 +116,28 @@ async function checkGovernorBirthplace(page, scenario) {
   assert.equal(result.governorLines.some(line => line.includes('本县')), Boolean(scenario.home[1]));
 }
 
+async function checkGovernorLabels(page) {
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await startGame(page, 'wu', '214');
+  await page.evaluate(() => openPrefectModal('suzhou'));
+  const modal = page.locator('#genericModalBody');
+  const luotong = modal.locator('[onclick*="骆统"]');
+  const luxun = modal.locator('[onclick*="陆逊"]');
+  const candidate = { luotong: await luotong.innerText(), luxun: await luxun.innerText() };
+  await luotong.click();
+  const preview = await modal.innerText();
+  await modal.getByRole('button', { name: '确认', exact: true }).click();
+  const governor = await page.evaluate(() => G.cities.suzhou.prefect);
+  console.log('#9 214 东吴吴郡候选、确认及任命', { candidate, preview, governor });
+  assert.match(candidate.luotong, /同士族圈/);
+  assert.doesNotMatch(candidate.luotong, /本郡籍贯/);
+  assert.match(candidate.luxun, /同士族圈/);
+  assert.match(candidate.luxun, /本郡籍贯/);
+  assert.match(preview, /同一士族圈/);
+  assert.match(preview, /籍贯不在本郡属县/);
+  assert.equal(governor, '骆统');
+}
+
 async function main() {
   const { browser, page } = await launchGame('county_regression');
   try {
@@ -129,6 +151,7 @@ async function main() {
       issue: 44, faction: 'shu', city: 'xiangyang', county: '中庐', governor: '廖化', post: '主簿',
       home: ['xiangyang', '中庐'], loyalty: 30.75,
     });
+    await checkGovernorLabels(page);
   } finally {
     await browser.close();
   }

@@ -133,14 +133,13 @@ function getPrefectAppointmentPreview(cityId, genName){
   let gentryLine;
   if(prefIsLocal){
     if(sameGentryCircle){
-      const clanText = tags.clan ? `${tags.clan}为本地士族` : `本地士族主政`;
-      gentryLine = `${clanText}，本郡豪族支持稳步改善（本县 +0.5/旬，同城属县 +0.3/旬），并额外压制腐败`;
+      gentryLine = `籍贯在本郡属县，太守修正为本县 +0.5/旬、同城属县 +0.3/旬。与本郡属同一士族圈，可额外压制腐败`;
     } else {
       gentryLine = `本地${roleLabel}${militaryLabel}主政，本郡豪族支持稳步改善（本县 +0.5/旬，同城属县 +0.3/旬）`;
     }
   } else if(sameGentryCircle){
     const stateName = STATE_NAMES?.[tags.state] || '本州';
-    gentryLine = `${stateName}士族主政，本郡豪族认可其声望；非本城郡县出身，属县支持仍需磨合（约 -0.1/旬），但士族声望能帮助压制腐败`;
+    gentryLine = `${stateName}士族与本郡属同一士族圈，可额外压制腐败。籍贯不在本郡属县，太守的属县支持修正为 -0.1/旬`;
   } else if(origin === 'humble' || G.genJoinSource?.[genName] === 'defect'){
     gentryLine = `外地${roleLabel}${militaryLabel}主政，本郡豪族支持承压（属县约 -0.2/旬），且无本地士族额外压腐`;
   } else {
@@ -280,19 +279,19 @@ function openPrefectModal(cityId){
     const goldPct = Math.round(g.pol/500*100);
     const goldDisplay = dutyReduced ? Math.round(goldPct/2) : goldPct;
     const moralePt = ((g.pol/400) * (dutyReduced ? 0.5 : 1)).toFixed(2);
-    // ★ v144→v172: "本地士族"按士族派系判定（含跨州同派系）
-    const _tags = GEN_TAGS[g.name] || {};
-    const _cityState = CITY_TO_STATE[cityId] || '';
-    const _cityGFac = _cityState ? STATE_TO_GENTRY_FAC[_cityState] : null;
-    const _isLocalGentry = _cityGFac && _tags.origin === 'gentry' && !_tags.clique
-      && _tags.state && STATE_TO_GENTRY_FAC[_tags.state] === _cityGFac;
-    const _localBadge = _isLocalGentry ? '<span style="font-size:7px;color:#daa520;background:rgba(218,165,32,.1);border:1px solid rgba(218,165,32,.25);padding:0 3px;border-radius:2px;margin-left:3px">本地士族</span>' : '';
-    return `<div onclick="confirmSetPrefect('${_htmlAttr(_jsArg(cityId))}','${_htmlAttr(_jsArg(g.name))}')" style="display:flex;align-items:center;gap:8px;padding:7px 10px;cursor:pointer;border-bottom:1px solid rgba(80,65,40,.08);transition:background .15s${_isLocalGentry&&!isCurrent?';background:rgba(218,165,32,.03)':''}"
-      onmouseover="this.style.background='rgba(80,65,40,.05)'" onmouseout="this.style.background='${_isLocalGentry&&!isCurrent?'rgba(218,165,32,.03)':''}'"  >
+    const sameGentryCircle = _isLocalGentryForCity(g.name, cityId);
+    const locations = [];
+    if(sameGentryCircle) locations.push('同士族圈');
+    if(getGenHomeCity(g.name) === cityId) locations.push('本郡籍贯');
+    const locationBadges = locations.map(label =>
+      `<span style="font-size:7px;color:#daa520;background:rgba(218,165,32,.1);border:1px solid rgba(218,165,32,.25);padding:0 3px;border-radius:2px;margin-left:3px">${label}</span>`
+    ).join('');
+    return `<div onclick="confirmSetPrefect('${_htmlAttr(_jsArg(cityId))}','${_htmlAttr(_jsArg(g.name))}')" style="display:flex;align-items:center;gap:8px;padding:7px 10px;cursor:pointer;border-bottom:1px solid rgba(80,65,40,.08);transition:background .15s${sameGentryCircle&&!isCurrent?';background:rgba(218,165,32,.03)':''}"
+      onmouseover="this.style.background='rgba(80,65,40,.05)'" onmouseout="this.style.background='${sameGentryCircle&&!isCurrent?'rgba(218,165,32,.03)':''}'"  >
       <div style="width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-family:'Noto Serif SC',serif;font-weight:900;font-size:13px;background:${fc.color}22;border:1px solid ${fc.color}${isCurrent?'88':'33'};color:${isCurrent?fc.color:'rgba(92,74,50,.55)'};">${g.name[0]}</div>
       <div style="flex:1">
         <div style="display:flex;align-items:center;gap:5px;margin-bottom:2px">
-          <span style="font-family:'Noto Serif SC',serif;font-size:11px;color:${isCurrent?fc.color:'rgba(44,36,22,.75)'}">${g.name}</span>${_localBadge}
+          <span style="font-family:'Noto Serif SC',serif;font-size:11px;color:${isCurrent?fc.color:'rgba(44,36,22,.75)'}">${g.name}</span>${locationBadges}
           <span style="font-size:8px;color:${hintCol}">${hint}</span>
         </div>
         <div style="font-size:9px;color:rgba(92,74,50,.45)">政${g.pol} · 💰+${goldDisplay}% · 🌿+${moralePt}/旬${isCurrent?'':` · <span style="color:#60c060">任命+${getPrefectAppointmentLoyaltyGain(g.name)}忠诚</span>`}</div>
