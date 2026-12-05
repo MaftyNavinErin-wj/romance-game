@@ -1164,11 +1164,7 @@ function _showNextBattleConfirm(){
 
   // 自动叫阵模式：根据 G.autoDuelMode 决定默认选谁
   if(G.autoDuelMode === 'best' && candidates.length > 0){
-    const best = [...candidates].sort((a,b)=>{
-      const wa = (allGensFlat.find(x=>x.name===a.name)||{war:0}).war;
-      const wb = (allGensFlat.find(x=>x.name===b.name)||{war:0}).war;
-      return wb - wa;
-    })[0];
+    const best = [...candidates].sort((a, b) => b.war - a.war)[0];
     setTimeout(()=>selectDuelChallenger(best?.name||null), 0);
   } else {
     // 默认不叫阵
