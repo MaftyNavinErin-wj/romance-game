@@ -388,7 +388,7 @@ async function nextTurn(){
   Object.keys(G.factions).forEach(fid => {
     if(fid === 'rebel') return;
     const pb = calcPostBuffs(fid);
-    const db = getCourtDecreeBuffs(fid);
+    const db = getCourtDecreeBuffs(fid, true);
     Object.keys(db).forEach(k => { if(pb.hasOwnProperty(k)) pb[k] += db[k]; });
     G.factions[fid]._postBuffs = pb;
   });

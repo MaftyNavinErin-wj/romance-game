@@ -860,12 +860,17 @@ function _generateCourtProposals(fid){
 }
 
 /** 获取朝议decree buff合计（从G.courtDecrees） */
-function getCourtDecreeBuffs(fid){
+function getCourtDecreeBuffs(fid, settlingProduction = false){
   const buffs = {goldProd:0, foodProd:0, recruitCost:0, reinforce:0, upkeep:0,
                  morale:0, milBuildCost:0, recruitWild:0};
   if(!G.courtDecrees) return buffs;
-  G.courtDecrees.filter(d => d.fid === fid && d.expiresAt > G.turn).forEach(d => {
-    if(buffs.hasOwnProperty(d.buffKey)) buffs[d.buffKey] += d.effectVal;
+  G.courtDecrees.forEach(d => {
+    if(d.fid !== fid) return;
+    // 朝议在产出结算后颁布，粮金政令在到期旬仍应结算最后一次。
+    const settlesOnExpiry = settlingProduction && (d.buffKey === 'foodProd' || d.buffKey === 'goldProd');
+    if((d.expiresAt > G.turn || (settlesOnExpiry && d.expiresAt === G.turn)) && buffs.hasOwnProperty(d.buffKey)){
+      buffs[d.buffKey] += d.effectVal;
+    }
   });
   return buffs;
 }
