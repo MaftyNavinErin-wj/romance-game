@@ -1635,9 +1635,12 @@ showTitleScreen();
 
 <script>
 if (location.hash === '#corridor') {
-  const trialScript = document.createElement('script');
-  trialScript.src = 'prototypes/corridor/trial.js';
-  document.body.append(trialScript);
+  for (const file of ['roads.js', 'trial.js']) {
+    const script = document.createElement('script');
+    script.async = false;
+    script.src = 'prototypes/corridor/' + file;
+    document.body.append(script);
+  }
 }
 </script>
 </body>
