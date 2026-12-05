@@ -727,6 +727,7 @@ async function nextTurn(){
  * 连续推进 n 旬，期间跳过所有 sleep 和弹窗，完成后统一 renderAll
  */
 async function fastForwardTurns(n){
+  const startTurn = G.turn;
   const btn = document.getElementById('btnTurn');
   const ffBtn = document.getElementById('btnFastForward');
   if(btn) btn.disabled = true;
@@ -752,7 +753,9 @@ async function fastForwardTurns(n){
   if(btn) btn.disabled = false;
   if(ffBtn){ ffBtn.disabled=false; ffBtn.textContent='⏩ 快进'; }
   renderAll();
-  log(`⏩ 快进 ${n} 旬完成（第${G.turn}旬）`, 'economy');
+  const turnsAdvanced = G.turn - startTurn;
+  if(turnsAdvanced === n) log(`⏩ 快进 ${turnsAdvanced} 旬完成（第${G.turn}旬）`, 'economy');
+  else log(`⏩ 快进中断：实际推进 ${turnsAdvanced}/${n} 旬（第${G.turn}旬）`, 'economy');
   // ★ v119: 快进结束后若已有胜负，弹出结算画面
   const _aliveFF = getScenarioFactions().filter(f => !G.factions[f]?._eliminated);
   if(_aliveFF.length <= 1 && !G._victoryShown){
