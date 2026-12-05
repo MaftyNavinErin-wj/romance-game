@@ -967,6 +967,24 @@ function calcGentryRecruitBonus(genName, fid){
   return {bonus, count: sameCount, gentry: wildGentry};
 }
 
+function getWildRecruitChance(genName, fid){
+  const failCount = G.wildRecruitCD[genName]?.failCount || 0;
+  const retryBonus = Math.min(failCount * 0.05, 0.15);
+  const ruler = (G.generals[fid] || []).find(g => g.role === 'ruler');
+  const chaBonus = ruler ? Math.min(0.15, (ruler.cha - 50) / 300) : 0;
+  const regionData = calcRegionRecruitBonus(genName, fid);
+  const clanData = calcClanRecruitBonus(genName, fid);
+  const gentryData = calcGentryRecruitBonus(genName, fid);
+  const courtWildBuff = getCourtDecreeBuffs(fid).recruitWild || 0; // 招贤令
+  // SKILL_INLINE: jiupin_wild — 陈群九品：当官时在野招募率+5%
+  const jiupinBonus = hasFacGen(fid, '陈群') && genHasOffice('陈群', fid) ? 0.05 : 0;
+  // SKILL_INLINE: shicai — 徐庶·识才：当官时在野招募率+10%
+  const shicaiBonus = hasFacGen(fid, '徐庶') && genHasOffice('徐庶', fid) ? 0.10 : 0;
+  const rate = Math.min(0.92, 0.70 + retryBonus + chaBonus + regionData.bonus + clanData.bonus
+    + gentryData.bonus + courtWildBuff + jiupinBonus + shicaiBonus);
+  return { rate, regionData, clanData, gentryData };
+}
+
 /**
  * 招募在野武将（通用，玩家和AI共用）
  * ★ B2: 加入同地域招募加成
@@ -990,26 +1008,12 @@ function _doRecruitWild(genName, fid, silent){
 
   if(fac.res.gold < cost) return false;
 
-  // 成功率
-  const baseRate = 0.70;                           // ★ B5: 统一基础成功率
-  const retryBonus = Math.min(failCount * 0.05, 0.15);
-  const ruler = (G.generals[fid]||[]).find(g => g.role === 'ruler');
-  const chaBonus = ruler ? Math.min(0.15, (ruler.cha - 50) / 300) : 0;
-  const regionData = calcRegionRecruitBonus(genName, fid); // ★ B2
-  const clanData = calcClanRecruitBonus(genName, fid);     // ★ B5
-  const gentryData = calcGentryRecruitBonus(genName, fid); // ★ B5
-  const courtWildBuff = getCourtDecreeBuffs(fid).recruitWild || 0; // ★ I3: 招贤令
-  const finalRate = Math.min(0.92, baseRate + retryBonus + chaBonus + regionData.bonus + clanData.bonus + gentryData.bonus + courtWildBuff
-    // SKILL_INLINE: jiupin_wild — 陈群九品：当官时在野招募率+5%
-    + (hasFacGen(fid, '陈群') && genHasOffice('陈群', fid) ? 0.05 : 0)
-    // SKILL_INLINE: shicai — 徐庶·识才：当官时在野招募率+10%
-    + (hasFacGen(fid, '徐庶') && genHasOffice('徐庶', fid) ? 0.10 : 0)
-  );
+  const { rate } = getWildRecruitChance(genName, fid);
   const roll = Math.random();
 
   safeSub(fac.res, 'gold', cost);
 
-  if(roll < finalRate){
+  if(roll < rate){
     // 成功
     { const _cloned = _deepCloneGen(gen); G.generals[fid].push(_cloned); GEN_MAP[_cloned.name] = _cloned; } // ★ v155fix P0
     const meta = getGenMeta(genName);

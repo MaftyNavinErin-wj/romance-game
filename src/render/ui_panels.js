@@ -626,12 +626,8 @@ function renderGenTab(c){
       const cdLeft = onCD ? cdData.until - G.turn : 0;
       const failCount = cdData?.failCount || 0;
       const cost = 1500 + failCount * 500;             // ★ B5: 统一
-      const regionData = calcRegionRecruitBonus(name, fid);
-      const clanData = calcClanRecruitBonus(name, fid);
-      const gentryData = calcGentryRecruitBonus(name, fid);
-      const ruler = (G.generals[fid]||[]).find(g2=>g2.role==='ruler');
-      const chaB = ruler ? Math.min(0.15, (ruler.cha - 50) / 300) : 0;
-      const rate = Math.min(92, Math.round((0.70 + Math.min(failCount*0.05,0.15) + chaB + regionData.bonus + clanData.bonus + gentryData.bonus)*100));
+      const { rate, regionData, clanData, gentryData } = getWildRecruitChance(name, fid);
+      const ratePct = Math.round(rate * 100);
       const bonusLabels = [];
       if(regionData.count > 0) bonusLabels.push(`同乡+${Math.round(regionData.bonus*100)}%`);
       if(clanData.count > 0) bonusLabels.push(`同族+${Math.round(clanData.bonus*100)}%`);
@@ -664,7 +660,7 @@ function renderGenTab(c){
           </div>
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0">
-          <div style="font-size:8px;color:rgba(92,74,50,.55);text-align:right">成功率 <b style="color:var(--ink-l)">${rate}%</b>${bonusStr?` <span style="color:#1a7a3a;font-size:7px">${bonusStr}</span>`:''}</div>
+          <div style="font-size:8px;color:rgba(92,74,50,.55);text-align:right">成功率 <b style="color:var(--ink-l)">${ratePct}%</b>${bonusStr?` <span style="color:#1a7a3a;font-size:7px">${bonusStr}</span>`:''}</div>
           <button onclick="recruitWild('${name}')" style="
             padding:3px 9px;font-size:10px;font-family:'Noto Serif SC',serif;cursor:${btnEnabled?'pointer':'not-allowed'};
             background:${btnEnabled?'rgba(120,90,10,.5)':'rgba(40,30,10,.4)'};
