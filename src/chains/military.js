@@ -2318,6 +2318,8 @@ function aiDoDisband(fid){
               readyTurn:G.turn,
               genName:sq.genName,
             });
+            // 部曲转入屯田即清账，纯部曲也适用。
+            setRetainers(sq.genName, 0);
           }
           if(_auxTroops <= 0) return;
           city.billetPool.push({
@@ -2326,8 +2328,6 @@ function aiDoDisband(fid){
             type:sq.type, level:unit.level||1, billetTurn:G.turn,
             readyTurn:G.turn, // ★ v114fix: AI裁军部队已在城，即刻可用
           });
-          // ★ v167fix: AI billet也清零户口本
-          if(_retInSq > 0) setRetainers(sq.genName, 0);
         });
         billetedSet.add(unit);
         log(`🏠 [AI-${fid}] ${genNames}部(Lv${unit.level},${getUnitTroops(unit)}兵)休整屯田于${city.name}，保留老兵`, 'event');
