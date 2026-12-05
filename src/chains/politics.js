@@ -653,6 +653,7 @@ function appointGenPost(genName, postName, fid){
     dismissGenPost(genName, fid, true); // silent=true，不重复触发-3
   }
   G.genPost[genName] = postName;
+  delete _facInfluenceCache[fid];
   // 忠诚+8
   if(G.genLoyalty[genName]!==undefined) G.genLoyalty[genName]=Math.min(100,G.genLoyalty[genName]+8);
   if(G.loyaltyAccum[genName]!==undefined) G.loyaltyAccum[genName]=Math.min(100,G.loyaltyAccum[genName]+8);
@@ -671,6 +672,7 @@ function dismissGenPost(genName, fid, silent){
   if(!G.genPost || !G.genPost[genName]) return;
   const oldPost = G.genPost[genName];
   delete G.genPost[genName];
+  delete _facInfluenceCache[fid];
   if(!silent){
     if(G.genLoyalty[genName]!==undefined) G.genLoyalty[genName]=Math.max(0,G.genLoyalty[genName]-3);
     if(G.loyaltyAccum[genName]!==undefined) G.loyaltyAccum[genName]=Math.max(0,G.loyaltyAccum[genName]-3);
@@ -686,7 +688,9 @@ function dismissGenPost(genName, fid, silent){
 
 /** 清除武将所有职务（死亡/被俘/下野时调用） */
 function clearAllPostsByGen(genName){
-  if(G.genPost) delete G.genPost[genName];
+  if(!G.genPost?.[genName]) return;
+  delete G.genPost[genName];
+  _facInfluenceCache = {};
 }
 
 /** 检查降档裁官：城市数减少导致名额不够 */

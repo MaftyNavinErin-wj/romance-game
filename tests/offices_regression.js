@@ -3,6 +3,21 @@
 const assert = require('node:assert/strict');
 const { launchGame, start214ShuViaClicks } = require('./visual_common');
 
+async function startScenario(page, scenario, faction) {
+  await page.evaluate(([scenario, faction]) => {
+    document.getElementById('titleScreen')?.remove();
+    document.getElementById('scenarioScreen')?.remove();
+    document.getElementById('factionSelectOverlay')?.remove();
+    startAs(faction, scenario);
+    if (document.getElementById('tutOverlay')) closeTutorial();
+  }, [scenario, faction]);
+}
+
+async function appointPost(page, postName, genName) {
+  await page.evaluate(name => openPostAppoint(name, G.playerFac), postName);
+  await page.getByText(genName, { exact: true }).filter({ visible: true }).last().click();
+}
+
 async function schemePreviews(page) {
   await start214ShuViaClicks(page);
   const before = await page.evaluate(() => {
@@ -111,7 +126,26 @@ async function cappedPrefectPreview(page) {
   assert.deepEqual(results, [['+7', 7], ['+0', 0]]);
 }
 
-const checks = { 36: schemePreviews, 37: zeroLoyalty, 38: fractionalLoyalty, 39: cappedPrefectPreview };
+async function currentFactionInfluence(page) {
+  await startScenario(page, '214', 'wu');
+  const foundingTitle = page.locator('#rightContent [title^="创始团队 "]');
+  await page.evaluate(() => switchTab('faction'));
+  const before = await foundingTitle.getAttribute('title');
+  await page.evaluate(() => switchTab('post'));
+  await appointPost(page, '主簿', '程普');
+  await page.evaluate(() => switchTab('faction'));
+  const after = await foundingTitle.getAttribute('title');
+  const post = await page.evaluate(() => G.genPost['程普']);
+  console.log('45', { before, after, post });
+  assert.equal(post, '主簿');
+  assert.equal(before, '创始团队 11%');
+  assert.equal(after, '创始团队 12%');
+}
+
+const checks = {
+  36: schemePreviews, 37: zeroLoyalty, 38: fractionalLoyalty, 39: cappedPrefectPreview,
+  45: currentFactionInfluence,
+};
 
 async function main() {
   const ids = process.argv.slice(2);
