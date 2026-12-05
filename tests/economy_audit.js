@@ -70,7 +70,42 @@ async function checkFamineTooltip(page) {
   assert.match(outcomes[3].famine, /^-2,530\/旬/);
 }
 
-const cases = { 24: checkMigration, 60: checkFamineTooltip };
+async function checkCityProduction(page) {
+  const outcomes = await page.evaluate(() => {
+    function preview(city) {
+      showBreakdown(new MouseEvent('click'), 'food', city.id);
+      const tip = document.getElementById('bdTip');
+      const coefficient = [...tip.querySelectorAll('.bd-row')]
+        .find(row => row.querySelector('.bd-label')?.textContent === '人口系数')
+        .querySelector('.bd-val').textContent;
+      const production = tip.querySelector('.bd-total + .bd-total').textContent;
+      const initial = city.storage;
+      const cost = getCityFoodCost(city).total;
+      const rate = SPOIL_RATES[city.buildings.granary || 0];
+      processCityFood(city);
+      const actual = Math.round(city.storage / (1 - rate) - initial + cost);
+      city.storage = initial;
+      return { coefficient, production, actual };
+    }
+    startAs('shu', '214');
+    G.factions.shu._postBuffs = calcPostBuffs('shu');
+    const chengdu = preview(G.cities.chengdu);
+    startAs('caocao', '190');
+    const chenliu = G.cities.chenliu;
+    chenliu.popQuality = 81;
+    chenliu.pop = getCityCap(chenliu);
+    const atCap = preview(chenliu);
+    chenliu.pop += 100000;
+    return [chengdu, atCap, preview(chenliu)];
+  });
+  console.log('#33', outcomes);
+  assert.deepEqual(outcomes.map(outcome => outcome.actual), [525, 489, 489]);
+  assert.deepEqual(outcomes.map(outcome => outcome.production), ['= 525 石', '= 489 石', '= 489 石']);
+  assert.equal(outcomes[1].coefficient, '×1.264（÷25万基准）');
+  assert.equal(outcomes[2].coefficient, outcomes[1].coefficient);
+}
+
+const cases = { 24: checkMigration, 33: checkCityProduction, 60: checkFamineTooltip };
 
 async function main() {
   const run = cases[process.argv[2]];

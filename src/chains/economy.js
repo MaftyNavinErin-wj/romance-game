@@ -289,6 +289,11 @@ function getPrefectProdBonus(city){
   return city?.prefect ? getTechEffect(city.fac, 'prefectProdBonus') : 0;
 }
 
+function getCityProductionPopulation(city){
+  const quality = city.popQuality / 100;
+  return Math.min(city.pop * quality, getCityCap(city) * quality);
+}
+
 function getCityProd(city){
   const ts=getCityStats(city.tags||[]);
   const sMod=SEASON_MOD[SEASONS[G.seasonIdx]];
@@ -298,22 +303,15 @@ function getCityProd(city){
   const hasPort=(city.tags||[]).includes('港口');
   const hasHorse=(city.tags||[]).includes('产马');
 
-  // v0.5: 驻军不贡献产出，只有民众生产
-  const effPop=city.pop*(city.popQuality/100);
-  // ★ v167fix #4: 非粮资源人口也封顶在承载力（旧逻辑超承载力人口无上限刷金）
-  const _resCap = getCityCap(city);
-  const effPopCapped = Math.min(effPop, _resCap * (city.popQuality / 100));
-  const popMult=effPopCapped/250000; // v107: pop×5, 分母同步×5
-
-  // ★ v166: 产粮人口封顶在承载力——超过承载力的人口只吃饭不种田
-  const _foodCap = _resCap; // 复用同一承载力
-  const effPopForFood = Math.min(effPop, _foodCap * (city.popQuality / 100));
+  // 超出承载力的人口消耗口粮，承载力以内的民众贡献产出。
+  const productionPop = getCityProductionPopulation(city);
+  const popMult = productionPop / 250000;
 
   // ★ v165: 屯田——修整兵员贡献粮产（质量100，效率×2基础/×3有科技）
   const _billetTroops = (city.billetPool||[]).reduce((s,bp) => s + (bp.troops||0), 0);
   const _tuntianMult = hasTechEffect(city.fac, 'tuntianBoost') ? 3 : 2; // econ11军屯精耕
   const _tuntianPop = _billetTroops * _tuntianMult;
-  const foodPopMult = (effPopForFood + _tuntianPop) / 250000;
+  const foodPopMult = (productionPop + _tuntianPop) / 250000;
 
   // ★ v124: 农田/市集改为base加值（不再用百分比）
   const FARM_FLAT=[0,100,190,270]; // Lv0/1/2/3 加到base.food（增量100/90/80递减）

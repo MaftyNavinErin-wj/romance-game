@@ -123,10 +123,12 @@ function showBreakdown(e, type, cityId){
   let html = '';
 
   if(type==='food'){
+    const productionPop = getCityProductionPopulation(city);
+    const foodPopMult = productionPop / 250000;
     html = `<div class="bd-title">🌾 粮食产出 · 计算链</div>`;
     html += `<div class="bd-row"><span class="bd-label">基础产量</span><span class="bd-val">${city.base.food}${farmFlatVal>0?' + '+farmFlatVal+'（农田Lv'+farmLv+'）':''}</span></div>`;
-    html += `<div class="bd-row"><span class="bd-label">效用人口</span><span class="bd-val">${fmt(Math.floor(effPop))}（${city.popQuality.toFixed(0)}%质量）</span></div>`;
-    html += `<div class="bd-row"><span class="bd-label">人口系数</span><span class="bd-val">×${popMult.toFixed(3)}（÷5万基准）</span></div>`;
+    html += `<div class="bd-row"><span class="bd-label">效用人口</span><span class="bd-val">${fmt(Math.floor(productionPop))}（${city.popQuality.toFixed(0)}%质量）</span></div>`;
+    html += `<div class="bd-row"><span class="bd-label">人口系数</span><span class="bd-val">×${foodPopMult.toFixed(3)}（÷25万基准）</span></div>`;
     // ★ v165: 屯田（修整兵员粮产贡献）
     const _bdBilletTroops = (city.billetPool||[]).reduce((s,bp) => s + (bp.troops||0), 0);
     if(_bdBilletTroops > 0){
@@ -150,7 +152,7 @@ function showBreakdown(e, type, cityId){
     // ★ v136: 丰年大收永久加成
     if(city._grainBonus > 0) html += `<div class="bd-row"><span class="bd-label">🌾 丰年大收</span><span class="bd-val pos">×${(1+city._grainBonus).toFixed(2)}（永久加成）</span></div>`;
     html += `<div class="bd-sep"></div>`;
-    html += `<div class="bd-row"><span class="bd-total">本旬产粮</span><span class="bd-total pos">= ${fmt(prod.food)} 石</span></div>`;
+    html += `<div class="bd-row"><span class="bd-total">本旬产粮</span><span class="bd-total pos">= ${fmt(getCityFoodProduction(city, prod.food))} 石</span></div>`;
   }
   else if(type==='cost'){
     html = `<div class="bd-title">🔥 粮食消耗 · 计算链</div>`;
