@@ -58,7 +58,6 @@ function renderLeft(){
     const canSee = canSeeFactionData(G.playerFac, fid);
     if(!canSee) return '';
     const facColor = fd?.color || '#888';
-    const tax=TAX.find(t=>t.id===(f?.taxId||'norm'));
     // 一次遍历城市，计算所有需要的净收入/存粮
     let totalFood=0,grossGold=0,woodNet=0,ironNet=0,totalGar=0,foodNetRaw=0;
     // ★ v150fix BUG5: 预计算粮食buff（官职/朝议/蒋琬），与processCityFood保持一致
@@ -72,7 +71,7 @@ function renderLeft(){
       totalFood  += city.storage;
       // ★ v150fix B1: 金产扣腐败后累加（对齐processFacEconomy）
       const cRate = calcCityCorruption(city, _cityCount);
-      grossGold  += (p.gold - Math.floor(p.gold * cRate))*(tax?.goldM||1);
+      grossGold  += p.gold - Math.floor(p.gold * cRate);
       woodNet    += p.wood;
       ironNet    += p.iron;
       totalGar   += city.garrison;
@@ -82,10 +81,7 @@ function renderLeft(){
       const buffedFood = Math.floor(Math.floor(p.food * _foodProdBuff) * _jiangwanBuff);
       foodNetRaw += buffedFood - getCityFoodCost(city).total - city.storage*SPOIL_RATES[granLv];
     });
-    // ★ v150fix B1: 金产叠加官职buff + 张昭+3%（对齐processFacEconomy）
-    const _goldProdBuff = (_pb && _pb.goldProd) ? _pb.goldProd : 0;
-    const _zhangzhaoBuff = (hasFacGen(fid,'张昭') && genHasOffice('张昭',fid)) ? 0.03 : 0;
-    const buffedGold = Math.floor(grossGold * (1 + _goldProdBuff + _zhangzhaoBuff));
+    const { goldWithBuff: buffedGold } = getFactionGoldIncome(fid, grossGold);
     // ★ v150fix B2: 木铁叠加费祎+5%（对齐processFacEconomy）
     const _feiyiBuff = (hasFacGen(fid,'费祎') && genHasOffice('费祎',fid)) ? 1.05 : 1;
     const buffedWood = Math.floor(woodNet * _feiyiBuff);

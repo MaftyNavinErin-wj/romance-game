@@ -804,6 +804,15 @@ function processPop(city, foodDeficitRatio = 0){
 // ★ 势力经济（非粮食资源：金/木/铁/马）
 //   粮食已在城市级处理，此处不再维护势力粮食池
 // ═══════════════════════════════════════
+function getFactionGoldIncome(fid, preTaxGold, postBuffs = G.factions[fid]?._postBuffs || calcPostBuffs(fid)){
+  const tax = TAX.find(t=>t.id===(G.factions[fid]?.taxId || 'norm'));
+  const goldIncome = Math.floor(preTaxGold * (tax?.goldM || 1)); // 税后收入用于纳贡基数
+  // SKILL_INLINE: zhushi — 张昭柱石：当官/君主时金产+3%
+  const zhangzhaoGold = hasFacGen(fid, '张昭') && genHasOffice('张昭', fid) ? 0.03 : 0;
+  const goldWithBuff = Math.floor(goldIncome * (1 + (postBuffs.goldProd || 0) + zhangzhaoGold));
+  return { tax, goldIncome, goldWithBuff };
+}
+
 function processFacEconomy(){
   Object.keys(G.factions).forEach(fid=>{
     if(fid === 'rebel') return; // 叛乱势力不参与经济结算
@@ -821,19 +830,14 @@ function processFacEconomy(){
       city._corruptLoss = cLoss;
       _totalCorruptLoss += cLoss;
     });
-    const tax=TAX.find(t=>t.id===(fac.taxId||'norm'));
     // v45：城防garrison军饷固定GAR_SALARY_RATE/兵/旬（玩家不可控，低成本）
     // 野战部队军饷由 processUnitSalary() 单独按status计费
     const totalGarrison=cities.reduce((s,c)=>s+c.garrison,0);
     const garSalary=Math.floor(totalGarrison*GAR_SALARY_RATE);
-    const goldIncome = Math.floor(gold * (tax?.goldM || 1)); // 本旬净产出（税后），用于纳贡基数
-    // ★ D1: 官职buff（金币产出加成）
-    // ★ v149fix A07: 使用nextTurn已预计算的_postBuffs缓存，不再重复计算
-    const postBuffs = fac._postBuffs || calcPostBuffs(fid); // fallback仅首旬安全网
-    fac._postBuffs = postBuffs; // 确保缓存存在
-    // SKILL_INLINE: zhushi — 张昭柱石：当官/君主时金产+3%
-    const _zhangzhaoGold = hasFacGen(fid, '张昭') && genHasOffice('张昭', fid) ? 0.03 : 0;
-    const goldWithBuff = Math.floor(goldIncome * (1 + (postBuffs.goldProd||0) + _zhangzhaoGold));
+    // 本旬官职和朝议加成由旬推进预先计算。
+    const postBuffs = fac._postBuffs || calcPostBuffs(fid);
+    fac._postBuffs = postBuffs;
+    const { goldIncome, goldWithBuff } = getFactionGoldIncome(fid, gold, postBuffs);
     // ★ v165: 通商协定收入
     const _tradeAgrIncome = calcTradeAgrIncome(fid);
     // ★ D1: 官职俸禄

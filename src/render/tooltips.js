@@ -701,7 +701,6 @@ function showFacBreakdown(e, type, fid){
     if(type==='storage') return b.storage - a.storage;
     return 0;
   });
-  const tax = TAX.find(t=>t.id===(G.factions[fid]?.taxId||'norm'));
   // v45：城防+野战军饷分开计算
   const totalGarrisonFac = cities.reduce((s,c)=>s+c.garrison,0);
   const garSalaryFac = Math.floor(totalGarrisonFac*GAR_SALARY_RATE);
@@ -733,14 +732,10 @@ function showFacBreakdown(e, type, fid){
     });
   }
   else if(type==='gold'){
-    const grossGold = cities.reduce((s,c)=>s+getCityProd(c).gold*(tax?.goldM||1),0);
+    const grossGold = cities.reduce((s,c)=>s+getCityProd(c).gold,0);
     const postSalaryFac = calcPostSalary(fid); // ★ v92: 官职俸禄
     const corruptLossFac = cities.reduce((s,c) => s + Math.floor(getCityProd(c).gold * calcCityCorruption(c, cities.length)), 0); // ★ v148: 腐败损失（实时计算）
-    // ★ v150fix D2: 叠加官职buff+张昭+纳贡（对齐processFacEconomy）
-    const _gPb = G.factions[fid]?._postBuffs;
-    const _gGoldBuff = (_gPb && _gPb.goldProd) ? _gPb.goldProd : 0;
-    const _gZzBuff = (hasFacGen(fid,'张昭') && genHasOffice('张昭',fid)) ? 0.03 : 0;
-    const buffedGrossGold = Math.floor((grossGold - corruptLossFac) * (1 + _gGoldBuff + _gZzBuff));
+    const { tax, goldIncome, goldWithBuff: buffedGrossGold } = getFactionGoldIncome(fid, grossGold - corruptLossFac);
     const tributeFac = G.factions[fid]?._tributePaid || 0;
     const _tradeAgrIncomeFac = calcTradeAgrIncome(fid); // ★ v165
     const net = buffedGrossGold + _tradeAgrIncomeFac - salary - postSalaryFac - tributeFac;
@@ -751,6 +746,8 @@ function showFacBreakdown(e, type, fid){
       const _fBaseCorrupt = Math.min(CORRUPT_CAP, Math.max(0, (_fCnt - CORRUPT_FREE_CITIES) * CORRUPT_PER_CITY));
       html += `<div class="bd-row"><span class="bd-label">🏛 腐败损失</span><span class="bd-val neg">-${fmt(corruptLossFac)}/旬（基础${(_fBaseCorrupt*100).toFixed(0)}%·${_fCnt}城）</span></div>`;
     }
+    html += `<div class="bd-row"><span class="bd-label">税后收入</span><span class="bd-val pos">+${fmt(goldIncome)}/旬（${tax?.name || '正常'} ×${(tax?.goldM || 1).toFixed(2)}）</span></div>`;
+    if(buffedGrossGold !== goldIncome) html += `<div class="bd-row"><span class="bd-label">加成后金产</span><span class="bd-val pos">+${fmt(buffedGrossGold)}/旬</span></div>`;
     html += `<div class="bd-row"><span class="bd-label">城防军饷</span><span class="bd-val neg">-${fmt(garSalaryFac)}/旬（城防${fmt(totalGarrisonFac)}兵×0.001）</span></div>`;
     html += `<div class="bd-row"><span class="bd-label">野战军饷</span><span class="bd-val neg">-${fmt(unitSalaryFac)}/旬（兵力×0.008，含维护费修正）</span></div>`;
     if(postSalaryFac>0){
@@ -784,7 +781,7 @@ function showFacBreakdown(e, type, fid){
     }
     html += `<div class="bd-sep"></div>`;
     cities.forEach(c=>{
-      const g=Math.floor(getCityProd(c).gold*(tax?.goldM||1));
+      const g=getCityProd(c).gold;
       const sal=Math.floor(c.garrison*GAR_SALARY_RATE);
       const gl=getGentryLevel(c.gentry);
       const gentryTag=gl.goldMult!==1?` <span style="color:${gl.color};font-size:8px">豪${gl.goldMult>1?'+':''}${Math.round((gl.goldMult-1)*100)}%</span>`:'';

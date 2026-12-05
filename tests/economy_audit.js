@@ -123,7 +123,34 @@ async function checkFieldSalary(page) {
   assert.match(outcome.salaryText, /^-75\/旬/);
 }
 
-const cases = { 24: checkMigration, 30: checkFieldSalary, 33: checkCityProduction, 60: checkFamineTooltip };
+async function checkGoldTaxes(page) {
+  const outcomes = await page.evaluate(() => {
+    startAs('shu', '214');
+    return ['low', 'norm', 'heavy'].map(taxId => {
+      const fac = G.factions.shu;
+      fac._postBuffs = calcPostBuffs('shu');
+      fac.taxId = taxId;
+      invalidateLeftCache();
+      renderLeft();
+      const card = document.querySelector(".fc.shu [onclick*=\"'gold','shu'\"][class*='clickable-val'][style*='font-size']").textContent;
+      showFacBreakdown(new MouseEvent('click'), 'gold', 'shu');
+      const totals = document.querySelectorAll('#bdTip .bd-total');
+      const total = [...totals].find(node => node.textContent === '净金产').nextElementSibling.textContent;
+      const before = fac.res.gold;
+      processFacEconomy();
+      processUnitSalary();
+      return { taxId, card, total, actual: fac.res.gold - before };
+    });
+  });
+  console.log('#29', outcomes);
+  assert.deepEqual(outcomes.map(outcome => outcome.actual), [-1, 122, 293]);
+  assert.deepEqual(outcomes.map(outcome => outcome.total), ['-1/旬', '+122/旬', '+293/旬']);
+  assert.deepEqual(outcomes.map(outcome => outcome.card), outcomes.map(outcome => outcome.total));
+}
+
+const cases = {
+  24: checkMigration, 29: checkGoldTaxes, 30: checkFieldSalary, 33: checkCityProduction, 60: checkFamineTooltip,
+};
 
 async function main() {
   const run = cases[process.argv[2]];
