@@ -1684,7 +1684,7 @@ function setPrefect(cityId, genName){
   if(genName && genName !== oldPrefect){
     // 新任太守：+8忠诚（封官稳人心）
     if(G.genLoyalty[genName] !== undefined){
-      G.genLoyalty[genName] = Math.min(100, (G.genLoyalty[genName]||70) + 8);
+      G.genLoyalty[genName] = Math.min(100, G.genLoyalty[genName] + 8);
       if(G.loyaltyAccum) G.loyaltyAccum[genName] = G.genLoyalty[genName];
     }
     addGenChronicle(genName, `受命为${city.name}太守，忠心倍增。`);
@@ -1705,7 +1705,7 @@ function setPrefect(cityId, genName){
   if(oldPrefect && oldPrefect !== genName){
     // 卸任太守：-3忠诚（失去官职有一定失落感）
     if(G.genLoyalty[oldPrefect] !== undefined){
-      G.genLoyalty[oldPrefect] = Math.max(0, (G.genLoyalty[oldPrefect]||70) - 3);
+      G.genLoyalty[oldPrefect] = Math.max(0, G.genLoyalty[oldPrefect] - 3);
       if(G.loyaltyAccum) G.loyaltyAccum[oldPrefect] = G.genLoyalty[oldPrefect];
     }
     // ★ v73 卸任官职 → 同派系凝聚感 -1
@@ -1765,14 +1765,14 @@ function setStrategist(fid, genName){
   if(genName && prev === genName) return;
   if(prev){
     if(G.genLoyalty[prev] !== undefined){
-      G.genLoyalty[prev] = Math.max(0, (G.genLoyalty[prev]||60) - 2);
+      G.genLoyalty[prev] = Math.max(0, G.genLoyalty[prev] - 2);
       if(G.loyaltyAccum) G.loyaltyAccum[prev] = G.genLoyalty[prev];
     }
   }
   G.factions[fid].strategist = genName || null;
   if(genName){
     if(G.genLoyalty[genName] !== undefined){
-      G.genLoyalty[genName] = Math.min(100, (G.genLoyalty[genName]||60) + 5);
+      G.genLoyalty[genName] = Math.min(100, G.genLoyalty[genName] + 5);
       if(G.loyaltyAccum) G.loyaltyAccum[genName] = G.genLoyalty[genName];
     }
     // ★ v73 任命军师 → 同派系凝聚感 +2

@@ -29,7 +29,49 @@ async function schemePreviews(page) {
   assert.deepEqual(after, { count: 1, cooldown: 8, failed: true });
 }
 
-const checks = { 36: schemePreviews };
+async function selectPrefect(page, cityId, genName) {
+  await page.evaluate(id => openPrefectModal(id), cityId);
+  await page.locator('#genericModalBody').getByText(genName, { exact: true }).click();
+}
+
+async function confirmPrefect(page) {
+  await page.locator('#genericModalBody').getByRole('button', { name: '确认', exact: true }).click();
+}
+
+async function changeStrategist(page, genName) {
+  await page.evaluate(() => openStrategistModal());
+  const selection = genName ?
+    page.locator(`#genericModalBody button[onclick*="'${genName}'"]`) :
+    page.locator('#genericModalBody').getByRole('button', { name: '撤销', exact: true });
+  await selection.click();
+}
+
+async function zeroLoyalty(page) {
+  await start214ShuViaClicks(page);
+  const names = ['诸葛亮', '赵云', '庞统', '张飞'];
+  const [, newPrefect, , newStrategist] = names;
+  await page.evaluate(names => {
+    G.cities.chengdu.prefect = names[0];
+    G.factions.shu.strategist = names[2];
+    for (const name of names) {
+      G.genLoyalty[name] = G.loyaltyAccum[name] = 0;
+    }
+  }, names);
+  await selectPrefect(page, 'chengdu', newPrefect);
+  await confirmPrefect(page);
+  await changeStrategist(page, newStrategist);
+  const result = await page.evaluate(names => ({
+    positions: [G.cities.chengdu.prefect, G.factions.shu.strategist],
+    current: names.map(name => G.genLoyalty[name]),
+    accumulated: names.map(name => G.loyaltyAccum[name]),
+  }), names);
+  console.log('37', result);
+  assert.deepEqual(result, {
+    positions: [newPrefect, newStrategist], current: [0, 8, 0, 5], accumulated: [0, 8, 0, 5],
+  });
+}
+
+const checks = { 36: schemePreviews, 37: zeroLoyalty };
 
 async function main() {
   const ids = process.argv.slice(2);
