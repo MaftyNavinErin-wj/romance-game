@@ -242,9 +242,35 @@ async function officeRecruitmentPrices(page) {
   }
 }
 
+async function ethosCapLogs(page) {
+  const results = [];
+  for (const [scenario, faction, cityId] of [
+    ['190', 'caocao', 'chenliu'], ['214', 'shu', 'chengdu'],
+  ]) {
+    await startScenario(page, scenario, faction);
+    const genName = await page.evaluate(cityId => {
+      const fid = G.playerFac;
+      G.factions[fid].ethos.power = 99;
+      G.cities[cityId].prefect = null;
+      return G.generals[fid].find(g => g.role !== 'ruler'
+        && ['humble', 'clan'].includes(GEN_TAGS[g.name]?.origin)).name;
+    }, cityId);
+    await selectPrefect(page, cityId, genName);
+    await confirmPrefect(page);
+    const result = await page.evaluate(() => {
+      const fac = G.factions[G.playerFac];
+      return { power: fac.ethos.power,
+        delta: fac._ethosLog.findLast(entry => entry.source === '任命寒门/宗亲太守')?.delta };
+    });
+    results.push({ scenario, genName, ...result });
+  }
+  console.log('58', results);
+  for (const { power, delta } of results) assert.deepEqual({ power, delta }, { power: 100, delta: 1 });
+}
+
 const checks = {
   36: schemePreviews, 37: zeroLoyalty, 38: fractionalLoyalty, 39: cappedPrefectPreview,
-  45: currentFactionInfluence, 46: recruitAfterDecree, 57: officeRecruitmentPrices,
+  45: currentFactionInfluence, 46: recruitAfterDecree, 57: officeRecruitmentPrices, 58: ethosCapLogs,
 };
 
 async function main() {

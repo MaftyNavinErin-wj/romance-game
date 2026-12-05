@@ -79,10 +79,12 @@ function _applyEthosDrift(fid, dim, delta, source){
   if(Math.abs(delta) < 0.01) return;
   const eth = G.factions[fid]?.ethos;
   if(!eth) return;
-  eth[dim] = Math.max(-100, Math.min(100, eth[dim] + delta));
+  const before = eth[dim];
+  eth[dim] = Math.max(-100, Math.min(100, before + delta));
+  const applied = +(eth[dim] - before).toFixed(2);
   const elog = G.factions[fid]._ethosLog;
-  if(elog){
-    elog.push({turn:G.turn, dim, delta:+delta.toFixed(2), source});
+  if(elog && applied !== 0){
+    elog.push({turn:G.turn, dim, delta:applied, source});
     if(elog.length > 100) elog.shift(); // ★ v167fix #16: 30→100（30条只够3-6旬回查）
   }
 }
