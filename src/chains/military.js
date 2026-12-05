@@ -55,7 +55,7 @@
 //        calcRaidChance / resolveCampBattle / checkUnitSynergy / getSynergyLine /
 //        resolveBattle / resolveNavalBattle / estimateWinRate / fuzzyEstimateWinRate /
 //        calcRetreatResult / canRetreat / calcPursuitLoss / doRetreat / hasGenInUnits /
-//        hasFacGen + FIRE_TERRAIN_MULT / FIRE_SEASON_MULT / FIRE_COST /
+//        hasFacGen + FIRE_TERRAIN_MULT / FIRE_SEASON_MULT / getFireCost /
 //        AMBUSH_BASE_CHANCE / SYNERGY_LINES / NAVAL_BLOCKED_SKILLS
 //   MIL7 战斗调度 mechanism(精确切片)    v181 多段 (16 funcs + 3 lets in-range)
 //        autoResolvePendingBattle(MIL7.a)+ _checkSiegeArrival(MIL7.a)+
@@ -4113,10 +4113,39 @@ const FIRE_TERRAIN_MULT = { forest:1.5, mountain:1.2, hill:1.0, water:1.3 };
 // 火攻季节倍率
 const FIRE_SEASON_MULT = { '夏':1.3, '秋':1.2, '春':1.0, '冬':0.5 };
 
-// 火攻固定消耗
+// 火攻基础消耗
 const FIRE_COST = { gold:300, wood:200 };
+
+function getFireCost(fid){
+  const mult = 1 + getTechEffect(fid, 'fireCostMult');
+  return { gold: Math.floor(FIRE_COST.gold * mult), wood: Math.floor(FIRE_COST.wood * mult) };
+}
+
+function canAffordFireAttack(fid, cost = getFireCost(fid)){
+  const res = G.factions[fid]?.res;
+  return !!res && (res.gold || 0) >= cost.gold && (res.wood || 0) >= cost.wood;
+}
+
+function spendFireCost(fid){
+  const cost = getFireCost(fid);
+  if(!canAffordFireAttack(fid, cost)) return false;
+  const res = G.factions[fid].res;
+  safeSub(res, 'gold', cost.gold);
+  safeSub(res, 'wood', cost.wood);
+  return true;
+}
+
 /** 判断地形是否允许火攻 */
 function canFireAttack(terrain){ return FIRE_TERRAIN_MULT.hasOwnProperty(terrain); }
+
+function resolveFireAttack(attackers, defenders, terrain){
+  if(!canFireAttack(terrain) || !spendFireCost(attackers[0]?.fac)) return null;
+  const fireRate = calcFireRate(attackers, defenders);
+  const rate = Math.round(fireRate * 100);
+  if(Math.random() >= fireRate) return { success: false, rate };
+  const season = SEASONS[G.seasonIdx] || '春';
+  return { success: true, rate, ...applyFireEffect(defenders, terrain, season, attackers) };
+}
 
 /** 计算火攻成功率 [0.20, 0.60]，由双方最高智力差决定 */
 function calcFireRate(attackers, defenders){
@@ -4169,10 +4198,7 @@ function clearFireDebuff(units){
  */
 function aiDecideFireAttack(attackers, defenders, terrain, fid){
   if(!canFireAttack(terrain)) return false;
-  const fac = G.factions[fid];
-  if(!fac) return false;
-  if((fac.res.gold||0) < FIRE_COST.gold) return false;
-  if((fac.res.wood||0) < FIRE_COST.wood) return false;
+  if(!canAffordFireAttack(fid)) return false;
   const rate = calcFireRate(attackers, defenders);
   return rate > 0.45; // AI 在胜率>45% 时才冒险用火攻
 }
@@ -4194,25 +4220,7 @@ function resolveAmbush(ambushUnits,victimUnits,terrainType,useFireAttack){
   const ter = baseTerrain; // Fix: ter was undefined, ATK/DEF calculations need it
 
   // ── 火攻前置处理 ──
-  let fireResult = null; // { success, moralePct, cpPct, combined, rate }
-  if(useFireAttack && canFireAttack(baseTerrain)){
-    const attackFid = ambushUnits[0]?.fac;
-    const fac = attackFid ? G.factions[attackFid] : null;
-    // 二次资源校验：防止弹窗期间资源被其他途径消耗导致负数
-    if(fac && (fac.res.gold||0) >= FIRE_COST.gold && (fac.res.wood||0) >= FIRE_COST.wood){
-      safeSub(fac.res, 'gold', FIRE_COST.gold);
-      safeSub(fac.res, 'wood', FIRE_COST.wood);
-      const fireRate = calcFireRate(ambushUnits, victimUnits);
-      const fireSuccess = Math.random() < fireRate;
-      if(fireSuccess){
-        const curSeason = SEASONS[G.seasonIdx] || '春';
-        const effects = applyFireEffect(victimUnits, baseTerrain, curSeason, ambushUnits);
-        fireResult = { success:true, rate:Math.round(fireRate*100), ...effects };
-      } else {
-        fireResult = { success:false, rate:Math.round(fireRate*100) };
-      }
-    }
-  }
+  const fireResult = useFireAttack ? resolveFireAttack(ambushUnits, victimUnits, baseTerrain) : null;
   const baseChance=AMBUSH_BASE_CHANCE[baseTerrain]||0.15;
   const capHigh=(baseTerrain==="plain"||baseTerrain==="road")?0.45:(baseTerrain==="water")?0.20:0.90;
   const capLow=(baseTerrain==="plain"||baseTerrain==="road")?0.05:(baseTerrain==="water")?0.02:0.10;
@@ -4537,25 +4545,8 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
   }
 
   // ── 火攻前置处理（劫营和强攻均可用）──
-  let fireResult = null;
   const campTerrain0 = attackers[0] ? getTerrainAt(attackers[0].hq||0, attackers[0].hr||0) : 'plain';
-  if(useFireAttack && canFireAttack(campTerrain0)){
-    const fac = G.factions[atkFac];
-    // 二次资源校验：防止弹窗期间资源被其他途径消耗导致负数
-    if(fac && (fac.res.gold||0) >= FIRE_COST.gold && (fac.res.wood||0) >= FIRE_COST.wood){
-      safeSub(fac.res, 'gold', FIRE_COST.gold);
-      safeSub(fac.res, 'wood', FIRE_COST.wood);
-      const fireRate = calcFireRate(attackers, defenders);
-      const fireSuccess = Math.random() < fireRate;
-      if(fireSuccess){
-        const curSeason = SEASONS[G.seasonIdx] || '春';
-        const effects = applyFireEffect(defenders, campTerrain0, curSeason, attackers);
-        fireResult = { success:true, rate:Math.round(fireRate*100), ...effects };
-      } else {
-        fireResult = { success:false, rate:Math.round(fireRate*100) };
-      }
-    }
-  }
+  const fireResult = useFireAttack ? resolveFireAttack(attackers, defenders, campTerrain0) : null;
 
   if(mode === 'raid'){
     const raidChance = calcRaidChance(attackers, defenders);
@@ -5306,24 +5297,7 @@ function resolveNavalBattle(attackers, defenders, useFireAttack) {
   });
 
   // ── 火攻处理（水域地形） ──
-  let fireResult = null;
-  if (useFireAttack && canFireAttack('water')) {
-    const atkFac = attackers[0]?.fac;
-    const fac = atkFac ? G.factions[atkFac] : null;
-    if (fac && (fac.res.gold||0) >= FIRE_COST.gold && (fac.res.wood||0) >= FIRE_COST.wood) {
-      safeSub(fac.res, 'gold', FIRE_COST.gold);
-      safeSub(fac.res, 'wood', FIRE_COST.wood);
-      const fireRate = calcFireRate(attackers, defenders);
-      const fireSuccess = Math.random() < fireRate;
-      if (fireSuccess) {
-        const curSeason = SEASONS[G.seasonIdx] || '春';
-        const effects = applyFireEffect(defenders, 'water', curSeason, attackers);
-        fireResult = { success:true, rate:Math.round(fireRate*100), ...effects };
-      } else {
-        fireResult = { success:false, rate:Math.round(fireRate*100) };
-      }
-    }
-  }
+  const fireResult = useFireAttack ? resolveFireAttack(attackers, defenders, 'water') : null;
 
   // ── 调用原resolveBattle（try/finally确保还原一定执行） ──
   let result;

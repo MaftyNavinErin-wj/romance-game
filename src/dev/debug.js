@@ -663,11 +663,12 @@
   }
 
   // 火攻预付费:充资源到刚好够
-  function _dbgEnsureFireFunds(fac){
-    if(!fac || !fac.res) return;
-    if(typeof FIRE_COST === 'undefined') return;
-    if((fac.res.gold||0) < FIRE_COST.gold) fac.res.gold = FIRE_COST.gold;
-    if((fac.res.wood||0) < FIRE_COST.wood) fac.res.wood = FIRE_COST.wood;
+  function _dbgEnsureFireFunds(fid){
+    const res = G.factions[fid]?.res;
+    if(!res) return;
+    const cost = getFireCost(fid);
+    if((res.gold||0) < cost.gold) res.gold = cost.gold;
+    if((res.wood||0) < cost.wood) res.wood = cost.wood;
   }
 
   // BFS找最近river hex(从q,r出发,半径maxR)
@@ -723,7 +724,7 @@
       const posSnap = _dbgPosSnap([atk, def]);
       const _brBefore = _battleReports.length;
       const _navalFire = (opts.useFire && kind === 'naval') ? 1 : 0;
-      if(_navalFire) _dbgEnsureFireFunds(G.factions[atk.fac]);
+      if(_navalFire) _dbgEnsureFireFunds(atk.fac);
       const _origSkip = _dbgOverrideShouldSkip();
       try {
         _resolveBattleEngagement([atk], [def], kind === 'naval' ? '强制水战' : '强制野战', null, _navalFire);
@@ -762,7 +763,7 @@
         if(typeof canFireAttack === 'function' && !canFireAttack(realTerrain)){
           useFire = false; _dbgToast('地形'+realTerrain+'不可火攻,已忽略火攻选项', 3000);
         } else {
-          _dbgEnsureFireFunds(G.factions[atk.fac]);
+          _dbgEnsureFireFunds(atk.fac);
         }
       }
       const report = resolveAmbush([atk], [def], realTerrain, useFire);
@@ -794,7 +795,7 @@
         if(typeof canFireAttack === 'function' && !canFireAttack(realTerrain)){
           useFire = false; _dbgToast('地形'+realTerrain+'不可火攻,已忽略火攻选项', 3000);
         } else {
-          _dbgEnsureFireFunds(G.factions[atk.fac]);
+          _dbgEnsureFireFunds(atk.fac);
         }
       }
       const report = resolveCampBattle([atk], [def], realMode, '强制营寨战', useFire);

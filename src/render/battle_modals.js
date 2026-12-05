@@ -188,14 +188,14 @@ function _showAmbushConfirm(ambushers, victims, nodeLabel, terrain){
   // 伏击说明 + 火攻勾选
   const season = SEASONS[G.seasonIdx]||'春';
   const firePossible = canFireAttack(baseTerrain);
-  const pfac = G.factions[G.playerFac]||{};
-  const hasRes = (pfac.res.gold||0)>=FIRE_COST.gold && (pfac.res.wood||0)>=FIRE_COST.wood;
+  const fireCost = getFireCost(G.playerFac);
+  const hasRes = canAffordFireAttack(G.playerFac, fireCost);
   const fireDisabled = !firePossible || !hasRes;
   const tMult = FIRE_TERRAIN_MULT[baseTerrain]||1.0;
   const sMult = FIRE_SEASON_MULT[season]||1.0;
   const fireRate = firePossible ? Math.round(calcFireRate(ambushers,victims)*100) : 0;
   const disabledReason = !firePossible ? '（'+terrainLabel+'不可用火攻）'
-    : !hasRes ? '（资源不足：需金'+FIRE_COST.gold+'/木'+FIRE_COST.wood+'）' : '';
+    : !hasRes ? '（资源不足：需金'+fireCost.gold+'/木'+fireCost.wood+'）' : '';
 
   const duelEl = document.createElement('div');
   duelEl.id = 'bcDuelArea';
@@ -212,7 +212,7 @@ function _showAmbushConfirm(ambushers, victims, nodeLabel, terrain){
     '<span>🔥 发动<b style="color:#e85020">火攻</b>' +
     (fireDisabled
       ? '<span style="color:rgba(92,74,50,.35);margin-left:4px">'+disabledReason+'</span>'
-      : '&emsp;<span style="color:rgba(92,74,50,.65)">消耗 金'+FIRE_COST.gold+' 木'+FIRE_COST.wood+'（无论成败）</span>') +
+      : '&emsp;<span style="color:rgba(92,74,50,.65)">消耗 金'+fireCost.gold+' 木'+fireCost.wood+'（无论成败）</span>') +
     '</span></label>' +
     (firePossible && hasRes
       ? '<div style="margin-top:5px;font-size:9px;color:rgba(92,74,50,.75);line-height:1.8;padding-left:22px">'+
@@ -428,8 +428,8 @@ function _showCampBattleConfirm(attackers, defenders, nodeLabel){
       : 'plain';
     const firePossible = canFireAttack(campTerrain);
     const playerFac = G.playerFac;
-    const pfac = G.factions[playerFac] || {};
-    const hasRes = (pfac.res.gold||0)>=FIRE_COST.gold && (pfac.res.wood||0)>=FIRE_COST.wood;
+    const fireCost = getFireCost(playerFac);
+    const hasRes = canAffordFireAttack(playerFac, fireCost);
     const fireArea = document.createElement('div');
     fireArea.id = 'bcFireArea';
     const season = SEASONS[G.seasonIdx]||'春';
@@ -438,7 +438,7 @@ function _showCampBattleConfirm(attackers, defenders, nodeLabel){
     const fireRate = firePossible ? Math.round(calcFireRate(_currentBattleConfirm.playerSide, _currentBattleConfirm.enemySide)*100) : 0;
     const fireDisabled = !firePossible || !hasRes;
     const disabledReason = !firePossible ? `（${({forest:'林地',mountain:'山地',hill:'丘陵',plain:'平原',water:'水路'})[campTerrain]||campTerrain}不可用）`
-      : !hasRes ? `（资源不足：需金${FIRE_COST.gold}/木${FIRE_COST.wood}）` : '';
+      : !hasRes ? `（资源不足：需金${fireCost.gold}/木${fireCost.wood}）` : '';
     fireArea.innerHTML =
       '<div style="margin:8px 0 4px;padding:8px 12px;background:rgba(245,235,218,.55);border-radius:6px;border:1px solid rgba(220,100,30,' + (fireDisabled?'.15':'.35') + ');opacity:' + (fireDisabled?'0.5':'1') + '">' +
       '<label style="display:flex;align-items:center;gap:8px;cursor:' + (fireDisabled?'not-allowed':'pointer') + ';font-size:10px;color:rgba(44,36,22,.85)">' +
@@ -446,7 +446,7 @@ function _showCampBattleConfirm(attackers, defenders, nodeLabel){
       '<span>🔥 发动<b style="color:#e85020">火攻</b>' +
       (fireDisabled
         ? '<span style="color:rgba(92,74,50,.35);margin-left:4px">' + disabledReason + '</span>'
-        : '&emsp;<span style="color:rgba(92,74,50,.65)">消耗 金' + FIRE_COST.gold + ' 木' + FIRE_COST.wood + '（无论成败）</span>') +
+        : '&emsp;<span style="color:rgba(92,74,50,.65)">消耗 金' + fireCost.gold + ' 木' + fireCost.wood + '（无论成败）</span>') +
       '</span></label>' +
       (firePossible && hasRes
         ? '<div style="margin-top:5px;font-size:9px;color:rgba(92,74,50,.75);line-height:1.8;padding-left:22px">' +
@@ -1119,10 +1119,8 @@ function _showNextBattleConfirm(){
   const existingNavalFire = document.getElementById('bcNavalFireArea');
   if(existingNavalFire) existingNavalFire.remove();
   if(_isNavalConfirm){
-    const _nfFac = G.factions[G.playerFac];
-    const _nfGoldOk = (_nfFac?.res?.gold||0) >= FIRE_COST.gold;
-    const _nfWoodOk = (_nfFac?.res?.wood||0) >= FIRE_COST.wood;
-    const _nfCanFire = _nfGoldOk && _nfWoodOk;
+    const fireCost = getFireCost(G.playerFac);
+    const _nfCanFire = canAffordFireAttack(G.playerFac, fireCost);
     const _nfRate = Math.round(calcFireRate(playerSide, enemySide)*100);
     const nfEl = document.createElement('div');
     nfEl.id = 'bcNavalFireArea';
@@ -1130,7 +1128,7 @@ function _showNextBattleConfirm(){
       '<label style="cursor:'+(_nfCanFire?'pointer':'not-allowed')+';display:flex;align-items:center;gap:6px">' +
       '<input type="checkbox" id="bcNavalFireCheck" '+(_nfCanFire?'':'disabled')+' style="width:14px;height:14px;accent-color:#e85020;cursor:'+(_nfCanFire?'pointer':'not-allowed')+'">' +
       '🔥 <b>火攻焚船</b> — 成功率 <b style="color:#8a7030">'+_nfRate+'%</b>' +
-      '&emsp;消耗 💰'+FIRE_COST.gold+' 🪵'+FIRE_COST.wood +
+      '&emsp;消耗 💰'+fireCost.gold+' 🪵'+fireCost.wood +
       (!_nfCanFire ? ' <span style="color:#c03030">（资源不足）</span>' : '') +
       '</label></div>';
     document.getElementById('bcRetreatHint').before(nfEl);
