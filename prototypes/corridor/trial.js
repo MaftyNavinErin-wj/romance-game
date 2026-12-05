@@ -32,6 +32,7 @@
     </defs><g clip-path="url(#viewport)">
     <image id="overview" href="${base}terrain.webp" width="1536" height="1024"/>
     <image href="${base}north.webp" x="0" y="-504" width="1536" height="720" mask="url(#blend)"/>
+    <image href="${base}crossings.webp" x="648" y="180" width="540" height="324" pointer-events="none"/>
     <g id="roads"></g><g id="field"><g id="route" pointer-events="none"></g><g id="cities"></g><g id="stop"></g>
     <g id="unit" class="unit" role="button" tabindex="0" aria-label="选择董卓部">
     <rect x="-35" y="-52" width="76" height="68" fill="transparent"/>

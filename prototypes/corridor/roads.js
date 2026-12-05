@@ -91,7 +91,25 @@ function drawCorridorRoads(svgGroup, project) {
     ellipse.setAttribute('fill', 'url(#corridor-road-city-fade)');
     terrainMask.append(ellipse);
   });
-  defs.append(fade, terrainMask);
+  // 彩绘渡口两岸为 (1119,444) 与 (1133,452)，两端土路沿同一轴各延伸约 30px。
+  // 水面和紧邻岸边处完全交给底图，在引道外段逐渐接回官道。
+  const fordFade = document.createElementNS(ns, 'linearGradient');
+  fordFade.id = 'corridor-road-ford-fade';
+  for (const [offset, color] of [['0%', 'white'], ['25%', 'black'], ['75%', 'black'], ['100%', 'white']]) {
+    const stop = document.createElementNS(ns, 'stop');
+    stop.setAttribute('offset', offset);
+    stop.setAttribute('stop-color', color);
+    fordFade.append(stop);
+  }
+  const crossing = document.createElementNS(ns, 'rect');
+  crossing.setAttribute('transform', 'translate(1126 448) rotate(29.745)');
+  crossing.setAttribute('x', -38);
+  crossing.setAttribute('y', -12);
+  crossing.setAttribute('width', 76);
+  crossing.setAttribute('height', 24);
+  crossing.setAttribute('fill', 'url(#corridor-road-ford-fade)');
+  terrainMask.append(crossing);
+  defs.append(fade, fordFade, terrainMask);
   svgGroup.prepend(defs);
   svgGroup.setAttribute('mask', 'url(#corridor-road-outskirts)');
 }
