@@ -662,7 +662,7 @@ function _applySiegeAftermath(cityId, atkFac, choiceId){
   if(city.gentry != null) city.gentry = Math.max(0, Math.min(100, city.gentry + opt.gentryMod));
   // 信誉
   if(opt.repCost){
-    G.reputation[atkFac] = Math.max(0, (G.reputation[atkFac]||REPUTATION_DEFAULT) + opt.repCost);
+    G.reputation[atkFac] = Math.max(0, (G.reputation[atkFac] ?? REPUTATION_DEFAULT) + opt.repCost);
     if(atkFac === G.playerFac && opt.repCost < 0) log(`📉 信誉${opt.repCost}（${opt.label}）`, 'diplo');
   }
   // 价值观冲击

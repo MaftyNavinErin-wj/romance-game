@@ -1230,7 +1230,7 @@ function applyReputationPenalty(fid, reason){
   // SKILL_INLINE: jianxiong_pen — 曹操奸雄：信誉惩罚减半
   if(pen && hasFacGen(fid, '曹操') && genHasOffice('曹操', fid)) pen = Math.floor(pen * 0.5);
   if(!pen) return;
-  G.reputation[fid] = Math.max(0, Math.min(100, (G.reputation[fid]||REPUTATION_DEFAULT) - pen));
+  G.reputation[fid] = Math.max(0, Math.min(100, (G.reputation[fid] ?? REPUTATION_DEFAULT) - pen));
   const isPlayer = fid === G.playerFac;
   if(isPlayer){
     log(`⚠️ ${labels[reason]}，声誉 -${pen}（现为 ${Math.round(G.reputation[fid])}）`,'diplo');
@@ -1346,7 +1346,7 @@ function applyWarDeclarationEffects(fid, target, claimType){
   if(claimType === 'imperial_decree' && targetType === 'han_royal') repChange -= 10;
   // 直接操作reputation
   if(G.reputation && repChange !== 0){
-    G.reputation[fid] = Math.max(0, Math.min(100, (G.reputation[fid]||REPUTATION_DEFAULT) + repChange));
+    G.reputation[fid] = Math.max(0, Math.min(100, (G.reputation[fid] ?? REPUTATION_DEFAULT) + repChange));
     const repLabels = {strong:'',medium:'',weak:'弱宣称出兵',none:'无名出兵'};
     const lbl = repLabels[strength] || '';
     if(fid === G.playerFac && lbl) log(`⚠️ ${lbl}，声誉 ${repChange}（现为 ${Math.round(G.reputation[fid])}）`, 'diplo');
@@ -1482,7 +1482,7 @@ function processReputation(){
     const _caocaoRep = hasFacGen(fid, '曹操') && genHasOffice('曹操', fid) ? 2 : 1;
     // SKILL_INLINE: kaifan — 钟繇楷范：当官时信誉+0.15/旬
     const _zhongyaoRep = hasFacGen(fid, '钟繇') && genHasOffice('钟繇', fid) ? 0.15 : 0;
-    G.reputation[fid] = Math.min(100, (G.reputation[fid]||REPUTATION_DEFAULT) + (atWar ? 0.1 : 0.2) * _caocaoRep + _zhongyaoRep);
+    G.reputation[fid] = Math.min(100, (G.reputation[fid] ?? REPUTATION_DEFAULT) + (atWar ? 0.1 : 0.2) * _caocaoRep + _zhongyaoRep);
   });
 }
 

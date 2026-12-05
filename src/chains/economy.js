@@ -1602,7 +1602,7 @@ function cancelTradeAgreement(target){
   addDiplo(fid, target, -8);
   // 信誉惩罚（复用现有信誉度系统）
   if(!G.reputation) G.reputation={wei:45,shu:80,wu:60,nanman:30};
-  G.reputation[fid] = Math.max(0, (G.reputation[fid]||REPUTATION_DEFAULT) - 3);
+  G.reputation[fid] = Math.max(0, (G.reputation[fid] ?? REPUTATION_DEFAULT) - 3);
   log(`❌ 中止与${getFactionDef(target)?.name}的通商协定（好感-8，信誉-3）`, 'diplo');
   invalidateLeftCache(); renderAllLight(); // ★ v167fix #36
 }

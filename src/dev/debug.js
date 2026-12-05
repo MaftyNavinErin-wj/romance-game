@@ -231,7 +231,7 @@
         const repP = _dbgParseNum(repRaw);
         if(repP){
           if(!G.reputation) G.reputation = {};
-          G.reputation[fid] = Math.max(0, Math.min(100, _dbgApplyNum(G.reputation[fid]||REPUTATION_DEFAULT, repP)));
+          G.reputation[fid] = Math.max(0, Math.min(100, _dbgApplyNum(G.reputation[fid] ?? REPUTATION_DEFAULT, repP)));
           changed.push('信誉');
         }
         // 粮：所有该势力城+N

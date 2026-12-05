@@ -996,7 +996,7 @@ function canEnthrone(fid){
   const _enthroneMinRep = _huaxinBonus ? 30 : 40;
   const cityCount = Object.values(G.cities).filter(c=>c.fac===fid).length;
   if(cityCount < _enthroneMinCities) return false;
-  if((G.reputation?.[fid]||REPUTATION_DEFAULT) < _enthroneMinRep) return false;
+  if((G.reputation?.[fid] ?? REPUTATION_DEFAULT) < _enthroneMinRep) return false;
   if(isVassal(fid)) return false;
   return true;
 }
@@ -1018,7 +1018,7 @@ function doEnthrone(fid){
   }
   setFactionIdentity(fid, 'type', 'emperor');
   // 信誉+10
-  G.reputation[fid] = Math.min(100, (G.reputation[fid]||REPUTATION_DEFAULT) + 10);
+  G.reputation[fid] = Math.min(100, (G.reputation[fid] ?? REPUTATION_DEFAULT) + 10);
   // 第三方关系
   getScenarioFactions().forEach(other => {
     if(other === fid) return;
