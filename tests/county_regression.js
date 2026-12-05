@@ -94,12 +94,37 @@ async function checkLocalGovernorEvent(page) {
   }
 }
 
+async function checkGovernorBirthplace(page, scenario) {
+  await startGame(page, scenario.faction, '214');
+  const result = await page.evaluate(async ({ city, county, governor, post }) => {
+    setPrefect(city, governor);
+    if (post) appointGenPost(governor, post, G.playerFac);
+    const countyIndex = G.cities[city].counties.findIndex(c => c.name === county);
+    const before = G.cities[city].counties[countyIndex].loyalty;
+    showCountyTip({ stopPropagation() {}, clientX: 100, clientY: 100 }, city, countyIndex);
+    const tip = document.getElementById('bdTip');
+    const governorLines = [...tip.querySelectorAll('.bd-row')]
+      .map(row => row.textContent).filter(text => text.includes(governor));
+    const birthplace = getGenBirthplace(governor);
+    const home = [getGenHomeCity(governor), getGenHomeCounty(governor)];
+    await nextTurn();
+    return { birthplace, home, governorLines, before, after: G.cities[city].counties[countyIndex].loyalty };
+  }, scenario);
+  console.log('#' + scenario.issue + ' 太守籍贯与属县结算', scenario.governor, result);
+  assert.deepEqual(result.home, scenario.home);
+  assert.equal(Math.round(result.after * 100) / 100, scenario.loyalty);
+  assert.equal(result.governorLines.some(line => line.includes('本县')), Boolean(scenario.home[1]));
+}
+
 async function main() {
   const { browser, page } = await launchGame('county_regression');
   try {
     await checkWarlordAggregation(page);
     await checkStageForecast(page);
     await checkLocalGovernorEvent(page);
+    await checkGovernorBirthplace(page, {
+      issue: 43, faction: 'wei', city: 'anding', county: '高平', governor: '刘琮', home: [null, null], loyalty: 30,
+    });
   } finally {
     await browser.close();
   }

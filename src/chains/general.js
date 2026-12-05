@@ -320,7 +320,7 @@ function loyaltyDisplay(val){
 /** ★ v170: 从武将birthplace反查出身县名（遍历COUNTY_NAME_TO_CITY找后缀匹配，null=老家县不在版图内） */
 function getGenHomeCounty(genName){
   const bp = getGenBirthplace(genName);
-  if(!bp) return null;
+  if(!bp || COUNTY_BIRTHPLACES_OUTSIDE_MAP.has(bp)) return null;
   // 优先匹配较长的县名（避免"下邳"吃掉"下邳县"）
   // 简单做法：遍历全表，取最长匹配
   let best = null;

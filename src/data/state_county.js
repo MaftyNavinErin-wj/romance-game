@@ -478,6 +478,8 @@ const COUNTY_DATA = {
 
 /** ★ v170: 县名 → 所在city id 的反查表（从COUNTY_DATA派生，启动时一次性生成） */
 const COUNTY_NAME_TO_CITY = {};
+// 山阳与安定各有高平；地图上的高平只代表安定的属县。
+const COUNTY_BIRTHPLACES_OUTSIDE_MAP = new Set(['山阳高平']);
 /** ★ v170: 县名 → county对象 的反查表（同源，便于查type/clanFamily） */
 const COUNTY_INDEX = {};
 Object.entries(COUNTY_DATA).forEach(([cid, counties]) => {
