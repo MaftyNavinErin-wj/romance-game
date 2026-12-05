@@ -22,9 +22,15 @@
     <nav class="views" aria-label="视野"><button id="wide">战略全览</button><button id="close">长安近景</button></nav>
     <div class="actions"><button class="quiet minor" id="reset">重试</button><button class="quiet minor" id="game">进入原地图</button></div></header>
     <main class="scene"><svg id="map" aria-label="长安、河东和洛阳行军地图" viewBox="0 0 1536 1024">
-    <image href="${base}terrain.webp" width="1536" height="1024"/><g id="cities"></g><g id="route" pointer-events="none"></g><g id="stop"></g>
-    <g id="unit" class="unit" role="button" tabindex="0" aria-label="选择董卓部"><ellipse cy="0" rx="22" ry="7" fill="#392f204f"/><path d="M2 0V-65" stroke="#3b3028" stroke-width="4"/>
-    <path d="M3 -62H52L46 -47L52 -30H3Z" fill="#823e2e" stroke="#e4c694" stroke-width="1.7"/><text x="16" y="-39">董</text><circle r="4" fill="#f9deb0"/></g></svg>
+    <image id="overview" href="${base}terrain.webp" width="1536" height="1024"/>
+    <image id="detail" href="${base}detail.webp" width="780" height="500" preserveAspectRatio="none" display="none"/>
+    <defs><clipPath id="nearBounds" clipPathUnits="userSpaceOnUse"><rect id="crop" width="780" height="500"/></clipPath></defs>
+    <g id="field"><g id="route" pointer-events="none"></g><g id="cities"></g><g id="stop"></g>
+    <g id="unit" class="unit" role="button" tabindex="0" aria-label="选择董卓部">
+    <rect x="-35" y="-52" width="76" height="68" fill="transparent"/>
+    <image id="riders" href="${base}cavalry.webp" x="-34" y="-21" width="68" height="40"/>
+    <g id="standard" transform="translate(10,-4) scale(.7)"><path d="M0 0V-62" stroke="#48382a" stroke-width="3"/>
+    <path d="M1 -60 Q18 -65 39 -59 L35 -48 L39 -35 Q18 -41 1 -35Z" fill="#873e30" stroke="#d4b382" stroke-width="1.4"/><text x="8" y="-41">董</text></g></g></g></svg>
     <span class="compass">北<b>↑</b></span><p class="hint"></p></main>
     <footer><div class="panel"><div class="meta"><strong></strong><small></small></div><p class="reading" aria-live="polite"></p></div>
     <div class="controls"><button id="select" class="control">选择董卓部</button><div class="steps" aria-label="目的地"></div>
@@ -49,16 +55,22 @@
   }
   function marker(p){
     const {x,y}=project(p.col,p.row);
+    const w=p.id==='hedong'?88:132;
+    const h=w*.72;
     return `<g transform="translate(${x} ${y})" class="target" data-place="${p.id}" role="button" tabindex="0" aria-label="${p.name}">
-      <image href="${base}fort.webp" x="-53" y="-53" width="106" height="59"/><text class="place" y="26">${p.name}</text></g>`;
+      <rect x="${-w/2}" y="${-h+4}" width="${w}" height="${h}" fill="transparent"/>
+      <image href="${base}fort.webp" x="${-w/2}" y="${-h+4}" width="${w}" height="${h}" preserveAspectRatio="xMidYMax meet"/><text class="place" y="37">${p.name}</text></g>`;
   }
   $('#cities').innerHTML=places.map(marker).join('');
   for(const p of targets){
     const button=document.createElement('button');button.className='control minor';button.textContent=p.name;button.dataset.dest=p.id;
     button.onclick=()=>pick(p);$('.steps').append(button);
   }
+  let previousCol=army.hq;
   function updateArmy(){
     const {x,y}=project(army.hq,army.hr);
+    if(army.hq!==previousCol) $('#riders').setAttribute('transform',army.hq>previousCol?'scale(-1 1)':'scale(1)');
+    previousCol=army.hq;
     $('#unit').style.transform='translate('+x+'px,'+y+'px)';
     $('.meta strong').textContent='董卓部 · '+current();
     $('.meta small').textContent='董卓、吕布　骑兵 '+getUnitTroops(army).toLocaleString('zh-CN')+'　行动力 '+ap()+' / '+calcUnitAP(army)+' AP';
@@ -86,7 +98,15 @@
   }
   function render(){
     const focus=project(ford.col,ford.row);
-    $('#map').setAttribute('viewBox',near?[focus.x-390,focus.y-250,780,500].join(' '):'0 0 1536 1024');
+    const left=focus.x-390,top=focus.y-250;
+    $('#detail').setAttribute('x',left);$('#detail').setAttribute('y',top);
+    $('#detail').setAttribute('display',near?'inline':'none');
+    $('#overview').setAttribute('display',near?'none':'inline');
+    // 近景的长安城门与城外街巷已绘入地形，地名和点击区仍锚定同一城格。
+    $('[data-place="changan"] image').setAttribute('display',near?'none':'inline');
+    $('#crop').setAttribute('x',left);$('#crop').setAttribute('y',top);
+    $('#field').setAttribute('clip-path',near?'url(#nearBounds)':'none');
+    $('#map').setAttribute('viewBox',near?[left,top,780,500].join(' '):'0 0 1536 1024');
     $('#wide').setAttribute('aria-pressed',String(!near));$('#close').setAttribute('aria-pressed',String(near));
     $('#select').textContent=selected?'收起路线':'选择董卓部';
     $('#select').disabled=busy||advanced;
