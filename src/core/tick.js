@@ -607,7 +607,7 @@ async function nextTurn(){
       G.genOrigFac[pg.name] = fid;
       // §8.4 W6-pending: MERIT_INIT const 收口 → _scenarioMaterialized.initialMerit
       //   (W5a 扩 wild+pending wildData.merit, 214 pendingFac gens wildData.merit=10 跟旧 fallback 等价)
-      G.genMerit[pg.name] = _scenarioMaterialized.initialMerit[pg.name] || 10;
+      G.genMerit[pg.name] = _scenarioMaterialized.initialMerit[pg.name] ?? 10;
       if(!G.genChronicle[pg.name]) G.genChronicle[pg.name] = [];
       if(!G.genStatExp[pg.name]) G.genStatExp[pg.name] = {com:0,war:0,int:0,pol:0};
       if(!G.genStatBase[pg.name]) G.genStatBase[pg.name] = {com:pg.com,war:pg.war,int:pg.int,pol:pg.pol};
