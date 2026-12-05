@@ -264,9 +264,9 @@ async function main() {
 
   const window = dom.window;
 
-  // 等 v181 内联 script 解析完(initGame 函数已声明)
+  // initGame 先于后续外部脚本和全局状态就绪。
   console.log('[smoke] waiting for window.initGame...');
-  await waitFor(() => typeof window.initGame === 'function', 10000);
+  await waitFor(() => window.document.readyState === 'complete' && typeof window.initGame === 'function', 10000);
   console.log('[smoke] initGame is available');
 
   // 注入 expose + setter script(同 realm classic <script> 共享 lexical env)
