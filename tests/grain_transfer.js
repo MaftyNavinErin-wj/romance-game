@@ -76,6 +76,7 @@ async function run() {
     const long = page.locator('#foodAlerts [onclick="confirmFALong(\'hanzhong\')"]');
 
     await prepareAlert(page, 430);
+    const lowPreview = await once.locator('../..').textContent();
     await once.click();
     const onceLow = await observeShipment(page, 430, '仅此一次，低库存');
 
@@ -96,6 +97,7 @@ async function run() {
     const onceEmpty = await observeShipment(page, 0, '仅此一次，点确认前耗空');
 
     await prepareAlert(page, 1000);
+    const fullPreview = await once.locator('../..').textContent();
     await once.click();
     const onceFull = await observeShipment(page, 1000, '仅此一次，库存充足');
 
@@ -106,6 +108,9 @@ async function run() {
     const low = { source: 0, sent: 430, received: 404, loss: 26 };
     const empty = { source: 0, sent: 0, received: 0, loss: 0 };
     const full = { source: 356, sent: 644, received: 605, loss: 39 };
+    console.log('#28 告急卡预览', lowPreview.replace(/\s+/g, ' ').trim(), fullPreview.replace(/\s+/g, ' ').trim());
+    assert.match(lowPreview, /途损6%.*?调430石→实收404石，2旬抵达/s);
+    assert.match(fullPreview, /途损6%.*?调644石→实收605石，2旬抵达/s);
     assertShipment(onceLow, { ...low, logCount: 1 });
     assertShipment(longLow, { ...low, line: 'yiling', logCount: 1 });
     assertShipment(lineLow, { ...low, sent: 430.5, loss: 26.5, line: 'yiling' });

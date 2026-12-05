@@ -250,7 +250,8 @@ function renderFoodAlerts(){
     const turns=a.turns===Infinity?'∞':a.turns.toFixed(1);
     const col=a.turns<5?'#c03030':'#8a6a10';
     const cls=a.turns<5?'border:1px solid rgba(200,60,60,.6);border-left:3px solid #c03030':'border:1px solid rgba(138,106,16,.35);border-left:3px solid #8a6a10';
-    if(!a.donor){
+    const donor=G.cities[a.donor?.id];
+    if(!donor){
       return`<div style="background:rgba(245,238,225,.98);${cls};padding:7px 10px;font-family:'Noto Serif SC',serif;font-size:10px;pointer-events:all;max-width:240px">
         <div style="color:${col};margin-bottom:3px;display:flex;justify-content:space-between">⚠ ${a.cityName} 粮食告急 <span style="cursor:pointer;color:rgba(80,65,40,.25)" onclick="dismissFA('${a.cityId}')">✕</span></div>
         <div style="color:rgba(44,36,22,.55);font-size:9px">可撑<span style="color:${col};font-weight:bold"> ${turns}旬</span>，势力内无富余城</div>
@@ -259,12 +260,12 @@ function renderFoodAlerts(){
     const dist=cityDist(a.cityId,a.donor.id);
     const lossRate=dist<=1?.05:dist<=2?.12:.20;
     const amount=Math.floor(getCityFoodCost(G.cities[a.cityId]).total*8);
-    const net=Math.floor(amount*(1-lossRate));
+    const { sent, net, effectiveLossRate, effectiveTurns } = getGrainShipment(donor,amount,Math.ceil(dist*1.5),lossRate);
     return`<div style="background:rgba(245,238,225,.98);${cls};padding:7px 10px;font-family:'Noto Serif SC',serif;font-size:10px;pointer-events:all;max-width:250px">
       <div style="color:${col};margin-bottom:3px;display:flex;justify-content:space-between">⚠ ${a.cityName} 粮食告急 <span style="cursor:pointer;color:rgba(80,65,40,.25)" onclick="dismissFA('${a.cityId}')">✕</span></div>
       <div style="color:rgba(44,36,22,.55);font-size:9px;line-height:1.7">
-        可撑<span style="color:${col};font-weight:bold"> ${turns}旬</span> · 来源：<span style="color:var(--ink-l)">${a.donor.name}</span>（距${dist}格，途损${(lossRate*100).toFixed(0)}%）<br>
-        调${fmt(amount)}石→实收${fmt(net)}石，${Math.ceil(dist*1.5)}旬抵达
+        可撑<span style="color:${col};font-weight:bold"> ${turns}旬</span> · 来源：<span style="color:var(--ink-l)">${donor.name}</span>（距${dist}格，途损${(effectiveLossRate*100).toFixed(1).replace(/\.0$/, '')}%）<br>
+        调${fmt(sent)}石→实收${fmt(net)}石，${effectiveTurns}旬抵达
       </div>
       <div style="display:flex;gap:4px;margin-top:5px">
         <span onclick="confirmFALong('${a.cityId}')" style="cursor:pointer;color:#60d0a0;border:1px solid rgba(40,174,96,.4);padding:2px 7px;font-size:9px">长期补给</span>

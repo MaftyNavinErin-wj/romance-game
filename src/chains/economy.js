@@ -1326,11 +1326,9 @@ function cityDist(a,b){
   return 3;
 }
 
-function doTransfer(fromId,toId,amount,turns,lossRate,silent){
-  const from=G.cities[fromId],to=G.cities[toId];
+function getGrainShipment(from, amount, turns, lossRate){
   // 按发货时实际库存确定扣粮和运输基数。
-  const sent=Math.min(amount,from.storage);
-  if(sent<=0) return 0;
+  const sent=Math.max(0,Math.min(amount,from.storage));
   // SKILL_INLINE: muniu — 诸葛亮木牛：调粮损耗折半+速度-1旬
   const fromFid = from?.fac;
   const zglActive = fromFid && hasFacGen(fromFid, '诸葛亮') && genHasOffice('诸葛亮', fromFid);
@@ -1340,6 +1338,13 @@ function doTransfer(fromId,toId,amount,turns,lossRate,silent){
   const effectiveLossRate = Math.min(0.95, effectiveLossRate_base * _liyanLoss);
   const effectiveTurns    = zglActive ? Math.max(1, turns - 1) : turns;
   const net=Math.floor(sent*(1-effectiveLossRate));
+  return { sent, net, effectiveLossRate, effectiveTurns };
+}
+
+function doTransfer(fromId,toId,amount,turns,lossRate,silent){
+  const from=G.cities[fromId],to=G.cities[toId];
+  const { sent, net, effectiveTurns } = getGrainShipment(from,amount,turns,lossRate);
+  if(sent<=0) return 0;
   from.storage-=sent;
   G.transfers.push({from:fromId,to:toId,fromName:from.name,toName:to.name,amount:net,turnsLeft:effectiveTurns,totalTurns:effectiveTurns,fac:from.fac}); // ★ v155fix: +fac用于到达时归属校验
   from.transferCD=6;
