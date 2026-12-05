@@ -235,6 +235,10 @@ function canAffordTech(fid, techId) {
   return true;
 }
 
+function isResearchHost(fid, genName) {
+  return !!genName && G.factions[fid]?._tech?.current?.genName === genName;
+}
+
 /** 每旬处理科技研究进度（在nextTurn中调用） */
 function processTechResearch() {
   getScenarioFactions().forEach(fid => {

@@ -264,7 +264,9 @@ function openPrefectModal(cityId){
   if(!city) return;
   const fid = G.playerFac;
   const fc = getFactionDef(fid);
-  const gens = (G.generals[fid]||[]).filter(g => g.role !== 'ruler');
+  const gens = (G.generals[fid]||[]).filter(g =>
+    g.role !== 'ruler' && (g.name === city.prefect || !isResearchHost(fid, g.name))
+  );
   const rows = gens.slice().sort((a,b) => b.pol - a.pol).map(g => {
     const isCurrent = city.prefect === g.name;
     const cityDef = CITY_MAP[cityId];

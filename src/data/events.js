@@ -518,7 +518,8 @@ const EVENT_DEFS = [
     choices(ctx){
       const c = ctx.city;
       const fid = ctx.fid;
-      const hasLocalGen = ctx.localGentryGens.length > 0;
+      const localGentryGens = ctx.localGentryGens.filter(g => !isResearchHost(fid, g.name));
+      const hasLocalGen = localGentryGens.length > 0;
       const currentPrefect = c.prefect;
       const isLocalPrefect = currentPrefect && _isLocalGentryForCity(currentPrefect, c.id);
       const bounds = STAGE_GENTRY_BOUNDS[getStage(fid)] || STAGE_GENTRY_BOUNDS.regime;
@@ -560,7 +561,7 @@ const EVENT_DEFS = [
             G.factions[fid].res.gold += 500;
             replacePrefect.apply();
             // 换最高政治的空闲本地士族为太守（setPrefect内含忠+8+解除旧城）
-            const best = ctx.localGentryGens.slice().sort((a,b)=>b.pol-a.pol)[0];
+            const best = localGentryGens.sort((a,b)=>b.pol-a.pol)[0];
             if(best) setPrefect(c.id, best.name);
           }},
         { label:'③ 婉拒', desc:`${refuse.desc}，保持控制力`,
@@ -570,7 +571,7 @@ const EVENT_DEFS = [
       ];
     },
     aiChoose(ctx, pers){
-      if(ctx.localGentryGens.length) return 1; // 有本地人就换
+      if(ctx.localGentryGens.some(g => !isResearchHost(ctx.fid, g.name))) return 1; // 有本地人就换
       return pers.diploAggro > 0.6 ? 2 : 0; // 激进→拒，保守→接受
     }
   },
@@ -821,7 +822,8 @@ const EVENT_DEFS = [
       const c = ctx.city;
       const fid = ctx.fid;
       const gold = G.factions[fid]?.res?.gold ?? 0;
-      const hasLocalGen = ctx.localGentryGens.length > 0;
+      const localGentryGens = ctx.localGentryGens.filter(g => !isResearchHost(fid, g.name));
+      const hasLocalGen = localGentryGens.length > 0;
       return [
         { label:'① 拨款安抚', desc:`金-400，豪族+15，民心+5${gold<400?' ⚠金不足':''}`,
           disabled: gold<400,
@@ -834,7 +836,7 @@ const EVENT_DEFS = [
           disabled: !hasLocalGen,
           effect(){
             c.gentry = Math.min(100, (c.gentry||50)+12);
-            const best = ctx.localGentryGens.slice().sort((a,b)=>b.pol-a.pol)[0];
+            const best = localGentryGens.sort((a,b)=>b.pol-a.pol)[0];
             if(best) setPrefect(c.id, best.name);
           }},
         { label:'③ 不管', desc:`6旬后若豪族仍<30则暴动（城防清零、民心-25、人口-5%）`,
@@ -850,7 +852,7 @@ const EVENT_DEFS = [
     aiChoose(ctx, pers){
       const gold = G.factions[ctx.fid]?.res?.gold ?? 0;
       if(gold>=400) return 0;
-      if(ctx.localGentryGens.length) return 1;
+      if(ctx.localGentryGens.some(g => !isResearchHost(ctx.fid, g.name))) return 1;
       return 0; // AI尽量安抚
     }
   },

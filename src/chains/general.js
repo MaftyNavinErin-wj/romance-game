@@ -1694,9 +1694,13 @@ function changeDutyLoyalty(genName, delta){
 
 function setPrefect(cityId, genName){
   const city = G.cities[cityId];
-  if(!city) return;
+  if(!city) return false;
   // ★ v179fix P49: 归属性防御 — 防止 stale ctx 把死人/已叛逃武将任命为太守（结合 P27 事件 ctx 不验证 genName 的问题）
-  if(genName && city.fac && !_genInFac(genName, city.fac)) return;
+  if(genName && city.fac && !_genInFac(genName, city.fac)) return false;
+  if(genName !== city.prefect && isResearchHost(city.fac, genName)){
+    if(city.fac === G.playerFac) showNotif(`${genName}正在主持研究，暂不可任太守`, 'warn');
+    return false;
+  }
   // 若该将领已在其他城市任职，先解除
   if(genName){
     Object.values(G.cities).forEach(c => { if(c.id !== cityId && c.prefect === genName) c.prefect = null; });
@@ -1746,6 +1750,7 @@ function setPrefect(cityId, genName){
     if(genName === oldPrefect) showNotif(`${genName} 已是 ${city.name} 太守`, 'info');
     else showNotif(`${genName} 已就任 ${city.name} 太守（忠诚+${loyaltyGain}）`, 'ok');
   }
+  return true;
 }
 
 // ── 玩家外交行动（每势力每旬限一次）──
@@ -2366,8 +2371,7 @@ function _execSetPrefect(fid, act) {
   const genName = act.general || null;
   if (genName && !_genInFac(genName, fid)) return false;
   if (genName && _genDeployed(genName, fid)) return false;
-  setPrefect(cityId, genName);
-  return true;
+  return setPrefect(cityId, genName);
 }
 
 function _execSetStrategist(fid, act) {
