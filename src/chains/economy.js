@@ -536,9 +536,6 @@ function _aiConsiderMigration(fid){
   if(G._migratedThisTurn) return; // ★ v167fix #9: 全局每旬只允许一次迁民
   const fac = G.factions[fid];
   if(!fac) return;
-  // 性格限制：reckless不迁，仁政倾向不迁
-  const pers = fac.aiPersonality || 'balanced';
-  if(pers === 'reckless') return;
   const eth = fac.ethos;
   if(eth && eth.civil < -20) return; // 仁政倾向
 
