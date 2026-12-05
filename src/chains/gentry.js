@@ -521,8 +521,6 @@ function processGentry(){
         county.loyalty = Math.max(0, Math.min(100, county.loyalty + finalDelta));
       });
 
-      // ── 聚合gentry ──
-      city.gentry = _aggregateGentry(city);
 
       // ── 隐匿户口（县级判定）──
       city.counties.forEach(county => {
@@ -562,16 +560,15 @@ function processGentry(){
   Object.values(G.cities).forEach(city => {
     if(!city.fac || city.fac === 'rebel') return;
     const bounds = STAGE_GENTRY_BOUNDS[getStage(city.fac)] || STAGE_GENTRY_BOUNDS.regime;
-    if(city.gentry == null) return;
-    if(city.gentry < bounds.min) city.gentry = bounds.min;
-    else if(city.gentry > bounds.max) city.gentry = bounds.max;
-    // 对 county.loyalty 也做同样处理（保持县级粒度的一致性）
-    if(city.counties){
+    if(city.counties?.length){
       city.counties.forEach(c => {
         if(c.loyalty == null) return;
         if(c.loyalty < bounds.min) c.loyalty = bounds.min;
         else if(c.loyalty > bounds.max) c.loyalty = bounds.max;
       });
+      city.gentry = _aggregateGentry(city);
+    } else if(city.gentry != null){
+      city.gentry = Math.max(bounds.min, Math.min(bounds.max, city.gentry));
     }
   });
 }
