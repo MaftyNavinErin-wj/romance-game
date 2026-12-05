@@ -246,7 +246,7 @@ function showSiegeAftermathChoice(cityId, atkFac){
 // ════════════════════════════════════════════════════════════════════
 
 function showDiploVassal(offer){
-  const { vassal, suzerain, type } = offer;
+  const { vassal, suzerain } = offer;
   const isPlayerSuzerain = suzerain === G.playerFac;
   const facColor = getFactionDef(isPlayerSuzerain ? vassal : suzerain)?.color || '#6b5530';
   const title    = isPlayerSuzerain
@@ -260,20 +260,33 @@ function showDiploVassal(offer){
   const body = isPlayerSuzerain
     ? `<p style="font-size:11px;color:rgba(44,36,22,.65);line-height:1.8">${getFactionDef(vassal)?.full}国力衰微，愿奉${getFactionDef(suzerain)?.full}为宗主（${_trText}），换取庇护。</p>`
     : `<p style="font-size:11px;color:rgba(44,36,22,.65);line-height:1.8">${getFactionDef(suzerain)?.full}势力强横，迫使${getFactionDef(vassal)?.full}称臣纳贡（${_trText}）。</p>`;
-  const modal = document.getElementById('modal');
-  document.getElementById('modalBody').innerHTML =
+  const modal = document.getElementById('genericModal');
+  const modalBody = document.getElementById('genericModalBody');
+  document.getElementById('genericModalTitle').textContent = '外交';
+  modalBody.innerHTML =
     `<div style="padding:12px 4px;text-align:center">
       <div style="font-size:13px;font-family:'Noto Serif SC',serif;color:${facColor};margin-bottom:10px">🏳 ${title}</div>
       ${body}
       ${isPlayerSuzerain
-        ? `<div style="display:flex;gap:10px;justify-content:center;margin-top:12px">
-            <button onclick="acceptVassalOffer('${vassal}','${suzerain}');closeModal()" style="padding:6px 18px;background:rgba(26,122,58,.1);color:#1a7a3a;border:1px solid rgba(26,122,58,.25);border-radius:3px;cursor:pointer;font-size:11px">纳为附庸</button>
-            <button onclick="rejectVassalOffer('${vassal}','${suzerain}');closeModal()" style="padding:6px 18px;background:rgba(192,48,48,.08);color:#c03030;border:1px solid rgba(192,48,48,.2);border-radius:3px;cursor:pointer;font-size:11px">拒绝</button>
+        ? `<div data-vassal-answers style="display:flex;gap:10px;justify-content:center;margin-top:12px">
+            <button value="accept" style="padding:6px 18px;background:rgba(26,122,58,.1);color:#1a7a3a;border:1px solid rgba(26,122,58,.25);border-radius:3px;cursor:pointer;font-size:11px">纳为附庸</button>
+            <button value="reject" style="padding:6px 18px;background:rgba(192,48,48,.08);color:#c03030;border:1px solid rgba(192,48,48,.2);border-radius:3px;cursor:pointer;font-size:11px">拒绝</button>
            </div>`
         : `<div style="margin-top:12px">
             <button onclick="closeModal();_checkPendingCourtAfterPopup()" style="padding:6px 18px;background:rgba(80,65,40,.14);color:rgba(92,74,50,.7);border:1px solid rgba(80,65,40,.18);border-radius:3px;cursor:pointer;font-size:11px">知晓</button>
            </div>`
       }
     </div>`;
+  if(isPlayerSuzerain){
+    const answers = modalBody.querySelector('[data-vassal-answers]');
+    answers.onclick = event => {
+      const answer = event.target.closest('button');
+      if(!answer) return;
+      answers.onclick = null;
+      closeModal();
+      if(answer.value === 'accept') acceptVassalOffer(vassal, suzerain);
+      else rejectVassalOffer(vassal, suzerain);
+    };
+  }
   modal.style.display = 'flex';
 }
