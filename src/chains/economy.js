@@ -285,6 +285,10 @@ function getBigCityFoodBonus(city){
   return city.pop > 150000 ? getTechEffect(city.fac, 'bigCityFoodBonus') : 0;
 }
 
+function getPrefectProdBonus(city){
+  return city?.prefect ? getTechEffect(city.fac, 'prefectProdBonus') : 0;
+}
+
 function getCityProd(city){
   const ts=getCityStats(city.tags||[]);
   const sMod=SEASON_MOD[SEASONS[G.seasonIdx]];
@@ -349,7 +353,7 @@ function getCityProd(city){
     ),
     gold: Math.floor(effBaseGold*popMult*ts.goldM*goldHarbMod*_tpMod*prefectGoldMult*getGentryGoldMult(city)*_facProdMult
       * (1 + getTechEffect(city.fac, 'goldProdMult'))                        // ★ v115: 科技金产加成
-      * (1 + getTechEffect(city.fac, 'prefectProdBonus'))                    // ★ v115: 明镜高悬
+      * (1 + getPrefectProdBonus(city))                                      // ★ v115: 明镜高悬
     ),
     wood: Math.floor(city.base.wood*popMult*ts.woodM),
     iron: Math.floor(city.base.iron*popMult*ts.ironM*.9

@@ -193,7 +193,7 @@ function showBreakdown(e, type, cityId){
     if(_bdTpLv>0 && _bdTpInfo) html += `<div class="bd-row"><span class="bd-label">${_bdTpInfo.icon} ${_bdTpInfo.name}加成</span><span class="bd-val pos">×${(1+[0,0.15,0.25,0.35][_bdTpLv]).toFixed(2)}（${_bdTpInfo.name}Lv${_bdTpLv}）</span></div>`;
     if(taxM!==1) html += `<div class="bd-row"><span class="bd-label">赋税系数</span><span class="bd-val ${taxM>=1.2?'pos':taxM<=0.8?'neg':'neuc'}">×${taxM.toFixed(2)}（${tax?.name||'正常'}）</span></div>`;
     const _techGold = getTechEffect(city.fac, 'goldProdMult');
-    const _techPrefect = getTechEffect(city.fac, 'prefectProdBonus');
+    const _techPrefect = getPrefectProdBonus(city);
     if(_techGold>0) html += `<div class="bd-row"><span class="bd-label">🔬 科技加成</span><span class="bd-val pos">×${(1+_techGold).toFixed(2)}（金产科技）</span></div>`;
     if(_techPrefect>0) html += `<div class="bd-row"><span class="bd-label">🔬 明镜高悬</span><span class="bd-val pos">×${(1+_techPrefect).toFixed(2)}（太守科技）</span></div>`;
     // ★ v136: 太守政治加成
@@ -765,7 +765,7 @@ function showFacBreakdown(e, type, fid){
     const _facPb = G.factions[fid]?._postBuffs || {};
     const _facTechGold = getTechEffect(fid, 'goldProdMult');
     const _facTechSalary = getTechEffect(fid, 'salaryMult');
-    const _facTechPrefect = getTechEffect(fid, 'prefectProdBonus');
+    const _facTechPrefect = getPrefectProdBonus(cities.find(city => city.prefect));
     const _zhangzhaoActive = hasFacGen(fid, '张昭') && genHasOffice('张昭', fid);
     const _feiyiActive = hasFacGen(fid, '费祎') && genHasOffice('费祎', fid);
     const _hasAnyBuff = _facTechGold > 0 || _facTechSalary !== 0 || _facTechPrefect > 0 || (_facPb.goldProd||0) > 0 || (_facPb.upkeep||0) !== 0 || _zhangzhaoActive || _feiyiActive;
