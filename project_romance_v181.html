@@ -1634,8 +1634,9 @@ showTitleScreen();
 </div>
 
 <script>
-if (location.hash === '#corridor') {
-  for (const file of ['roads.js', 'trial.js']) {
+if (['#corridor','#jianghan'].includes(location.hash)) {
+  const files=location.hash==='#jianghan'?['trial.js']:['roads.js','trial.js'];
+  for (const file of files) {
     const script = document.createElement('script');
     script.async = false;
     script.src = 'prototypes/corridor/' + file;
