@@ -43,7 +43,13 @@ function showGenericModal(title, bodyHtml){
   document.getElementById('genericModal').style.display = 'flex';
 }
 function closeModal(){
-  document.getElementById('genericModal').style.display = 'none';
+  const modal = document.getElementById('genericModal');
+  modal.style.display = 'none';
+  if(modal.dataset.peaceOffer){
+    delete modal.dataset.peaceOffer;
+    _activePeaceOffer = null;
+    _checkPendingCourtAfterPopup();
+  }
   const pm = document.getElementById('postModal');
   if(pm) pm.style.display = 'none';
 }

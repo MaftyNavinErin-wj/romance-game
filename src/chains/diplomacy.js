@@ -227,22 +227,22 @@ function _clearSiegeOnPeace(fid1, fid2){
 }
 
 function acceptPeaceOffer(from){
+  if(_activePeaceOffer?.from !== from) return;
   // ★ v179fix P15c: 玩家接受 AI 求和——此前 mutation 已推迟到这里
   _applyPeaceAgreement(G.playerFac, from);
   log(`🕊 接受${getFactionDef(from)?.name}求和，双方停战`, 'diplo');
   closeModal();
   renderRight();
-  _checkPendingCourtAfterPopup(); // ★ I3
 }
 
 function rejectPeaceOffer(from){
+  if(_activePeaceOffer?.from !== from) return;
   // ★ v179fix P15c: 仅 -5 rel，不再 rollback（mutation 已推迟，没有什么可回滚）
   addDiplo(G.playerFac, from, -5);
   // D-105 trial 3 P2 fix (codex catch): 玩家拒绝时 AI 退 700 金 (跟 aiDoDiplo otherWill 不通过 / _execDiploArmistice 失败一致, 避免 AI 被白扣 1000 金)
   if(G.factions[from]) G.factions[from].res.gold = (G.factions[from].res.gold || 0) + 700;
   log(`❌ 拒绝${getFactionDef(from)?.name}求和，战争继续`, 'diplo');
   closeModal();
-  _checkPendingCourtAfterPopup(); // ★ I3
 }
 
 /** 停战友好度，包含任一方在任的诸葛瑾「缓颊」。 */

@@ -141,6 +141,9 @@ function initGame(scenarioId){
     if(a!==b) G[`_diploCD_${a}_${b}`]=0;
   }));
   _pendingPeaceOffer  = null;
+  _activePeaceOffer = null;
+  _activeCourtCouncil = null;
+  window._pendingCourtCouncil = null;
   _pendingVassalOffer = null;
   G.reputation = {...m.reputations}; // §8.4 W1: C3 信誉度 ← m.reputations (v181 硬编码字面搬到 SCENARIO.factions[fid].reputation)
   // ★ C3 宣称系统初始化

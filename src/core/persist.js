@@ -66,6 +66,9 @@ function _serializeG(){
     savedAt: new Date().toISOString(),
     _unitIdCounter: _unitIdCounter,
     _pendingPeaceOffer: _pendingPeaceOffer,
+    _activePeaceOffer: _activePeaceOffer,
+    _pendingCourtCouncil: window._pendingCourtCouncil,
+    _activeCourtCouncil: _activeCourtCouncil,
     _pendingVassalOffer: _pendingVassalOffer,
     tutorialDone: G.tutorialDone || false,
     // 1d-c: facIdentity 字段删 — G.facIdentity 现 runtime mutable on G, 已随 snap 自动序列化.
@@ -183,7 +186,9 @@ function _deserializeG(jsonStr){
   _deployedGensMoraleCache = null;
   _ovTerritoryCache = null; _ovTerritoryTurn = -1;
   _activeOverlay = null;
-  window._pendingCourtCouncil = null;
+  window._pendingCourtCouncil = meta._pendingCourtCouncil ?? null;
+  _activePeaceOffer = meta._activePeaceOffer ?? null;
+  _activeCourtCouncil = meta._activeCourtCouncil ?? null;
   _duelChallenger = null;
   _statsHistory.length = 0; // BUG 6: 清空统计图表数据
   // ★ v150fix A2+A3: 快进状态（offer已在meta恢复，不再重置）
@@ -297,4 +302,5 @@ function _deserializeG(jsonStr){
     document.getElementById('eventModal').style.display = 'none';
     _popEventQueue(); // 两个事件之间存档时，直接展示队首。
   }
+  _restoreDiplomacyDecisions();
 }

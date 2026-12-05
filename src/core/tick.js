@@ -298,6 +298,10 @@ async function nextTurn(){
   // ★ v130: 事件弹窗阻塞
   if(G._pendingEvent){ showNotif('请先处理当前事件','warn'); return; }
   if(_popEventQueue()) return;
+  if(_activePeaceOffer || _activeCourtCouncil){
+    showNotif('请先处理当前求和或朝议','warn');
+    return;
+  }
   // ★ v119: 胜利/失败后阻止推进（快进模式除外，允许继续观战）
   if(!_fastForward && G._victoryShown) return;
   // ★ perf: 旬切换只失效动态缓存，保留地图SVG骨架；renderMap增量刷新迷雾/城市/部队层。
@@ -687,8 +691,14 @@ async function nextTurn(){
   // AI向玩家求和弹窗（战报之后处理）
   let _hasPopupQueued = false; // ★ I3: 追踪是否有前序弹窗排队
   if(_pendingPeaceOffer && !_pendingBattleConfirms.length && !_battleReports.length){
-    const _po = _pendingPeaceOffer; _pendingPeaceOffer = null;
-    setTimeout(()=>{ try{showDiploSueForPeace(_po);}catch(e){console.error('弹窗链异常:peace',e);} }, 500);
+    const offer = _pendingPeaceOffer;
+    _pendingPeaceOffer = null;
+    _activePeaceOffer = offer;
+    setTimeout(() => {
+      if(_activePeaceOffer !== offer) return;
+      try { showDiploSueForPeace(offer); }
+      catch(e) { console.error('弹窗链异常:peace', e); }
+    }, 500);
     _hasPopupQueued = true;
   }
   // AI附庸弹窗
@@ -699,9 +709,7 @@ async function nextTurn(){
   }
   // ★ I3: 朝议弹窗（仅在无其他弹窗时直接弹出；有前序弹窗则由链式回调触发）
   if(window._pendingCourtCouncil && !_pendingBattleConfirms.length && !_battleReports.length && !_hasPopupQueued){
-    const proposals = window._pendingCourtCouncil;
-    window._pendingCourtCouncil = null;
-    setTimeout(()=>{ try{showCourtCouncil(proposals);}catch(e){console.error('弹窗链异常:court',e);} }, 700);
+    _checkPendingCourtAfterPopup(700);
     _hasPopupQueued = true;
   }
   // ★ v164: 通使情报弹窗（使者上旬派出，本旬归来报告）

@@ -121,6 +121,9 @@ function backToTitle(){
   _ovTerritoryCache = null; _ovTerritoryTurn = -1;
   _activeOverlay = null;
   window._pendingCourtCouncil = null;
+  _activePeaceOffer = null;
+  _activeCourtCouncil = null;
+  delete document.getElementById('genericModal').dataset.peaceOffer;
   _duelChallenger = null;
   _pendingPeaceOffer = null;
   _pendingVassalOffer = null;

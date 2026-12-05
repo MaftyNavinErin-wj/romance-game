@@ -1864,11 +1864,7 @@ function closeBattleModal(){
   }
   // 战报全部消化后，弹出俘虏处置弹窗
   if(G._pendingPrisoners && G._pendingPrisoners.length) setTimeout(showNextPrisonerModal, 200);
-  else if(window._pendingCourtCouncil){ // ★ I3: 战报+俘虏都清完后弹朝议
-    const _ccProps = window._pendingCourtCouncil;
-    window._pendingCourtCouncil = null;
-    setTimeout(()=>showCourtCouncil(_ccProps), 400);
-  }
+  else _checkPendingCourtAfterPopup();
 }
 // ── A5：俘虏处置弹窗 ──
 function showNextPrisonerModal(){
@@ -1987,9 +1983,5 @@ function playerDisposePrisoner(action){
   if(pm) pm.style.display = 'none';
   renderAllLight();
   if(G._pendingPrisoners && G._pendingPrisoners.length) setTimeout(showNextPrisonerModal, 300);
-  else if(window._pendingCourtCouncil){ // ★ I3: 俘虏处置完毕后弹朝议
-    const _ccProps = window._pendingCourtCouncil;
-    window._pendingCourtCouncil = null;
-    setTimeout(()=>showCourtCouncil(_ccProps), 400);
-  }
+  else _checkPendingCourtAfterPopup();
 }

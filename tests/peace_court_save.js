@@ -1,0 +1,108 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { launchGame } = require('./visual_common');
+
+async function saveSlot(page, slot) {
+  await page.locator('button[title="存档/读档"]').press('Enter');
+  const row = page.locator(`.save-slot[data-slot="${slot}"]`);
+  await row.click();
+  await page.locator('#spBtnAction').click();
+  await row.locator('.slot-fac').waitFor();
+  await page.locator('#saveOverlay button[onclick="closeSaveLoadPanel()"]').click();
+  await page.locator('#saveOverlay').waitFor({ state: 'detached' });
+}
+
+async function reopenSlot(page, slot) {
+  const url = page.url();
+  const context = page.context();
+  await page.close();
+  const next = await context.newPage();
+  next.on('dialog', dialog => dialog.accept());
+  await next.goto(url, { waitUntil: 'domcontentloaded' });
+  await next.locator('#tsLoadBtn').click();
+  await next.locator(`.save-slot[data-slot="${slot}"]`).click();
+  await next.locator('#spBtnAction').click();
+  await next.locator('#saveOverlay').waitFor({ state: 'detached' });
+  return next;
+}
+
+async function peaceState(page) {
+  return page.evaluate(() => ({
+    turn: G.turn,
+    wuGold: G.factions.wu.res.gold,
+    rel: G.diplo['wei-wu'].rel,
+    status: G.diplo['wei-wu'].status,
+    proposals: window._pendingCourtCouncil?.map(p => p.proposal.name),
+  }));
+}
+
+async function main() {
+  const { browser, page: first } = await launchGame('peace_court_save');
+  try {
+    let page = first;
+    await page.locator('#titleScreen .primary').click();
+    await page.locator('[onclick="onScenarioSelect(\'214\')"]').click();
+    await page.locator('[onclick="startAs(\'wei\',\'214\')"]').click();
+    await page.evaluate(() => { if (document.getElementById('tutOverlay')) closeTutorial(); });
+    await page.evaluate(() => fastForwardTurns(8));
+    // Save while the peace dialog timer is pending, then again once it opens.
+    assert.equal(await page.evaluate(async () => {
+      await nextTurn();
+      return saveToSlot(2);
+    }), true);
+    const peace = '#genericModal';
+    await page.locator(peace).getByText('拒绝，继续征战').waitFor();
+    const before = await peaceState(page);
+    assert.equal(before.turn, 10);
+    assert.equal(before.status, 'enemy');
+    assert.deepEqual(before.proposals, ['军防工程', '安民策', '充员令', '劝农令']);
+    await saveSlot(page, 1);
+
+    page = await reopenSlot(page, 1);
+    assert.deepEqual(await peaceState(page), before);
+    await page.locator(peace).getByText('拒绝，继续征战').click();
+    const rejected = await peaceState(page);
+    assert.equal(rejected.status, 'enemy');
+    assert.equal(rejected.rel, before.rel - 5);
+    assert.equal(rejected.wuGold, before.wuGold + 700);
+
+    const court = '#courtModal';
+    await page.locator(court).waitFor();
+    const cards = () => page.locator(`${court} .court-card`);
+    assert.equal(await cards().count(), 4);
+    await cards().filter({ hasText: '军防工程' }).click();
+    await saveSlot(page, 3);
+
+    page = await reopenSlot(page, 3);
+    const approve = page.locator('#_courtBtnOk');
+    assert.equal(await approve.textContent(), '批准（1/2）');
+    await cards().filter({ hasText: '充员令' }).click();
+    await approve.click();
+    assert.equal(await page.locator(court).isVisible(), false);
+    assert.deepEqual(await page.evaluate(() => G.courtDecrees
+      .filter(d => d.fid === 'wei' && d.expiresAt === 13).map(d => d.name)), ['军防工程', '充员令']);
+    await page.locator('#btnTurn').click();
+    await page.waitForFunction(() => G.turn === 11);
+    console.log(`拒绝求和：吴金 ${before.wuGold} → ${rejected.wuGold}，友好度 ${before.rel.toFixed(2)} → ${rejected.rel.toFixed(2)}；朝议恢复已选 1/2，批准两项后推进至第 11 旬。`);
+
+    page = await reopenSlot(page, 2);
+    assert.deepEqual(await peaceState(page), before);
+    await page.locator(peace).getByRole('button', { name: '接受停战', exact: true }).click();
+    assert.deepEqual(await page.evaluate(() => ({
+      status: G.diplo['wei-wu'].status, relation: G.diplo['wei-wu'].rel,
+      otherRelation: G.diplo['wu-wei'].rel, cooldown: G._diploCD_wei_wu,
+      otherCooldown: G._diploCD_wu_wei, wuGold: G.factions.wu.res.gold,
+    })), {
+      status: 'neutral', relation: 45, otherRelation: 45, cooldown: 15,
+      otherCooldown: 15, wuGold: before.wuGold,
+    });
+    await page.locator(court).waitFor();
+    assert.equal(await cards().count(), 4);
+    console.log('求和窗显示前所存档案亦能接受停战，双向中立 45、冷却 15，待开朝议仍为四项。');
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch(error => { console.error(error); process.exitCode = 1; });

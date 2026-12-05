@@ -38,7 +38,10 @@
 // ── R4.6.a 朝议 modal cluster (v181 L998-L1118) ──
 // ════════════════════════════════════════════════════════════════════
 
-function showCourtCouncil(proposals){
+let _activeCourtCouncil = null;
+let _activePeaceOffer = null;
+
+function showCourtCouncil(proposals, selected = []){
   if(!proposals || !proposals.length) return;
   // D-088 fix: 仅 3+ 提案时强制选 2; 2 提案时改为选 1 (避免 UI 强求点选两次, 玩家无真实选择)
   const selectCount = proposals.length >= 3 ? 2 : 1;
@@ -46,12 +49,13 @@ function showCourtCouncil(proposals){
 
   // ★ I3 fix: 仅1个提案时自动通过，不弹弹窗（仅日志通知）
   if(autoPass){
+    _activeCourtCouncil = null;
     _applyCourtDecisions(G.playerFac, proposals, [0]);
     renderAllLight();
     return;
   }
 
-  let selected = [];
+  _activeCourtCouncil = {proposals, selected};
 
   function fmtEffect(p){
     if(p.proposal.buffKey === 'morale') return `+${p.effectVal.toFixed(1)}/旬`;
@@ -126,6 +130,7 @@ function showCourtCouncil(proposals){
     if(btn) btn.addEventListener('click', function(){
       if(selected.length !== selectCount) return;
       _applyCourtDecisions(G.playerFac, proposals, selected);
+      _activeCourtCouncil = null;
       modal.style.display = 'none';
       invalidateLeftCache(); renderAllLight(); // ★ v167fix #36: 朝议不改地图，轻量渲染即可
     });
@@ -136,12 +141,28 @@ function showCourtCouncil(proposals){
 }
 
 /** ★ I3: 弹窗链尾端检查——前序弹窗（战报/俘虏/求和/附庸）关闭后，若有待处理朝议则弹出 */
-function _checkPendingCourtAfterPopup(){
-  if(window._pendingCourtCouncil){
-    const p = window._pendingCourtCouncil;
-    window._pendingCourtCouncil = null;
-    setTimeout(()=>showCourtCouncil(p), 400);
+function _checkPendingCourtAfterPopup(delay = 400){
+  if(!window._pendingCourtCouncil || _activePeaceOffer || _activeCourtCouncil) return;
+  const council = {proposals: window._pendingCourtCouncil, selected: []};
+  window._pendingCourtCouncil = null;
+  _activeCourtCouncil = council;
+  setTimeout(() => {
+    if(_activeCourtCouncil !== council) return;
+    try { showCourtCouncil(council.proposals, council.selected); }
+    catch(e) { console.error('弹窗链异常:court', e); }
+  }, delay);
+}
+
+function _restoreDiplomacyDecisions(){
+  const peaceModal = document.getElementById('genericModal');
+  if(peaceModal?.dataset.peaceOffer){
+    delete peaceModal.dataset.peaceOffer;
+    peaceModal.style.display = 'none';
   }
+  document.getElementById('courtModal').style.display = 'none';
+  if(_activePeaceOffer) showDiploSueForPeace(_activePeaceOffer);
+  else if(_activeCourtCouncil) showCourtCouncil(_activeCourtCouncil.proposals, _activeCourtCouncil.selected);
+  else if(!_pendingPeaceOffer) _checkPendingCourtAfterPopup(0);
 }
 
 /** 朝议主入口（每季度首旬调用） */
@@ -176,6 +197,8 @@ function showDiploSueForPeace(offer){
   const modal = document.getElementById('genericModal');
   const body  = document.getElementById('genericModalBody');
   if(!modal||!body) return;
+  _activePeaceOffer = offer;
+  modal.dataset.peaceOffer = from;
   body.innerHTML = `
     <div style="font-family:'Noto Serif SC',serif;font-size:14px;color:#6b5530;margin-bottom:12px">
       🕊 ${facName}遣使求和

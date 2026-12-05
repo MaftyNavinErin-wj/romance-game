@@ -697,9 +697,5 @@ function _onSiegeAftermath(cityId, atkFac, choiceId){
   renderAll();
   // ★ v151: 继续弹窗链——俘虏处置 → 朝议
   if(G._pendingPrisoners && G._pendingPrisoners.length) setTimeout(showNextPrisonerModal, 200);
-  else if(window._pendingCourtCouncil){
-    const _ccProps = window._pendingCourtCouncil;
-    window._pendingCourtCouncil = null;
-    setTimeout(()=>showCourtCouncil(_ccProps), 400);
-  }
+  else _checkPendingCourtAfterPopup();
 }
