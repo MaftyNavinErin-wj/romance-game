@@ -348,6 +348,7 @@ header{background:rgba(235,225,205,.98);border-bottom:1px solid rgba(80,65,40,.2
 
 /* NOTIF */
 .notif{position:fixed;top:62px;right:14px;background:rgba(245,238,225,.98);border:1px solid var(--ink-l);border-left:3px solid;padding:8px 13px;font-size:11px;z-index:300;max-width:230px;font-family:'Noto Serif SC',serif;animation:slin .3s ease;box-shadow:0 4px 16px rgba(0,0,0,.1)}
+#saveOverlay ~ .notif{z-index:701}
 
 /* ============================================
    右下角告急小卡片（新增，替代全屏弹窗）
@@ -1562,6 +1563,11 @@ async function _getSaveSlots(){
 }
 
 async function saveToSlot(slotIdx){
+  // 已弹出的战前确认已出队，读档会清除它。
+  if(_currentBattleConfirm){
+    showNotif('请先完成战前确认再存档', 'error');
+    return false;
+  }
   // ★ v179fix P41: 存档保持只读快照契约——有未消化战报则拒绝存档
   // 战报队列内含 unit/squad 的经验/Merit/level 待发放（applyBattleExp 在 closeBattleModal 才执行）
   // 若强行存档会被 _deserializeG 强制清空，导致经验丢失
@@ -1572,11 +1578,12 @@ async function saveToSlot(slotIdx){
   try {
     const data = _serializeG();
     const r = await _store.set(SAVE_KEY_PREFIX + slotIdx, data);
-    return !!r;
+    if(r) return true;
   } catch(e){
     console.error('Save failed:', e);
-    return false;
   }
+  showNotif('存档失败', 'error');
+  return false;
 }
 
 async function loadFromSlot(slotIdx){

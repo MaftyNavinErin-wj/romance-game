@@ -1061,8 +1061,6 @@ async function _onSlotSave(){
     await _refreshSlotList();
     // 重新高亮
     _selectSlot(_saveLoadSelSlot);
-  } else {
-    showNotif('存档失败', 'error');
   }
 }
 
