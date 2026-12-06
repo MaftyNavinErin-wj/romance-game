@@ -267,7 +267,7 @@ function renderRecruitModal(){
   const goldOk=fac.res.gold>=costGold;
   // 民力只受新征兵员影响，唤回休整部曲沿用现有人数。
   const recruitRatio = _rmNewTroops / city.pop;
-  const _rcPenQual = recruitRatio * 100;
+  const qualityDelta = calcRecruitPopQuality(city, recruitRatio) - (city.popQuality ?? 80);
   const _rcPenMor  = recruitRatio * 120;
   const _penCol = _rcPenMor < 2 ? '#4caf50' : _rcPenMor < 5 ? '#8a6a10' : '#c03030';
   const totalOk=totalTroops<=15000;
@@ -291,7 +291,7 @@ function renderRecruitModal(){
       </div>
       ${matRows?`<div class="rm-cost-row">${matRows}</div>`:''}
       ${totalTroops>0?`<div class="rm-cost-row" style="justify-content:center">
-        <span style="color:${_penCol};font-size:10px">📉 民力影响：质量${_rcPenQual>=0.01?'-':''}${_rcPenQual.toFixed(1)} · 民心${_rcPenMor>=0.01?'-':''}${_rcPenMor.toFixed(1)}${_rcPenMor>=5?' ⚠过重':''}${_rcPenMor<2?' ✓轻微':''}</span>
+        <span style="color:${_penCol};font-size:10px">📉 民力影响：质量${qualityDelta>=0.01?'+':''}${qualityDelta.toFixed(1)} · 民心${_rcPenMor>=0.01?'-':''}${_rcPenMor.toFixed(1)}${_rcPenMor>=5?' ⚠过重':''}${_rcPenMor<2?' ✓轻微':''}</span>
       </div>`:''}
       ${totalTroops>0?`<div class="rm-cost-row" style="justify-content:center">
         <span style="color:rgba(100,180,255,.7);font-size:10px">🏰 集结速率 ${fmt(getMusterRate(_rm.cityId))}/旬/队 · 整备${(()=>{
@@ -467,7 +467,7 @@ function confirmRecruit(){
   city.recruitedThisTurn=true; // 冷却标记，下旬 nextTurn 清除
   // ★ v136: 征兵惩罚大幅加重——质量×100，民心×120（★ v167fix: 只算新征兵，billet不扣人口）
   const _rcRatio = _cfNewTroops / city.pop;
-  city.popQuality = Math.max(20, (city.popQuality||80) - _rcRatio * 100);
+  city.popQuality = calcRecruitPopQuality(city, _rcRatio);
   city.morale     = Math.max(0,  (city.morale||50)     - _rcRatio * 120);
   // ★ v108: 记录本旬征兵惩罚值，供弹窗显示（v136: 取较大值显示）
   city._lastRecruitPenalty = _rcRatio * 120;
@@ -859,7 +859,7 @@ function closeExpandModal(){
 
 function calcExpandLevels(unit, squad, city, amount) {
   // Expansion reduces recruit quality before assigning the new soldiers' level.
-  const popQuality = city ? Math.max(20, (city.popQuality || 80) - amount / city.pop * 100) : undefined;
+  const popQuality = city ? calcRecruitPopQuality(city, amount / city.pop) : undefined;
   const recruitCity = city ? { ...city, popQuality } : city;
   const recruitLevel = Math.max(TROOP_TYPES[squad.type]?.eliteLevel || 0, getInitLevel(recruitCity));
   const currentLevel = unit.level || 1;
@@ -1271,7 +1271,7 @@ function confirmAddSquad() {
 
   // ★ v136: 征兵惩罚大幅加重——质量×100，民心×120
   const rcRatio = amt / atCity.pop;
-  atCity.popQuality = Math.max(20, (atCity.popQuality||80) - rcRatio * 100);
+  atCity.popQuality = calcRecruitPopQuality(atCity, rcRatio);
   atCity.morale = Math.max(0, (atCity.morale||50) - rcRatio * 120);
 
   // 等级加权
