@@ -293,10 +293,20 @@ async function runAI(){
 // ═══════════════════════════════════════
 // TURN
 // ═══════════════════════════════════════
+function _hasUnresolvedPlayerDecision(){
+  const ceremonyOpen = document.getElementById('ceremonyModal')?.style.display === 'flex';
+  return !!G._pendingCeremony || ceremonyOpen || G._pendingPrisoners?.length > 0
+    || !!_currentBattleConfirm || _pendingBattleConfirms.length > 0;
+}
+
 async function nextTurn(){
   if(_marchAnimating) return; // ★ v99: 行军动画中不可推进
   // ★ v130: 事件弹窗阻塞
   if(G._pendingEvent){ showNotif('请先处理当前事件','warn'); return; }
+  if(!_fastForward && _hasUnresolvedPlayerDecision()){
+    showNotif('请先完成册封、俘虏处置或战前确认','warn');
+    return;
+  }
   if(_popEventQueue()) return;
   if(_activePeaceOffer || _activeVassalOffer || _activeCourtCouncil){
     showNotif('请先处理当前外交请求或朝议','warn');
@@ -742,6 +752,10 @@ async function nextTurn(){
  * 连续推进 n 旬，期间跳过所有 sleep 和弹窗，完成后统一 renderAll
  */
 async function fastForwardTurns(n){
+  if(_hasUnresolvedPlayerDecision()){
+    showNotif('请先完成册封、俘虏处置或战前确认','warn');
+    return;
+  }
   const startTurn = G.turn;
   const btn = document.getElementById('btnTurn');
   const ffBtn = document.getElementById('btnFastForward');
