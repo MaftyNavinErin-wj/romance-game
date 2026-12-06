@@ -220,6 +220,12 @@ function handleMapClick(e){
   closeUnitMenu();
   closeStackPicker();
 
+  const markerCityId = e.target.closest?.('.city-g[data-city-id]')?.dataset.cityId;
+  if(markerCityId){
+    handleCityClick(markerCityId);
+    return;
+  }
+
   const {mx,my} = svgEventCoords(e);
   const hex = pixelToHex(mx, my);
   const hexK = hkey(hex.col, hex.row);

@@ -387,7 +387,7 @@ function _getCitySvgCache(layer = 'known') {
     const sw = isSel ? 1.2 : 0.7;
     const clickAttr = style.fogKind === 'unexplored'
       ? ' pointer-events="none" style="cursor:default"'
-      : ' onclick="handleCityClick(\'' + def.id + '\')" style="cursor:pointer"';
+      : ' data-city-id="' + def.id + '" style="cursor:pointer"';
     ch += '<g class="city-g' + (isSel?' sel':'') + '" transform="translate(' + city.x + ',' + city.y + ')"' +
       ' opacity="' + style.opacity + '"' + clickAttr + '>' +
       '<circle r="' + (r*1.6) + '" fill="' + style.glow + '" opacity="' + (isSel?.8:.4) + '"/>' +
