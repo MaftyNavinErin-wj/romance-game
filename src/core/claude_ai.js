@@ -1437,7 +1437,13 @@ function executeClaudeActions(fid, actions) {
     cancel_special:6, cancel_siege:6, set_reinforce_policy:6,
     enthrone:7, event_choice:8, court_choice:8
   };
-  const sorted = [...actions].sort((a, b) => (ORDER[a.type] || 99) - (ORDER[b.type] || 99));
+  const valid = actions.filter(act => {
+    if (act && typeof act.type === 'string') return true;
+    stats.skipped++;
+    stats.errors.push('SKIP: 缺少指令类型');
+    return false;
+  });
+  const sorted = valid.sort((a, b) => (ORDER[a.type] || 99) - (ORDER[b.type] || 99));
 
   for (const act of sorted) {
     try {
