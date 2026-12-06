@@ -334,7 +334,7 @@ function processPlagueSpreads(){
             safeSub(G.factions[tc.fac].res, 'gold', 300);
             // 派医效果已在上面扣过pop/morale，这里补回差值（派医是×0.96而非×0.92）
             // 不再二次扣除，扩散本身已是"不管"的后果
-            tc.gentry = Math.min(100,(tc.gentry||50)+3);
+            changeCityGentry(tc, 3);
           } else if(gold>=150){
             safeSub(G.factions[tc.fac].res, 'gold', 150);
           }

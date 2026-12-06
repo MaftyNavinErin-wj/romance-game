@@ -1,0 +1,144 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { launchGame, saveSlot, reopenSlot } = require('../../visual_common');
+
+const cases = [
+  ['214', 'wei', 'drought', 0], ['214', 'wei', 'drought', 1],
+  ['190', 'caocao', 'plague', 0], ['214', 'wu', 'flood', 0],
+  ...['pacify', 'loot', 'massacre'].map(choice => ['214', 'shu', 'aftermath', choice]),
+  ['214', 'wei', 'gentry_offer', 0],
+];
+
+async function runCase(scenario, fid, eventId, option) {
+  const { browser, page } = await launchGame('bottom_up_county_evidence');
+  try {
+    await page.locator('#titleScreen .primary').click();
+    await page.locator(`[onclick="onScenarioSelect('${scenario}')"]`).click();
+    await page.locator(`[onclick="startAs('${fid}','${scenario}')"]`).click();
+    if (await page.locator('.tut-skip').isVisible()) await page.locator('.tut-skip').click();
+
+    const cityId = await page.evaluate(({ eventId, option }) => {
+      const fid = G.playerFac;
+      if (eventId === 'aftermath') {
+        const cityId = 'shangyong';
+        G.cities[cityId].fac = fid;
+        G._pendingSiegeAftermath = [cityId];
+        _showPendingSiegeAftermath();
+        return cityId;
+      }
+      const def = EVENT_DEFS.find(d => d.id === eventId);
+      if (def.season) G.seasonIdx = SEASONS.indexOf(def.season[0]);
+      Math.random = () => 0;
+      const ctx = def.condition(fid);
+      if (!ctx?.city) throw Error('No eligible city: ' + eventId);
+      G._eventQueue.push({ def, fid, ctx: { ...ctx, fid }, forPlayer: true });
+      _popEventQueue();
+      return ctx.city.id;
+    }, { eventId, option });
+
+    const read = p => p.evaluate(id => {
+      const c = G.cities[id];
+      return { city: c.name, turn: G.turn, support: c.gentry, weighted: _aggregateGentry(c),
+        pop: c.pop, gold: G.factions[G.playerFac].res.gold, grain: c.storage,
+        stage: getStage(c.fac), counties: c.counties.map(co => co.loyalty) };
+    }, cityId);
+    const before = await read(page);
+    const button = eventId === 'aftermath'
+      ? page.locator(`#genericModalBody button[onclick*="'${option}'"]`)
+      : page.locator(`#eventModal [onclick="resolveEventChoice(${option})"]`);
+    const preview = await button.innerText();
+    await button.click();
+    const after = await read(page);
+    await saveSlot(page, 1);
+    let nextTurnSupport;
+    if (eventId === 'drought') {
+      await page.evaluate(() => { Math.random = () => 0.99; });
+      await page.locator('#btnTurn').click();
+      await page.waitForFunction(() => G.turn === 2 && !document.getElementById('btnTurn').disabled);
+      nextTurnSupport = (await read(page)).support;
+    }
+    const loaded = await reopenSlot(page, 1);
+    const restored = await read(loaded);
+    const record = { scenario, fid, eventId, option, preview, before, after, restored, nextTurnSupport };
+    console.log(JSON.stringify(record));
+    assert.equal(before.turn, restored.turn);
+    assert.equal(before.weighted, before.support);
+    assert.notEqual(after.support, before.support);
+    assert.equal(after.gold, restored.gold);
+    assert.equal(after.pop, restored.pop);
+    assert.equal(after.grain, restored.grain);
+    const deltas = {
+      drought: [5, -15], plague: [3], flood: [-5], gentry_offer: [8],
+      aftermath: {pacify: 5, loot: -15, massacre: -40},
+    };
+    const bounds = before.stage === 'warlord' ? [25, 70] : [0, 100];
+    assert.deepEqual(after.counties, before.counties.map(loyalty =>
+      Math.max(bounds[0], Math.min(bounds[1], loyalty + deltas[eventId][option]))));
+    assert.equal(after.support, after.weighted);
+    assert.equal(restored.support, after.support);
+    assert.deepEqual(restored.counties, after.counties);
+    if (nextTurnSupport !== undefined) assert.ok(Math.abs(nextTurnSupport - after.support) < 2);
+  } finally {
+    await browser.close();
+  }
+}
+
+
+async function runBoundaries() {
+  const { browser, page } = await launchGame('county_support_boundaries');
+  try {
+    await page.locator('#titleScreen .primary').click();
+    await page.locator("[onclick=\"onScenarioSelect('214')\"]").click();
+    await page.locator("[onclick=\"startAs('wei','214')\"]").click();
+    if (await page.locator('.tut-skip').isVisible()) await page.locator('.tut-skip').click();
+
+    const result = await page.evaluate(() => {
+      const legacy = {fac: 'wei', gentry: 0};
+      changeCityGentry(legacy, 5);
+
+      const riot = Object.values(G.cities).find(city => city.fac === 'wei' && city.counties.length > 1);
+      riot.counties.forEach(county => { county.loyalty = 20; });
+      riot.gentry = _aggregateGentry(riot);
+      G._eventPromises.push({fid: 'wei', type: 'C4_unrest', deadline: G.turn - 1, _c4data: {cityId: riot.id}});
+      checkEventPromises();
+      const riotState = {id: riot.id, support: riot.gentry, weighted: _aggregateGentry(riot), garrison: riot.garrison};
+
+      ensureCityNeighbors();
+      const target = Object.values(G.cities).find(city => city.fac !== 'wei' && city.fac !== 'rebel'
+        && city.counties.length && getAiPersonality(city.fac).diploAggro < 0.5);
+      const source = G.cities[G._cityNeighbors[target.id][0]];
+      G._cityNeighbors[source.id] = [target.id];
+      source._plague = {turn: G.turn, hopsLeft: 2};
+      Math.random = () => 0;
+      const gold = G.factions[target.fac].res.gold;
+      const bounds = STAGE_GENTRY_BOUNDS[getStage(target.fac)];
+      const expected = target.counties.map(county => Math.max(bounds.min, Math.min(bounds.max, county.loyalty + 3)));
+      processPlagueSpreads();
+      return {legacy: legacy.gentry, riot: riotState, spread: {
+        actual: target.counties.map(county => county.loyalty), expected,
+        goldSpent: gold - G.factions[target.fac].res.gold,
+        support: target.gentry, weighted: _aggregateGentry(target),
+      }};
+    });
+    assert.equal(result.legacy, 5);
+    assert.deepEqual(result.riot, {id: result.riot.id, support: 0, weighted: 0, garrison: 0});
+    assert.deepEqual(result.spread.actual, result.spread.expected);
+    assert.equal(result.spread.goldSpent, 300);
+    assert.equal(result.spread.support, result.spread.weighted);
+
+    const acknowledgement = page.locator('#eventModal [onclick="resolveEventChoice(0)"]');
+    if (await acknowledgement.isVisible()) await acknowledgement.click();
+    await saveSlot(page, 1);
+    const loaded = await reopenSlot(page, 1);
+    assert.equal(await loaded.evaluate(id => G.cities[id].gentry, result.riot.id), 0);
+    console.log(JSON.stringify(result));
+  } finally {
+    await browser.close();
+  }
+}
+
+(async () => {
+  await runBoundaries();
+  for (const args of cases) await runCase(...args);
+})().catch(e => { console.error(e); process.exitCode = 1; });

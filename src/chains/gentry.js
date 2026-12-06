@@ -336,6 +336,28 @@ function _aggregateGentry(city){
   return Math.round(city.counties.reduce((s,c) => s + c.loyalty * c.popShare, 0) * 10) / 10;
 }
 
+function projectCityGentryChange(city, change, bounds = {min: 0, max: 100}){
+  const clamp = value => Math.max(bounds.min, Math.min(bounds.max, value));
+  const counties = city.counties || [];
+  const projected = counties.map(county => ({
+    popShare: county.popShare,
+    loyalty: clamp(change(county.loyalty)),
+  }));
+  const support = _aggregateGentry({counties: projected, gentry: clamp(change(city.gentry ?? 50))});
+  return {
+    support,
+    apply(){
+      projected.forEach((county, index) => { counties[index].loyalty = county.loyalty; });
+      city.gentry = support;
+    },
+  };
+}
+
+function changeCityGentry(city, delta){
+  const bounds = STAGE_GENTRY_BOUNDS[getStage(city.fac)] || STAGE_GENTRY_BOUNDS.regime;
+  projectCityGentryChange(city, loyalty => loyalty + delta, bounds).apply();
+}
+
 /** ★ v161: 城市易手时按县设loyalty（消费C3预留的gentryHook） */
 function applyGentryOnCapture(cityId, newFac, oldFac){
   const city = G.cities[cityId];
@@ -672,7 +694,7 @@ function _applySiegeAftermath(cityId, atkFac, choiceId){
   // 人口
   if(opt.popMult < 1) city.pop = Math.max(500, Math.floor(city.pop * opt.popMult));
   // 豪族
-  if(city.gentry != null) city.gentry = Math.max(0, Math.min(100, city.gentry + opt.gentryMod));
+  changeCityGentry(city, opt.gentryMod);
   // 信誉
   if(opt.repCost){
     G.reputation[atkFac] = Math.max(0, (G.reputation[atkFac] ?? REPUTATION_DEFAULT) + opt.repCost);

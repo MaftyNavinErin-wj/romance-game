@@ -157,7 +157,7 @@ function checkEventPromises(){
         city.garrison = 0;
         city.morale = Math.max(0, city.morale - 25);
         city.pop = Math.floor(city.pop * 0.95);
-        city.gentry = 0;
+        projectCityGentryChange(city, () => 0).apply();
         log(`🔥 ${city.name}豪族暴动！城防清零、民心骤降、人口流失！`,'event');
         if(fid===G.playerFac && !_fastForward){
           _showEventToPlayer({
