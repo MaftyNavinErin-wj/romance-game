@@ -11,10 +11,38 @@ const cases = ['first', 'long-first', 'long-renewal', 'cancel', 'stale-once', 's
 
 async function advance(window, state) {
   for (let i = 0; state._pendingEvent && i < 15; i++) {
-    const choice = window.document.querySelector('#eventModalBody [onclick^="resolveEventChoice"]');
+    const choices = Array.from(window.document.querySelectorAll('#eventModalBody [onclick^="resolveEventChoice"]'));
+    // Keep the freight fixture independent of appointments and their bonuses.
+    const postpone = choices.find(button => button.textContent.includes('暂缓册封'));
+    const choice = postpone || choices[0];
     assert.ok(choice, '待决事件必须有可点击的选项');
     choice.click();
     await new Promise(resolve => setTimeout(resolve, 135));
+  }
+  // Let delayed battle and court dialogs appear before using their normal controls.
+  const waitingForDecision = () => window.eval(`
+    _marchAnimating || _pendingBattleAnimations.length
+    || _pendingBattleConfirms.length || _currentBattleConfirm
+    || _battleReports.length || _currentBattleReport
+    || _activeCourtCouncil || window._pendingCourtCouncil
+  `);
+  for (let attempt = 0; waitingForDecision(); attempt++) {
+    assert.ok(attempt < 300, 'Battle reports and scheduled court must finish before advancing');
+    const battle = window.document.querySelector('#battleConfirmModal');
+    const report = window.document.querySelector('#battleModal');
+    const court = window.document.querySelector('#courtModal');
+    if (battle.style.display === 'flex') {
+      const retreat = battle.querySelector('#bcBtnRetreat');
+      (retreat.disabled ? battle.querySelector('#bcBtnFight') : retreat).click();
+    } else if (report.style.display === 'flex') {
+      report.querySelector('.br-btn-row button').click();
+    } else if (court.style.display === 'flex') {
+      const count = court.querySelectorAll('.court-card').length >= 3 ? 2 : 1;
+      for (let index = 0; index < count; index++) court.querySelectorAll('.court-card')[index].click();
+      court.querySelector('#_courtBtnOk').click();
+      assert.equal(court.style.display, 'none');
+    }
+    await new Promise(resolve => setTimeout(resolve, 50));
   }
   const before = state.turn;
   await window.nextTurn();
