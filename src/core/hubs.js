@@ -45,7 +45,7 @@ function checkEventPromises(){
     if(p.type==='C4_unrest' && p._c4data){
       const city = G.cities[p._c4data.cityId];
       if(!city || city.fac!==fid){ fulfilled.push({p, reason:'城市丢失'}); return false; }
-      if((city.gentry||50) >= 30){ fulfilled.push({p, reason:'豪族已安抚', target:city.name}); return false; }
+      if((city.gentry ?? 50) >= 30){ fulfilled.push({p, reason:'豪族已安抚', target:city.name}); return false; }
       return true;
     }
     if(!gen) return false; // 武将已不在势力，静默清除
@@ -143,7 +143,7 @@ function checkEventPromises(){
     if(p.type==='C4_unrest' && p._c4data){
       const city = G.cities[p._c4data.cityId];
       const fid = p.fid || G.playerFac;
-      if(city && city.fac===fid && (city.gentry||50) < 30){
+      if(city && city.fac===fid && (city.gentry ?? 50) < 30){
         city.garrison = 0;
         city.morale = Math.max(0, city.morale - 25);
         city.pop = Math.floor(city.pop * 0.95);

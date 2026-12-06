@@ -795,7 +795,7 @@ const EVENT_DEFS = [
       if(Math.random() >= 0.10) return false;
       for(const city of Object.values(G.cities)){
         if(city.fac !== fid) continue;
-        if((city.gentry||50) >= 30) continue;
+        if((city.gentry ?? 50) >= 30) continue;
         const reg = CITY_TO_STATE[city.id];
         const gentryFacId = reg ? STATE_TO_GENTRY_FAC[reg] : null;
         if(!gentryFacId) continue;
@@ -839,14 +839,14 @@ const EVENT_DEFS = [
           disabled: gold<400,
           effect(){
             safeSub(G.factions[fid].res, 'gold', 400);
-            c.gentry = Math.min(100, (c.gentry||50)+15);
+            c.gentry = Math.min(100, (c.gentry ?? 50)+15);
             c.morale = Math.min(100, c.morale+5);
           }},
         { label:'② 换本地士族太守', desc:`豪族+12${canReplace?'':' ⚠本旬无可任免人选'}`,
           disabled: !canReplace,
           effect(){
             if(!setPrefect(c.id, best.name)) return;
-            c.gentry = Math.min(100, (c.gentry||50)+12);
+            c.gentry = Math.min(100, (c.gentry ?? 50)+12);
           }},
         { label:'③ 不管', desc:`6旬后若豪族仍<30则暴动（城防清零、民心-25、人口-5%）`,
           effect(){

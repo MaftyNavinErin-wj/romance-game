@@ -97,7 +97,7 @@ async function readUnrest(page, year, support) {
 
   assert.equal(result.promisedAt, 1);
   assert.equal(result.deadline, 7);
-  if (support === 1 || process.argv.includes('--verify')) {
+  if (support < 30) {
     assert.deepEqual(result.atDeadline, result.before);
     assert.deepEqual(result.after, {
       turn: 8, pending: 0, garrison: 0, morale: Math.max(0, result.before.morale - 25),
@@ -121,8 +121,26 @@ async function readMigrationUnrest(page) {
     city.gentry = _aggregateGentry(city);
     const destination = getMigrateTargets(city.id)[0];
     const def = EVENT_DEFS.find(candidate => candidate.id === 'gentry_unrest');
+    const naturalRandom = Math.random;
+    const liveInfluence = calcFactionInfluence;
+    const prefect = city.prefect;
+    let trigger;
+    try {
+      Math.random = () => 0;
+      calcFactionInfluence = () => ({ factions: {}, total: 0 });
+      city.prefect = null;
+      trigger = [undefined, 30, 1, 0].map(support => {
+        city.gentry = support;
+        return def.condition(fid)?.city?.id === city.id;
+      });
+    } finally {
+      Math.random = naturalRandom;
+      calcFactionInfluence = liveInfluence;
+      city.prefect = prefect;
+      city.gentry = _aggregateGentry(city);
+    }
     _showEventToPlayer({ def, ctx: { city, fid, localGentryGens: [] } });
-    return { cityId: city.id, destination, stage: getStage(fid), support: city.gentry };
+    return { cityId: city.id, destination, stage: getStage(fid), support: city.gentry, trigger };
   });
   await page.getByText(/③ 不管/).click();
   await page.evaluate(id => {
@@ -152,6 +170,7 @@ async function readMigrationUnrest(page) {
   await page.locator('#btnTurn').click();
   await page.waitForFunction(() => !!window.__scenarioMigrationResult);
   const checked = await page.evaluate(() => window.__scenarioMigrationResult);
+  assert.deepEqual(prepared.trigger, [false, false, true, true]);
   assert.equal(prepared.support, 1);
   assert.equal(migrated.support, 0);
   assert(migrated.counties.every(value => value === 0));
@@ -159,7 +178,7 @@ async function readMigrationUnrest(page) {
     [checked.turn, checked.support, checked.promisesBefore, checked.remaining], [8, 0, 1, 0],
   );
   console.log(JSON.stringify({ prepared, migrated, checked }));
-  assert.match(checked.outcome, process.argv.includes('--verify') ? /豪族暴动/ : /豪族已安抚/);
+  assert.match(checked.outcome, /豪族暴动/);
 }
 async function main() {
   const executablePath = [
@@ -185,7 +204,7 @@ async function main() {
       await page.context().close();
     }
     for (const year of [190, 214]) {
-      for (const support of [1, 0]) {
+      for (const support of [1, 0, 30, undefined]) {
         const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
         await page.goto(pathToFileURL(resolve(__dirname, '../../../project_romance_v181.html')).href);
         await start(page, year);
