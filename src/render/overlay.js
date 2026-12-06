@@ -283,9 +283,22 @@ function _renderOvBase(){
 
 // ─── 势力范围：水墨晕染风，中心浓边缘淡 ───
 const _OV_FAC_RGB = {
-  wei:{r:55,g:85,b:125}, shu:{r:45,g:95,b:60}, wu:{r:150,g:55,b:40}, nanman:{r:139,g:105,b:20}
+  wei:{r:55,g:85,b:125,name:'曹魏'}, shu:{r:45,g:95,b:60,name:'蜀汉'},
+  wu:{r:150,g:55,b:40,name:'孫吳'}, nanman:{r:139,g:105,b:20,name:'南蛮'}
 };
 function renderOverlayFaction(){
+  const palette = {};
+  for(const fid of getScenarioFactions()){
+    const def = getFactionDef(fid);
+    if(_OV_FAC_RGB[fid]){
+      palette[fid] = _OV_FAC_RGB[fid];
+    } else if(/^#[0-9a-f]{6}$/i.test(def?.color)){
+      const r = Number.parseInt(def.color.slice(1, 3), 16);
+      const g = Number.parseInt(def.color.slice(3, 5), 16);
+      const b = Number.parseInt(def.color.slice(5, 7), 16);
+      palette[fid] = { r, g, b, name: def.full || def.name };
+    }
+  }
   const terr = _buildTerritoryMap();
   const hexes = [];
   for(let c=0; c<HEX_COLS; c++){
@@ -304,7 +317,7 @@ function renderOverlayFaction(){
     const fogLv = _playerFogLevelAtKey(k);
     if(fogLv === FOG_UNEXPLORED) return;
     const displayFac = _overlayKnownFac(cityId, fac);
-    const fc = _OV_FAC_RGB[displayFac]; if(!fc) return;
+    const fc = palette[displayFac]; if(!fc) return;
     const {col, row} = hparse(k);
     const px = hexToPixel(col, row);
     const maxR = (_OV_RADIUS[cityDef.size]||5) + (cityDef.isCapital?2:0);
@@ -312,7 +325,6 @@ function renderOverlayFaction(){
     const alpha = (0.55 - (dist/maxR) * 0.37) * (fogLv === FOG_VISIBLE ? 1 : 0.58);
     hexes.push(`<path d="${HEX_PATH}" transform="translate(${px.x.toFixed(1)},${px.y.toFixed(1)})" fill="rgba(${fc.r},${fc.g},${fc.b},${alpha.toFixed(2)})" stroke="rgba(${fc.r},${fc.g},${fc.b},.06)" stroke-width=".3"/>`);
   });
-  const FAC_NAME={wei:'曹魏',shu:'蜀汉',wu:'孫吳',nanman:'南蛮'};
   const centers = {};
   CITIES_DEF.forEach(def => {
     const city = G.cities[def.id]; if(!city || !city.fac || city.fac==='rebel') return;
@@ -322,10 +334,9 @@ function renderOverlayFaction(){
     const px = hexToPixel(def.q, def.r);
     centers[displayFac].sx += px.x; centers[displayFac].sy += px.y; centers[displayFac].n++;
   });
-  Object.entries(FAC_NAME).forEach(([fac,name]) => {
+  Object.entries(palette).forEach(([fac,fc]) => {
     const c = centers[fac]; if(!c || !c.n) return;
-    const fc = _OV_FAC_RGB[fac]||{r:80,g:65,b:40};
-    hexes.push(`<text x="${(c.sx/c.n).toFixed(0)}" y="${(c.sy/c.n).toFixed(0)}" text-anchor="middle" font-family="ZCOOL XiaoWei,Noto Serif SC,serif" font-size="30" font-weight="900" fill="rgba(${fc.r},${fc.g},${fc.b},.18)" pointer-events="none" letter-spacing="10px">${name}</text>`);
+    hexes.push(`<text x="${(c.sx/c.n).toFixed(0)}" y="${(c.sy/c.n).toFixed(0)}" text-anchor="middle" font-family="ZCOOL XiaoWei,Noto Serif SC,serif" font-size="30" font-weight="900" fill="rgba(${fc.r},${fc.g},${fc.b},.18)" pointer-events="none" letter-spacing="10px">${_escapeInlineText(fc.name)}</text>`);
   });
   return hexes.join('');
 }
