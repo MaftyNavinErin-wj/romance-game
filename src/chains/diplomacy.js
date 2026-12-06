@@ -1988,10 +1988,10 @@ function _execSchemeRumor(fid, act) {
   if (!G.strategyCD?.[fid] || G.strategyCD[fid].rumor > 0) return false;
   const fac = G.factions[fid];
   if (fac.res.gold < 600) return false;
-  safeSub(fac.res, 'gold', 600);
   const targetCities = Object.values(G.cities).filter(c => c.fac === target);
   const city = (cityId && G.cities[cityId]?.fac === target) ? G.cities[cityId] : targetCities.sort((a, b) => b.pop - a.pop)[0];
   if (!city) return false;
+  safeSub(fac.res, 'gold', 600);
   const rate = _useStrategyRate(fid, 0.45);
   if (Math.random() < rate) {
     city.morale = Math.max(0, (city.morale || 50) - 20);
