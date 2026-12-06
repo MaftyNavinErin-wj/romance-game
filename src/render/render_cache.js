@@ -57,6 +57,7 @@ function toggleMapStyle() {
   const existingRoot = document.getElementById('mapRoot');
   if(existingRoot) existingRoot.remove();
   renderMap();
+  if(_activeOverlay) renderOverlay();
 }
 
 function _buildStaticMapCache() {
