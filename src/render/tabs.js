@@ -1163,13 +1163,11 @@ function renderDipTab(c){
           const _hasAgr = hasTradeAgreement(fid, other);
           if(_hasAgr){
             // 已有通商——显示收入+中止按钮
-            const _otherCities = Object.values(G.cities).filter(c=>c.fac===other).length;
             const _dk2 = fid<other?fid+'-'+other:other+'-'+fid;
-            const _d2 = G.diplo[_dk2];
-            const _allyM = _d2&&_d2.status==='ally'?1.2:1.0;
-            const _inc = Math.floor(_otherCities * 5 * _allyM);
+            const _isAlly = G.diplo[_dk2]?.status === 'ally';
+            const _inc = calcTradeAgrPartnerIncome(fid, other);
             return '<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:4px">' +
-              '<span style="font-size:9px;color:#1a7a3a">📦 通商中（+'+_inc+'金/旬'+ (_allyM>1?' 盟友+20%':'') +'）</span>' +
+              '<span style="font-size:9px;color:#1a7a3a">📦 通商中（+'+_inc+'金/旬'+ (_isAlly?' 盟友+20%':'') +'）</span>' +
               '<button onclick="cancelTradeAgreement(\''+other+'\')" class="dip-btn dip-btn-warn" style="font-size:8px;padding:1px 5px" title="中止通商：好感-8，信誉-3">❌ 中止</button>' +
               '</div>';
           }
