@@ -98,6 +98,8 @@ function _exitGame(){
 }
 
 function backToTitle(){
+  _restoreClaudeAISaveState();
+  _resetTurnOverlay();
   clearMapInteraction();
   // 清理游戏地图
   const mr = document.getElementById('mapRoot');

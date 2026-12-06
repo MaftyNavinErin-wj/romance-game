@@ -176,6 +176,7 @@ function runRebelAI(){
  * AI 主函数
  */
 async function runAI(){
+  const gameEpoch = _claudeAIGameEpoch;
   // 快进模式下玩家势力也托管给AI，实现完全对等的模拟
   const aiFacs = _fastForward
     ? getScenarioFactions()
@@ -197,6 +198,7 @@ async function runAI(){
           callClaudeAPI(fid),
           new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), isStrat ? 30000 : 15000))
         ]);
+        if(gameEpoch !== _claudeAIGameEpoch) return;
         if(result?.actions?.length){
           const stats = executeClaudeActions(fid, result.actions);
           // ★ v159: 记录成功执行的指令到战略记忆
@@ -216,6 +218,7 @@ async function runAI(){
         }
         console.warn(`[ClaudeAI] ${fid} fallback到规则AI（无有效指令）`);
       } catch(e){
+        if(gameEpoch !== _claudeAIGameEpoch) return;
         console.warn(`[ClaudeAI] ${fid} fallback到规则AI:`, e.message);
       }
     } else if(_claudeAI.enabled && fid !== G.playerFac && _facCityCount < 2){
@@ -299,7 +302,14 @@ function _hasUnresolvedPlayerDecision(){
     || !!_currentBattleConfirm || _pendingBattleConfirms.length > 0;
 }
 
+function _resetTurnOverlay(){
+  document.getElementById('turnOv')?.classList.remove('show');
+  const button = document.getElementById('btnTurn');
+  if(button) button.disabled = false;
+}
+
 async function nextTurn(){
+  const gameEpoch = _claudeAIGameEpoch;
   if(_marchAnimating) return; // ★ v99: 行军动画中不可推进
   // ★ v130: 事件弹窗阻塞
   if(G._pendingEvent){ showNotif('请先处理当前事件','warn'); return; }
@@ -393,6 +403,7 @@ async function nextTurn(){
   }
 
   if(!_fastForward) await sleep(350);
+  if(gameEpoch !== _claudeAIGameEpoch) return;
 
   // 清除本旬已弹城市记录，重新检测
   _shownCities.clear();
@@ -428,6 +439,7 @@ async function nextTurn(){
   // ★ v100: 重置AI战斗去重集合（在runAI之前清空，确保本旬AI决策用干净状态）
   _aiBattleProcessedThisTurn.clear();
   await runAI();
+  if(gameEpoch !== _claudeAIGameEpoch) return;
   runRebelAI(); // 叛军AI（C1）
   // 非城节点的 halt 部队：仅对"真正无目标的游离部队"自动回城
   // ★ v79 修复：不再强制回城被友军/敌军阻挡而halt的部队（保留其战术位置）
@@ -687,6 +699,7 @@ async function nextTurn(){
   }
 
   await sleep(250);
+  if(gameEpoch !== _claudeAIGameEpoch) return;
   ov.classList.remove('show');
   btn.disabled=false;
   renderAll();

@@ -115,7 +115,10 @@ function _getClaudeAISaveState() {
   return Object.fromEntries(_CLAUDE_AI_SAVE_FIELDS.map(field => [field, _claudeAI[field]]));
 }
 
+let _claudeAIGameEpoch = 0;
+
 function _restoreClaudeAISaveState(saved) {
+  _claudeAIGameEpoch++;
   for (const field of _CLAUDE_AI_SAVE_FIELDS) {
     _claudeAI[field] = saved?.[field] ?? {};
   }
@@ -1227,6 +1230,7 @@ stale越高的城市情报越过期。对stale>8的邻接敌城，不要基于�
 
 /** ── API调用（支持 Anthropic / OpenAI 两种格式）★v159: 战略/战术双模式 ── */
 async function callClaudeAPI(fid) {
+  const gameEpoch = _claudeAIGameEpoch;
   // ★ v159: 决策节奏——判断战略旬 vs 战术旬
   const isStrategic = _isStrategicTurn(fid);
   let sysPrompt, userMsg;
@@ -1285,6 +1289,7 @@ async function callClaudeAPI(fid) {
     const r = await fetch(fetchUrl, { method: 'POST', headers, body });
     if (!r.ok) { console.error('[ClaudeAI] API error:', r.status, await r.text()); return null; }
     const data = await r.json();
+    if(gameEpoch !== _claudeAIGameEpoch) return null;
     return fmt === 'openai' ? _parseOpenAIResponse(data, fid) : _parseClaudeResponse(data, fid);
   } catch (e) { console.error('[ClaudeAI] callClaudeAPI failed:', e); return null; }
 }
@@ -1325,6 +1330,7 @@ function _parseOpenAIResponse(data, fid) {
 
 /** ── Artifact内置调用（无需Key） ── */
 async function callClaudeArtifact(fid) {
+  const gameEpoch = _claudeAIGameEpoch;
   // ★ v159fix: 与callClaudeAPI统一，区分战略/战术旬
   const isStrategic = _isStrategicTurn(fid);
   let sysPrompt, userMsg;
@@ -1351,6 +1357,7 @@ async function callClaudeArtifact(fid) {
     });
     if (!r.ok) { console.error('[ClaudeAI-Artifact] API error:', r.status, await r.text()); return null; }
     const data = await r.json();
+    if(gameEpoch !== _claudeAIGameEpoch) return null;
     return _parseClaudeResponse(data, fid);
   } catch (e) { console.error('[ClaudeAI-Artifact] failed:', e); return null; }
 }
