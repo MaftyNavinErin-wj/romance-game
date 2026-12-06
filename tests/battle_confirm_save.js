@@ -83,6 +83,8 @@ async function main() {
     await retreatPage.goto(page.url(), { waitUntil: 'domcontentloaded' });
     await startWei(retreatPage);
     await queueBattle(retreatPage);
+    // Pin the successful retreat roll for the save-after-retreat control.
+    await retreatPage.evaluate(() => { Math.random = () => 0.01; });
     await showBattle(retreatPage);
     assert.equal(await retreatPage.evaluate(() => saveToSlot(3)), false);
     const retreat = retreatPage.locator('#bcBtnRetreat');
