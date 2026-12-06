@@ -2,8 +2,8 @@
 const assert = require('node:assert/strict');
 const { launchGame } = require('../../visual_common');
 
-async function run() {
-  const { browser, context, page: title } = await launchGame('full-audit-start-roster');
+async function run(launch = launchGame) {
+  const { browser, context, page: title } = await launch('full-audit-start-roster');
   const failures = [];
   try {
     const scenarios = await title.evaluate(() => Object.values(SCENARIOS).map(scenario => ({
@@ -71,4 +71,8 @@ async function run() {
     await browser.close();
   }
 }
-run().catch(error => { console.error(error); process.exitCode = 1; });
+if (require.main === module) {
+  run().catch(error => { console.error(error); process.exitCode = 1; });
+}
+
+module.exports = { run };

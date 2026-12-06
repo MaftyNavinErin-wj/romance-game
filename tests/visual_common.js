@@ -46,7 +46,7 @@ function createConsoleCollector(page) {
   };
 }
 
-async function launchGame(testName) {
+async function launchGame(testName, configureContext) {
   const artifactDir = ensureArtifactDir(testName);
   const browser = await chromium.launch({
     executablePath: findChromeExecutable(),
@@ -66,6 +66,7 @@ async function launchGame(testName) {
     };
   });
 
+  if (configureContext) await configureContext(context, browser);
   const page = await context.newPage();
   const consoleCollector = createConsoleCollector(page);
   await page.goto(pathToFileURL(HTML_PATH).href, { waitUntil: 'domcontentloaded' });
