@@ -5,17 +5,16 @@ const { launchGame } = require('../../visual_common');
 
 const action = (page, value) => page.locator(`[onclick="${value}"]:visible`).first();
 
-async function run(twoSquads) {
+async function run({ twoSquads = false, quality = 80, level = 15, recruitLevel = 5 }) {
   const { browser, page } = await launchGame('../../audit/full/army');
   try {
     await page.locator('#titleScreen .primary').click();
     await action(page, "onScenarioSelect('214')").click();
     await action(page, "startAs('wei','214')").click();
     if (await page.locator('.tut-skip').isVisible()) await page.locator('.tut-skip').click();
-    const unitId = await page.evaluate(mixed => {
-      // Keep the two scenarios identical except for one additional squad.
+    const unitId = await page.evaluate(({ mixed, quality, level }) => {
       const city = G.cities.liangzhou;
-      city.popQuality = 80;
+      city.popQuality = quality;
       const unit = createUnit({
         fac: 'wei',
         spawnCityId: 'liangzhou',
@@ -24,19 +23,20 @@ async function run(twoSquads) {
           ...(mixed ? [{ genName: '牛金', type: 'light', troops: 5000, maxTroops: 5000, morale: 80 }] : []),
         ],
       });
-      unit.level = 15;
+      unit.level = level;
       unit.mobilizingTurns = 0;
       unit.status = 'garrison';
       G.units.push(unit);
       renderAll();
       return unit.id;
-    }, twoSquads);
+    }, { mixed: twoSquads, quality, level });
     const read = () => page.evaluate(id => {
       const unit = G.units.find(candidate => candidate.id === id);
       return {
         level: unit.level, troops: unit.squads.map(squad => squad.troops),
         capacity: unit.squads.map(squad => squad.maxTroops), mobilizing: unit.mobilizingTurns,
         gold: G.factions.wei.res.gold, iron: G.factions.wei.res.iron,
+        quality: G.cities.liangzhou.popQuality, population: G.cities.liangzhou.pop,
       };
     }, unitId);
     await action(page, `onUnitLeftClick('${unitId}',event)`).click();
@@ -50,6 +50,8 @@ async function run(twoSquads) {
     const after = await read();
     await modal.waitFor({ state: 'hidden' });
     const cityLevel = Number(preview[1]);
+    assert.equal(cityLevel, recruitLevel, '新兵等级应包含本次扩编的兵源质量变化');
+    assert.equal(Number(preview[2]), before.level);
     const oldTotal = before.troops.reduce((sum, troops) => sum + troops, 0);
     const expected = Math.round((oldTotal * before.level + 1000 * cityLevel) / (oldTotal + 1000));
     const observed = { twoSquads, preview: Number(preview[3]), cityLevel, expected, before, after };
@@ -58,6 +60,7 @@ async function run(twoSquads) {
     assert.deepEqual(after.troops, twoSquads ? [2000, 5000] : [2000]);
     assert.deepEqual(after.capacity, after.troops);
     assert.equal(after.mobilizing, 1);
+    assert.equal(after.quality, before.quality - 1000 / before.population * 100);
     assert.deepEqual([before.gold - after.gold, before.iron - after.iron], [227, 9]);
     assert.equal(observed.preview, after.level, '同一次扩编的部队等级预览应和执行结果一致');
   } finally {
@@ -66,12 +69,17 @@ async function run(twoSquads) {
 }
 
 async function main() {
-  for (const twoSquads of [false, true]) {
+  const cases = {
+    'single-squad': {},
+    'two-squads': { twoSquads: true },
+    'quality-threshold': { quality: 70.01, level: 14, recruitLevel: 4 },
+  };
+  for (const [name, options] of Object.entries(cases)) {
     try {
-      await run(twoSquads);
-      console.log(`PASS ${twoSquads ? 'two-squads' : 'single-squad'}`);
+      await run(options);
+      console.log(`PASS ${name}`);
     } catch (error) {
-      console.error(`FAIL ${twoSquads ? 'two-squads' : 'single-squad'}`, error);
+      console.error(`FAIL ${name}`, error);
       process.exitCode = 1;
     }
   }
