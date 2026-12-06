@@ -33,6 +33,11 @@ function install(directory, root) {
 
     browser.newContext = async (...contextArgs) => {
       const context = await newContext(...contextArgs);
+      // Use the page's local font fallbacks in offline coverage runs.
+      await context.route(
+        url => url.href === 'https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=ZCOOL+XiaoWei&display=swap',
+        route => route.fulfill({ contentType: 'text/css', body: '' })
+      );
       const newPage = context.newPage.bind(context);
       const closeContext = context.close.bind(context);
       const contextCaptures = new Set();
