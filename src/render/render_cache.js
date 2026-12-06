@@ -362,7 +362,7 @@ function _cityRenderStyle(def, city, fogLv) {
 }
 
 function _getCitySvgCache(layer = 'known') {
-  if (jianghanView && layer === 'known') return jianghanCityLabels();
+  if (mapRegionView && layer === 'known') return regionCityLabels();
   const meta = _cityCacheMeta[layer];
   const fogVersion = (typeof _fogCacheVersion !== 'undefined') ? _fogCacheVersion : 0;
   if (

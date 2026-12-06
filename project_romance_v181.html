@@ -584,10 +584,11 @@ header{background:rgba(235,225,205,.98);border-bottom:1px solid rgba(80,65,40,.2
 .thp-sec-body .formula{display:inline-block;padding:3px 8px;margin:4px 0;background:rgba(80,65,40,.04);border:1px solid rgba(80,65,40,.12);font-family:monospace;font-size:10px;color:rgba(44,36,22,.7);letter-spacing:.5px;word-break:break-all}
 
 .map-region-open .map-wrap{container-type:size;background:#30362b}
-.map-region-open #mapSvg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100cqw,150cqh);height:min(100cqh,66.6667cqw);overflow:hidden}
+.map-region-open #mapSvg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100cqw,var(--region-fit-width));height:min(100cqh,var(--region-fit-height));overflow:hidden}
 .map-region-open .national-map-tools,.map-region-open #overlayBtns,.map-region-open #ovRoot{display:none!important}
 .map-region-open #unitPathsLayer path,.map-region-open #moveLayer path{vector-effect:non-scaling-stroke}
-#region-jianghan{margin-left:8px;white-space:nowrap}
+#region-jianghan{margin-left:8px}
+.region-btn{white-space:nowrap}
 @media(max-width:800px){
   .map-region-open .app{grid-template-rows:auto minmax(0,1fr) 40px;min-width:0}
   .map-region-open header{flex-wrap:wrap;gap:4px;padding:5px 8px;min-width:0}
@@ -603,7 +604,8 @@ header{background:rgba(235,225,205,.98);border-bottom:1px solid rgba(80,65,40,.2
 <header>
   <div style="display:flex;align-items:center">
     <span class="logo">苍生问策</span>
-    <button class="btn-save-hdr" id="region-jianghan" onclick="toggleJianghanMap()" aria-pressed="false" title="切换江汉与全国地图">江汉</button>
+    <button class="btn-save-hdr region-btn" id="region-jianghan" onclick="toggleRegionMap('jianghan')" aria-pressed="false" title="切换江汉与全国地图">江汉</button>
+    <button class="btn-save-hdr region-btn" id="region-qinling" onclick="toggleRegionMap('qinling')" aria-pressed="false" title="切换秦岭与全国地图">秦岭</button>
     <span class="logo-sub">三国·苍生问策 v1.6.7</span>
   </div>
   <div class="hdr-c">

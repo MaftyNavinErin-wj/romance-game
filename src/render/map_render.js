@@ -155,7 +155,7 @@ function _renderMoveRange() {
 function renderMap(){
   const svg = document.getElementById('mapSvg');
   if (!svg) return;
-  svg.setAttribute('viewBox', jianghanView ? '0 0 960 ' + jianghanView.rect.height * _mapScale : '0 0 960 740');
+  svg.setAttribute('viewBox', mapRegionView ? '0 0 960 ' + mapRegionView.rect.height * _mapScale : '0 0 960 740');
   svg.oncontextmenu = onMapRightClick;
   svg.onclick = handleMapClick;
   svg.style.cursor = G.selUnitId ? 'crosshair' : 'default';
@@ -225,7 +225,7 @@ function renderMap(){
   h += `<rect width="960" height="740" fill="url(#parchment-grad)"/>`;
 
   // ─── 静态地图层缓存（地形+道路+州名，只建一次） ───
-  h += jianghanView ? jianghanTerrainLayer() : _getStaticMapCache();
+  h += mapRegionView ? regionTerrainLayer() : _getStaticMapCache();
 
   // ─── 粮草输送点（不做地图视觉体现） ───
 
@@ -322,7 +322,7 @@ function getUnitDisplayPos(unit){
 
 function marchLineGeometry(start, steps) {
   const points = [start, ...steps.map(p => hexToPixel(p.col, p.row))];
-  if (jianghanView) return 'path d="' + routeStroke(points) + '"';
+  if (mapRegionView) return 'path d="' + routeStroke(points) + '"';
   return 'polyline points="' + points.map(p => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ') + '"';
 }
 

@@ -1,48 +1,73 @@
 // The regional plate and the national map share world coordinates and the current game.
 // Only the camera is saved when switching views.
-let jianghanView = null;
-const JIANGHAN_TERRAIN = 'prototypes/corridor/jianghan.webp';
+let mapRegionView = null;
+const MAP_REGIONS = {
+  jianghan: {name:'江汉',image:'prototypes/corridor/jianghan.webp',aspect:1536/1024,
+    cityIds:['xiangyang','jingzhou','wuchang'],rect:jianghanRect},
+  qinling: {name:'秦岭',image:'prototypes/atlas/qinling.webp',aspect:187/154,
+    rect:()=>({x:193,y:193,width:187,height:154})}
+};
 
-function toggleJianghanMap() {
+function jianghanRect() {
+  const city = CITY_MAP.xiangyang;
+  const anchor = hexToPixel(city.q, city.r);
+  const sx = (hexToPixel(city.q + 1, city.r).x - anchor.x) / 89;
+  const sy = (hexToPixel(city.q, city.r + 1).y - anchor.y) / 94;
+  return {x: anchor.x - 570*sx, y: anchor.y - 160*sy, width: 1536*sx, height: 1024*sy};
+}
+
+function toggleRegionMap(id) {
+  if (!G.playerFac || _marchAnimating) return;
+  setMapRegion(mapRegionView?.id === id ? null : id);
+}
+
+function setMapRegion(id) {
   const svg = document.getElementById('mapSvg');
-  if (!svg || !G.playerFac || _marchAnimating) return;
-  if (jianghanView) {
-    [_mapScale, _mapTx, _mapTy] = jianghanView.previous;
-    jianghanView = null;
+  if (!svg) return;
+  if (!id) {
+    if (!mapRegionView) return;
+    [_mapScale, _mapTx, _mapTy] = mapRegionView.previous;
+    mapRegionView = null;
   } else {
-    const city = CITY_MAP.xiangyang;
-    const anchor = hexToPixel(city.q, city.r);
-    const sx = (hexToPixel(city.q + 1, city.r).x - anchor.x) / 89;
-    const sy = (hexToPixel(city.q, city.r + 1).y - anchor.y) / 94;
-    const rect = {x: anchor.x - 570*sx, y: anchor.y - 160*sy, width: 1536*sx, height: 1024*sy};
-    jianghanView = {rect, previous: [_mapScale, _mapTx, _mapTy]};
+    const region = MAP_REGIONS[id];
+    const rect = region.rect();
+    const previous = mapRegionView?.previous ?? [_mapScale, _mapTx, _mapTy];
+    mapRegionView = {id, rect, previous};
     _mapScale = 960 / rect.width;
     _mapTx = -rect.x * _mapScale;
     _mapTy = -rect.y * _mapScale;
+    svg.style.setProperty('--region-fit-width', 100*region.aspect + 'cqh');
+    svg.style.setProperty('--region-fit-height', 100/region.aspect + 'cqw');
   }
-  document.body.classList.toggle('map-region-open', !!jianghanView);
-  const button = document.getElementById('region-jianghan');
-  button.textContent = jianghanView ? '全国图' : '江汉';
-  button.setAttribute('aria-pressed', String(!!jianghanView));
-  svg.setAttribute('preserveAspectRatio', jianghanView ? 'none' : 'xMidYMid meet');
+  document.body.classList.toggle('map-region-open', !!mapRegionView);
+  for (const [key,region] of Object.entries(MAP_REGIONS)) {
+    const button = document.getElementById('region-'+key);
+    button.textContent = id === key ? '全国图' : region.name;
+    button.setAttribute('aria-pressed', String(id === key));
+  }
+  svg.setAttribute('preserveAspectRatio', mapRegionView ? 'none' : 'xMidYMid meet');
   svg.replaceChildren();
   hideTip();
   renderMap();
   renderOverlay();
 }
 
-function jianghanTerrainLayer() {
-  const {x,y,width,height} = jianghanView.rect;
-  return `<image id="jianghan-ground" href="${JIANGHAN_TERRAIN}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="none" pointer-events="none"/>`;
+function regionTerrainLayer() {
+  const {id,rect:{x,y,width,height}} = mapRegionView;
+  return `<image id="${id}-ground" href="${MAP_REGIONS[id].image}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="none" pointer-events="none"/>`;
 }
 
-function jianghanCityLabels() {
-  return ['xiangyang', 'jingzhou', 'wuchang'].map(id => {
-    const def = CITY_MAP[id], city = G.cities[id];
+function regionCityLabels() {
+  const {id:regionId,rect} = mapRegionView;
+  const cityIds = MAP_REGIONS[regionId].cityIds;
+  return CITIES_DEF.map(def => {
+    const id = def.id, city = G.cities[id];
+    if (!city || (cityIds && !cityIds.includes(id))) return '';
+    const {x,y} = hexToPixel(def.q,def.r);
+    if (x < rect.x || x > rect.x+rect.width || y < rect.y || y > rect.y+rect.height) return '';
     const fog = G.fog?.[G.playerFac];
     const level = fog ? (fog[hkey(def.q,def.r)] ?? FOG_UNEXPLORED) : FOG_VISIBLE;
     const style = _cityRenderStyle(def,city,level);
-    const {x,y} = hexToPixel(def.q,def.r);
     const click = style.fogKind === 'unexplored' ? 'pointer-events="none"' :
       `onclick="event.stopPropagation();handleCityClick('${id}')" style="cursor:pointer"`;
     return `<g class="city-g" data-city="${id}" transform="translate(${x},${y})" opacity="${style.opacity}" ${click}>

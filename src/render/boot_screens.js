@@ -98,6 +98,7 @@ function _exitGame(){
 }
 
 function backToTitle(){
+  if(mapRegionView) setMapRegion(null);
   // ★ v154fix M3: 清理document级事件监听器，防止累积
   if(window._mapDocMouseMove) { document.removeEventListener('mousemove', window._mapDocMouseMove); window._mapDocMouseMove = null; }
   if(window._mapDocMouseUp) { document.removeEventListener('mouseup', window._mapDocMouseUp); window._mapDocMouseUp = null; }
