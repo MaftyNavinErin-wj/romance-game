@@ -1,0 +1,295 @@
+{
+  "definitions": 27,
+  "shown": 73,
+  "original": 27,
+  "clicked": 46,
+  "blocked": [],
+  "failures": [],
+  "options": [
+    {
+      "id": "gen_restless",
+      "index": 1,
+      "label": "② 委以重任",
+      "ceremony": false
+    },
+    {
+      "id": "gen_restless",
+      "index": 2,
+      "label": "③ 温言安抚",
+      "ceremony": false
+    },
+    {
+      "id": "gen_conflict",
+      "index": 0,
+      "label": "① 力挺甘宁，斥凌统",
+      "ceremony": false
+    },
+    {
+      "id": "gen_conflict",
+      "index": 1,
+      "label": "② 力挺凌统，斥甘宁",
+      "ceremony": false
+    },
+    {
+      "id": "gen_overpowered",
+      "index": 1,
+      "label": "② 召回述职",
+      "adjustment": "move the qualifying commander to nearby open land",
+      "ceremony": false
+    },
+    {
+      "id": "gen_overpowered",
+      "index": 2,
+      "label": "③ 遣使慰劳",
+      "ceremony": false
+    },
+    {
+      "id": "gen_overpowered",
+      "index": 3,
+      "label": "④ 不予理会",
+      "ceremony": false
+    },
+    {
+      "id": "gen_overpowered",
+      "index": 0,
+      "label": "① 赐金安抚",
+      "adjustment": "give the qualifying commander a vacant office",
+      "ceremony": false
+    },
+    {
+      "id": "gen_referral",
+      "index": 1,
+      "label": "② 婉拒",
+      "ceremony": false
+    },
+    {
+      "id": "gentry_offer",
+      "index": 1,
+      "label": "② 接受并换本地太守",
+      "ceremony": false
+    },
+    {
+      "id": "gentry_offer",
+      "index": 2,
+      "label": "③ 婉拒",
+      "ceremony": false
+    },
+    {
+      "id": "gentry_pressure",
+      "index": 0,
+      "label": "① 批量封官",
+      "ceremony": false
+    },
+    {
+      "id": "gentry_pressure",
+      "index": 1,
+      "label": "② 只封一人",
+      "ceremony": false
+    },
+    {
+      "id": "gentry_pressure",
+      "index": 3,
+      "label": "④ 拖延",
+      "ceremony": false
+    },
+    {
+      "id": "humble_complaint",
+      "index": 0,
+      "label": "① 破格提拔",
+      "ceremony": false
+    },
+    {
+      "id": "humble_complaint",
+      "index": 2,
+      "label": "③ 不回应",
+      "ceremony": false
+    },
+    {
+      "id": "gentry_unrest",
+      "index": 1,
+      "label": "② 换本地士族太守",
+      "ceremony": false
+    },
+    {
+      "id": "gentry_unrest",
+      "index": 2,
+      "label": "③ 不管",
+      "ceremony": false
+    },
+    {
+      "id": "general_ceremony",
+      "index": 1,
+      "label": "暂缓册封",
+      "ceremony": false
+    },
+    {
+      "id": "bronze_tower",
+      "index": 1,
+      "label": "② 遣使求亲",
+      "ceremony": false
+    },
+    {
+      "id": "bronze_tower",
+      "index": 2,
+      "label": "③ 不搞",
+      "ceremony": false
+    },
+    {
+      "id": "chu_shi_biao",
+      "index": 1,
+      "label": "② 暂缓北伐",
+      "ceremony": false
+    },
+    {
+      "id": "scout_report",
+      "index": 1,
+      "label": "② 信以为真",
+      "ceremony": false
+    },
+    {
+      "id": "scout_report",
+      "index": 2,
+      "label": "③ 派间谍深入",
+      "ceremony": false
+    },
+    {
+      "id": "lure_ambush",
+      "index": 1,
+      "label": "② 不必",
+      "ceremony": false
+    },
+    {
+      "id": "supply_crisis",
+      "index": 1,
+      "label": "② 破釜沉舟",
+      "ceremony": false
+    },
+    {
+      "id": "enemy_starving",
+      "index": 1,
+      "label": "② 趁虚进攻",
+      "ceremony": false
+    },
+    {
+      "id": "enemy_starving",
+      "index": 2,
+      "label": "③ 不必",
+      "ceremony": false
+    },
+    {
+      "id": "envoy_visit",
+      "index": 1,
+      "label": "② 接受不表态",
+      "ceremony": false
+    },
+    {
+      "id": "envoy_visit",
+      "index": 2,
+      "label": "③ 斩使立威",
+      "ceremony": false
+    },
+    {
+      "id": "distant_alliance",
+      "index": 1,
+      "label": "② 自行解决",
+      "ceremony": false
+    },
+    {
+      "id": "three_kingdoms_settled",
+      "index": 1,
+      "label": "② 趁此良机备战",
+      "ceremony": false
+    },
+    {
+      "id": "scholar_visit",
+      "index": 1,
+      "label": "② 请其著书",
+      "ceremony": false
+    },
+    {
+      "id": "scholar_visit",
+      "index": 2,
+      "label": "③ 赠礼送行",
+      "ceremony": false
+    },
+    {
+      "id": "refugee_influx",
+      "index": 1,
+      "label": "② 拒之门外",
+      "ceremony": false
+    },
+    {
+      "id": "refugee_influx",
+      "index": 2,
+      "label": "③ 择壮编军",
+      "ceremony": false
+    },
+    {
+      "id": "harvest_bounty",
+      "index": 0,
+      "label": "① 犒赏三军",
+      "ceremony": false
+    },
+    {
+      "id": "harvest_bounty",
+      "index": 2,
+      "label": "③ 开市惠民",
+      "ceremony": false
+    },
+    {
+      "id": "warrior_rivalry",
+      "index": 1,
+      "label": "② 训话压下",
+      "ceremony": false
+    },
+    {
+      "id": "warrior_rivalry",
+      "index": 2,
+      "label": "③ 放任不管",
+      "ceremony": false
+    },
+    {
+      "id": "defector_test",
+      "index": 1,
+      "label": "② 委以文职",
+      "ceremony": false
+    },
+    {
+      "id": "defector_test",
+      "index": 2,
+      "label": "③ 冷处理",
+      "ceremony": false
+    },
+    {
+      "id": "propaganda_war",
+      "index": 1,
+      "label": "② 拒绝",
+      "ceremony": false
+    },
+    {
+      "id": "reckless_trouble",
+      "index": 1,
+      "label": "② 包庇压下",
+      "ceremony": false
+    },
+    {
+      "id": "anti_corruption",
+      "index": 1,
+      "label": "② 重用本地士族",
+      "ceremony": false
+    },
+    {
+      "id": "anti_corruption",
+      "index": 2,
+      "label": "③ 搁置不理",
+      "ceremony": false
+    },
+    {
+      "id": "juxiaolian",
+      "index": 1,
+      "label": "② 驳回",
+      "ceremony": false
+    }
+  ],
+  "variants": 1
+}
