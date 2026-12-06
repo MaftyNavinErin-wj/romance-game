@@ -269,7 +269,11 @@ test('214 魏：战前确认期间键盘推进停在原旬', async () => {
       const enemy = G.units.find(unit => unit.fac === 'shu');
       player.squads.forEach(squad => { squad.troops = 20; });
       _pendingBattleConfirms.push({ playerSide: [player], enemySide: [enemy], nodeLabel: '回归测试' });
-      _showNextBattleConfirm();
+      const originalRandom = Math.random;
+      try {
+        Math.random = () => 0.01; // select a successful retreat for the post-decision turn check
+        _showNextBattleConfirm();
+      } finally { Math.random = originalRandom; }
     });
     await page.locator('#battleConfirmModal').waitFor();
     await pressTurnViaTabs(page);
