@@ -299,8 +299,8 @@ function prepare({ id, choiceIndex }) {
     cooldown: def.cooldown, category: def.category, oneTime: !!def.oneTime, turn: G.turn };
 }
 
-async function main() {
-  const { browser, context, page: title } = await launchGame('player_event_matrix');
+async function main(launch = launchGame) {
+  const { browser, context, page: title } = await launch('player_event_matrix');
   const url = title.url();
   try {
     const ids = await title.evaluate(() => EVENT_DEFS.filter(def => def.playerOnly).map(def => def.id));
@@ -355,4 +355,4 @@ if (require.main === module) {
   main().catch(error => { console.error(error); process.exitCode = 1; });
 }
 
-module.exports = { CASES, prepare };
+module.exports = { CASES, prepare, run: main };

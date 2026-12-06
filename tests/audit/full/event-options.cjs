@@ -451,8 +451,8 @@ async function assertCappedPreview(context, url, fid, baseline, otherCounties, e
   });
 }
 
-async function main() {
-  const { browser, context, page: title } = await launchGame('../../audit/full/event-options-browser');
+async function main(launch = launchGame) {
+  const { browser, context, page: title } = await launch('../../audit/full/event-options-browser');
   const url = title.url();
   const selected = process.env.PR_EVENT_OPTION_ID ? CASES.filter(([id]) => id === process.env.PR_EVENT_OPTION_ID) : CASES;
   assert.ok(selected.length, 'No matching event definitions');
@@ -581,4 +581,8 @@ async function main() {
   }
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1; });
+if (require.main === module) {
+  main().catch(error => { console.error(error); process.exitCode = 1; });
+}
+
+module.exports = { run: main };

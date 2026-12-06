@@ -1,7 +1,8 @@
 'use strict';
 
 // node --expose-internals tests/measure-source-coverage.cjs
-// Counts source-defined JavaScript function entries in the 190 and 214 smoke runs.
+// Add --browser for the Chrome roster and event matrix, or --browser-options to include event alternatives.
+// Counts source-defined JavaScript function entries in the selected runs.
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
@@ -118,13 +119,14 @@ function sourceRanges(script, byFile) {
   return ranges;
 }
 
-function report(scripts, runs) {
+function report(scripts, runs, browserMetadata) {
   const rows = [];
   const files = [];
   const unmatchedRanges = [];
   for (const script of scripts) {
     const file = path.relative(root, script.file).split(path.sep).join('/');
-    const spans = runs.map(run => sourceRanges(script, run));
+    const sourceRuns = script.inline ? runs.slice(0, scenarios.length) : runs;
+    const spans = sourceRuns.map(run => sourceRanges(script, run.byFile));
     files.push({ file, inline: script.inline });
     for (const fn of sourceFunctions(script)) {
       const counts = spans.map(ranges => {
@@ -139,7 +141,7 @@ function report(scripts, runs) {
       rows.push({ file, line: fn.line, column: fn.column, name: fn.name, inline: script.inline, counts });
     }
     spans.forEach((ranges, index) => {
-      for (const range of ranges.values()) unmatchedRanges.push({ file, scenario: scenarios[index], ...range });
+      for (const range of ranges.values()) unmatchedRanges.push({ file, run: sourceRuns[index].label, ...range });
     });
   }
   const scopes = [
@@ -156,16 +158,29 @@ function report(scripts, runs) {
         sourceFunctions: counts.length,
       };
     };
-    return [scope.name, {
+    const subset = (start, end) => summarize(row => {
+      const counts = row.counts.slice(start, end);
+      return counts.some(count => count !== null) ? Math.max(...counts) : null;
+    });
+    const suiteIndexes = scope.inline ? scenarios : runs.map(run => run.label);
+    const summary = {
       executedScriptBodies: files.filter(file => file.inline === scope.inline).length,
-      ...Object.fromEntries(scenarios.map((scenario, index) => [scenario, summarize(row => row.counts[index])])),
-      union: summarize(row => row.counts.some(count => count !== null) ? Math.max(...row.counts) : null),
-    }];
+      ...Object.fromEntries(suiteIndexes.map((label, index) => [label, summarize(row => row.counts[index])])),
+      union: subset(0, scenarios.length),
+    };
+    if (!scope.inline && browserMetadata.length) {
+      summary.browserUnion = subset(scenarios.length);
+      summary.smokeAndBrowserUnion = subset(0);
+    }
+    return [scope.name, summary];
   }));
   return {
     node: process.version,
     v8: process.versions.v8,
     scenarios,
+    browser: browserMetadata,
+    runs: runs.map(run => run.label),
+    browserScope: 'CDP starts before every harness page navigates; cache disabled per target. External entry scripts only. HTML inline, generated handlers, and fixture scripts are outside browser metrics.',
     turnsPerScenario: 50,
     countDefinition: 'AST function entry with exactly matching V8 outer range; null means V8 emitted no matching function range.',
     summary,
@@ -176,14 +191,28 @@ function report(scripts, runs) {
 }
 
 async function main() {
+  const flags = process.argv.slice(2);
+  if (flags.length > 1 || flags.some(flag => !['--browser', '--browser-options'].includes(flag))) {
+    throw new Error('Usage: node --expose-internals tests/measure-source-coverage.cjs [--browser|--browser-options]');
+  }
+  const scripts = readEntryScripts();
   const runs = [];
-  for (const scenario of scenarios) runs.push(scriptsByFile(await measureScenario(scenario)));
-  const result = report(readEntryScripts(), runs);
+  for (const label of scenarios) runs.push({ label, byFile: scriptsByFile(await measureScenario(label)) });
+  let browserMetadata = [];
+  if (flags.length) {
+    const { measureBrowser } = require('./browser-source-coverage.cjs');
+    const browserRuns = await measureBrowser(scripts, output, flags.includes('--browser-options'));
+    browserMetadata = browserRuns.map(({ label, browserVersion, pages }) => ({ label, browserVersion, pages }));
+    runs.push(...browserRuns.map(({ label, entries }) => ({ label, byFile: scriptsByFile(entries) })));
+  }
+  const result = report(scripts, runs, browserMetadata);
   fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify(result, null, 2) + '\n');
   const missed = result.functions.filter(row => !row.counts.some(count => count > 0));
   fs.writeFileSync(path.join(output, 'unhit.tsv'), [
-    'file\tline\tcolumn\tfunction\t190\t214',
-    ...missed.map(row => [row.file, row.line, row.column, row.name, ...row.counts.map(n => n ?? 'unmapped')].join('\t')),
+    ['file', 'line', 'column', 'function', ...result.runs].join('\t'),
+    ...missed.map(row => [row.file, row.line, row.column, row.name, ...result.runs.map((_, index) =>
+      index >= row.counts.length ? 'not measured' : (row.counts[index] ?? 'unmapped')
+    )].join('\t')),
   ].join('\n') + '\n');
   console.log(JSON.stringify(result.summary, null, 2));
   console.log('Reports: ' + output);
