@@ -804,11 +804,11 @@ async function fastForwardTurns(n){
   if(_aliveFF.length <= 1 && !G._victoryShown){
     G._victoryShown = true;
     const winner = _aliveFF[0];
-    if(winner === G.playerFac) setTimeout(() => showGameEndOverlay(true), 500);
-    else setTimeout(() => showGameEndOverlay(false, winner), 500);
+    if(winner === G.playerFac) scheduleGameEndOverlay(500, true);
+    else scheduleGameEndOverlay(500, false, winner);
   } else if(G.factions[G.playerFac]?._eliminated && !G._defeatShown){
     G._defeatShown = true;
-    setTimeout(() => showGameEndOverlay(false), 500);
+    scheduleGameEndOverlay(500, false);
   }
 }
 
