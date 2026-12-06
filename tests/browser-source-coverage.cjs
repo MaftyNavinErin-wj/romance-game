@@ -1,46 +1,43 @@
 'use strict';
 
+// This module is preloaded by coverage test processes and their Node children.
 const fs = require('node:fs');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
-const { launchGame } = require('./visual_common');
+const { fileURLToPath } = require('node:url');
 
-function mergeCoverage(merged, scripts, names) {
-  for (const script of scripts) {
-    if (!names.has(script.url)) continue;
-    if (!merged.has(script.url)) merged.set(script.url, new Map());
-    const functions = merged.get(script.url);
-    for (const fn of script.functions) {
-      const { startOffset, endOffset, count } = fn.ranges[0];
-      const key = startOffset + ':' + endOffset;
-      const prior = functions.get(key);
-      functions.set(key, {
-        functionName: fn.functionName,
-        ranges: [{ startOffset, endOffset, count: (prior?.ranges[0].count ?? 0) + count }],
-      });
-    }
-  }
+function coverageFile(url, root) {
+  if (!url.startsWith('file:')) return null;
+  const relative = path.relative(root, fileURLToPath(url)).split(path.sep).join('/');
+  return relative === 'project_romance_v181.html' || /^src\/.+\.js$/.test(relative) ? relative : null;
 }
 
-async function measureBrowser(scripts, output, includeOptions) {
-  const names = new Set(scripts.filter(script => !script.inline).map(script => pathToFileURL(script.file).href));
-  const cases = [
-    ['browserStarts', require('./audit/full/start-roster.cjs').run],
-    ['browserMatrix', require('./player_event_matrix').run],
-  ];
-  if (includeOptions) cases.push(['browserOptions', require('./audit/full/event-options.cjs').run]);
-  const measured = [];
-  for (const [label, run] of cases) {
-    const merged = new Map();
-    let browserVersion;
+function install(directory, root) {
+  let modulePath;
+  try {
+    modulePath = require.resolve('playwright-core');
+  } catch (error) {
+    if (error.code === 'MODULE_NOT_FOUND') return;
+    throw error;
+  }
+  const { chromium } = require(modulePath);
+  const launch = chromium.launch.bind(chromium);
+  let browserNumber = 0;
+  chromium.launch = async (...args) => {
+    const browser = await launch(...args);
+    const number = ++browserNumber;
+    const closeBrowser = browser.close.bind(browser);
+    const newContext = browser.newContext.bind(browser);
+    const captures = new Set();
+    const files = new Map();
     let pages = 0;
-    await run(testName => launchGame(testName, (context, browser) => {
-      browserVersion = browser.version();
-      const createPage = context.newPage.bind(context);
-      const closeBrowser = browser.close.bind(browser);
-      const activePages = new Set();
-      context.newPage = async (...args) => {
-        const page = await createPage(...args);
+
+    browser.newContext = async (...contextArgs) => {
+      const context = await newContext(...contextArgs);
+      const newPage = context.newPage.bind(context);
+      const closeContext = context.close.bind(context);
+      const contextCaptures = new Set();
+      context.newPage = async (...pageArgs) => {
+        const page = await newPage(...pageArgs);
         const session = await context.newCDPSession(page);
         await session.send('Network.enable');
         await session.send('Network.setCacheDisabled', { cacheDisabled: true });
@@ -48,13 +45,32 @@ async function measureBrowser(scripts, output, includeOptions) {
         await session.send('Profiler.startPreciseCoverage', { callCount: true, detailed: true });
         pages++;
         const capture = async () => {
-          if (!activePages.delete(capture)) return;
+          if (!captures.delete(capture)) return;
+          contextCaptures.delete(capture);
           const { result } = await session.send('Profiler.takePreciseCoverage');
-          mergeCoverage(merged, result, names);
+          for (const script of result) {
+            const file = coverageFile(script.url, root);
+            if (!file || !file.startsWith('src/')) continue;
+            const body = script.functions[0]?.ranges[0];
+            if (body?.startOffset !== 0) continue;
+            const key = file + ':' + body.endOffset;
+            if (!files.has(key)) files.set(key, { file, functions: new Map() });
+            const { functions } = files.get(key);
+            for (const fn of script.functions) {
+              const range = fn.ranges[0];
+              const id = range.startOffset + ':' + range.endOffset;
+              const previous = functions.get(id);
+              functions.set(id, {
+                functionName: fn.functionName,
+                ranges: [{ ...range, count: range.count + (previous?.ranges[0].count ?? 0) }],
+              });
+            }
+          }
           await session.send('Profiler.stopPreciseCoverage');
           await session.detach();
         };
-        activePages.add(capture);
+        captures.add(capture);
+        contextCaptures.add(capture);
         const closePage = page.close.bind(page);
         page.close = async (...closeArgs) => {
           try {
@@ -65,25 +81,36 @@ async function measureBrowser(scripts, output, includeOptions) {
         };
         return page;
       };
-      browser.close = async (...args) => {
+      context.close = async (...closeArgs) => {
         try {
-          for (const capture of activePages) await capture();
+          for (const capture of contextCaptures) await capture();
         } finally {
-          await closeBrowser(...args);
+          await closeContext(...closeArgs);
         }
       };
-    }));
-    const entries = [...merged].map(([url, functions]) => ({
-      url,
-      functions: [...functions.values()].sort((a, b) =>
-        a.ranges[0].startOffset - b.ranges[0].startOffset || b.ranges[0].endOffset - a.ranges[0].endOffset
-      ),
-    }));
-    const result = { label, browserVersion, pages, entries };
-    fs.writeFileSync(path.join(output, label + '.json'), JSON.stringify(result) + '\n');
-    measured.push(result);
-  }
-  return measured;
+      return context;
+    };
+    browser.close = async (...closeArgs) => {
+      try {
+        for (const capture of captures) await capture();
+        const entries = [...files.values()].map(({ file, functions }) => ({
+          file,
+          functions: [...functions.values()].sort((a, b) =>
+            a.ranges[0].startOffset - b.ranges[0].startOffset || b.ranges[0].endOffset - a.ranges[0].endOffset
+          ),
+        }));
+        fs.writeFileSync(path.join(directory, 'browser-' + process.pid + '-' + number + '.json'),
+          JSON.stringify({ browserVersion: browser.version(), pages, entries }));
+      } finally {
+        await closeBrowser(...closeArgs);
+      }
+    };
+    return browser;
+  };
 }
 
-module.exports = { measureBrowser };
+if (process.env.PR_COVERAGE_RAW && process.env.PR_COVERAGE_ROOT) {
+  install(process.env.PR_COVERAGE_RAW, process.env.PR_COVERAGE_ROOT);
+}
+
+module.exports = { coverageFile };

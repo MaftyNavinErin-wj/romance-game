@@ -6,7 +6,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
-const { fileURLToPath } = require('node:url');
+const { createHash } = require('node:crypto');
+const { coverageFile } = require('./browser-source-coverage.cjs');
 const { parse } = require('internal/deps/acorn/acorn/dist/acorn');
 const { JSDOM } = require('jsdom');
 
@@ -16,33 +17,6 @@ const scenarios = ['190', '214'];
 const artifactRoot = path.join(__dirname, 'artifacts', 'source-coverage');
 fs.mkdirSync(artifactRoot, { recursive: true });
 const output = fs.mkdtempSync(path.join(artifactRoot, 'run-'));
-
-function measureScenario(scenario) {
-  const rawPath = path.join(output, scenario);
-  const snapshotPath = path.join(output, scenario + '-smoke.json');
-  return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [path.join(__dirname, 'smoke.js'), scenario, snapshotPath], {
-      cwd: root,
-      env: { ...process.env, NODE_V8_COVERAGE: rawPath },
-      stdio: 'inherit',
-    });
-    child.once('error', reject);
-    child.once('close', code => {
-      if (code !== 0) return reject(new Error('Smoke failed for ' + scenario + ' with exit code ' + code));
-      try {
-        const snapshot = JSON.parse(fs.readFileSync(snapshotPath, 'utf8'));
-        if (snapshot.meta?.turns !== 50 || snapshot.snapshots.length !== 51) {
-          throw new Error('Expected 50 smoke turns and 51 snapshots for ' + scenario);
-        }
-        const reports = fs.readdirSync(rawPath).filter(name => /^coverage-.*\.json$/.test(name));
-        if (reports.length !== 1) throw new Error('Expected one V8 report for ' + scenario);
-        resolve(JSON.parse(fs.readFileSync(path.join(rawPath, reports[0]), 'utf8')).result);
-      } catch (error) {
-        reject(error);
-      }
-    });
-  });
-}
 
 function readEntryScripts() {
   const dom = new JSDOM(fs.readFileSync(entry, 'utf8'), { includeNodeLocations: true });
@@ -89,67 +63,56 @@ function sourceFunctions(script) {
   return functions;
 }
 
-function scriptsByFile(entries) {
-  const byFile = new Map();
-  for (const item of entries) {
-    if (!item.url.startsWith('file:')) continue;
-    const file = fileURLToPath(item.url);
-    if (!byFile.has(file)) byFile.set(file, []);
-    byFile.get(file).push(item);
-  }
-  return byFile;
-}
-
-function sourceRanges(script, byFile) {
-  // jsdom gives every inline script the page URL. Exact root length excludes the injected smoke script.
-  const matches = (byFile.get(script.file) || []).filter(item => {
+function sourceRanges(script, result) {
+  const file = relative(script.file);
+  const matches = result.entries.filter(item => {
     const range = item.functions[0]?.ranges[0];
-    return range?.startOffset === 0 && range.endOffset === script.source.length;
+    return item.file === file && range?.startOffset === 0 && range.endOffset === script.source.length;
   });
-  if (matches.length !== 1) {
-    throw new Error('Expected one matching script range in ' + script.file + ', found ' + matches.length);
-  }
-  const [scriptBody, ...functions] = matches[0].functions;
-  if (scriptBody.ranges[0].count <= 0) throw new Error('Script body was not executed: ' + script.file);
   const ranges = new Map();
-  for (const fn of functions) {
-    const range = fn.ranges[0];
-    ranges.set(range.startOffset + ':' + range.endOffset, { name: fn.functionName, ...range });
+  let bodyExecuted = false;
+  for (const item of matches) {
+    const [scriptBody, ...functions] = item.functions;
+    bodyExecuted ||= scriptBody.ranges[0].count > 0;
+    for (const fn of functions) {
+      const range = fn.ranges[0];
+      const key = range.startOffset + ':' + range.endOffset;
+      ranges.set(key, { name: fn.functionName, ...range, count: (ranges.get(key)?.count ?? 0) + range.count });
+    }
   }
-  return ranges;
+  return { file, ranges, bodyExecuted };
 }
 
-function report(scripts, runs, browserMetadata) {
+function relative(file) {
+  return path.relative(root, file).split(path.sep).join('/');
+}
+function report(scripts, results, fingerprint) {
   const rows = [];
   const files = [];
   const unmatchedRanges = [];
+  const runs = results.filter(run => run.status === 'passed');
   for (const script of scripts) {
-    const file = path.relative(root, script.file).split(path.sep).join('/');
-    const sourceRuns = script.inline ? runs.slice(0, scenarios.length) : runs;
-    const spans = sourceRuns.map(run => sourceRanges(script, run.byFile));
-    files.push({ file, inline: script.inline });
+    const file = relative(script.file);
+    const spans = runs.map(run => sourceRanges(script, run));
+    files.push({ file, inline: script.inline, executed: spans.some(span => span.bodyExecuted) });
     for (const fn of sourceFunctions(script)) {
-      const counts = spans.map(ranges => {
-        const matches = [...new Set(fn.starts)].map(start => start + ':' + fn.end)
+      const counts = spans.map(({ ranges }) => {
+        const keys = [...new Set(fn.starts)].map(start => start + ':' + fn.end)
           .filter(key => ranges.has(key));
-        if (matches.length > 1) throw new Error('Ambiguous function match at ' + file + ':' + fn.line);
-        if (!matches.length) return null;
-        const { count } = ranges.get(matches[0]);
-        ranges.delete(matches[0]);
+        if (keys.length > 1) throw new Error('Ambiguous function match at ' + file + ':' + fn.line);
+        if (!keys.length) return null;
+        const { count } = ranges.get(keys[0]);
+        ranges.delete(keys[0]);
         return count;
       });
       rows.push({ file, line: fn.line, column: fn.column, name: fn.name, inline: script.inline, counts });
     }
-    spans.forEach((ranges, index) => {
-      for (const range of ranges.values()) unmatchedRanges.push({ file, run: sourceRuns[index].label, ...range });
+    spans.forEach(({ ranges }, index) => {
+      for (const range of ranges.values()) unmatchedRanges.push({ file, run: runs[index].label, ...range });
     });
   }
-  const scopes = [
-    { name: 'externalJS', inline: false },
-    { name: 'htmlInline', inline: true },
-  ];
-  const summary = Object.fromEntries(scopes.map(scope => {
-    const functions = rows.filter(row => row.inline === scope.inline);
+  const summary = Object.fromEntries([['externalJS', false], ['htmlInline', true]].map(([name, inline]) => {
+    const functions = rows.filter(row => row.inline === inline);
     const summarize = select => {
       const counts = functions.map(select);
       return {
@@ -158,31 +121,27 @@ function report(scripts, runs, browserMetadata) {
         sourceFunctions: counts.length,
       };
     };
-    const subset = (start, end) => summarize(row => {
-      const counts = row.counts.slice(start, end);
-      return counts.some(count => count !== null) ? Math.max(...counts) : null;
+    const subset = select => summarize(row => {
+      const counts = row.counts.filter((count, index) => count !== null && select(runs[index]));
+      return counts.length ? Math.max(...counts) : null;
     });
-    const suiteIndexes = scope.inline ? scenarios : runs.map(run => run.label);
-    const summary = {
-      executedScriptBodies: files.filter(file => file.inline === scope.inline).length,
-      ...Object.fromEntries(suiteIndexes.map((label, index) => [label, summarize(row => row.counts[index])])),
-      union: subset(0, scenarios.length),
-    };
-    if (!scope.inline && browserMetadata.length) {
-      summary.browserUnion = subset(scenarios.length);
-      summary.smokeAndBrowserUnion = subset(0);
-    }
-    return [scope.name, summary];
+    return [name, {
+      executedScriptBodies: files.filter(file => file.inline === inline && file.executed).length,
+      smokeUnion: subset(run => run.group === 'smoke'),
+      browserUnion: subset(run => run.group === 'browser'),
+      smokeAndBrowserUnion: subset(run => ['smoke', 'browser'].includes(run.group)),
+      union: subset(() => true),
+      individual: Object.fromEntries(runs.map((run, index) => [run.label, summarize(row => row.counts[index])])),
+    }];
   }));
   return {
+    version: 1,
+    fingerprint,
     node: process.version,
     v8: process.versions.v8,
-    scenarios,
-    browser: browserMetadata,
     runs: runs.map(run => run.label),
-    browserScope: 'CDP starts before every harness page navigates; cache disabled per target. External entry scripts only. HTML inline, generated handlers, and fixture scripts are outside browser metrics.',
-    turnsPerScenario: 50,
-    countDefinition: 'AST function entry with exactly matching V8 outer range; null means V8 emitted no matching function range.',
+    results: results.map(({ entries, ...metadata }) => metadata),
+    countDefinition: 'AST function entry by exact V8 outer range. Null means no matching range. Browser runs cover external entry scripts only. Failed runs contribute no coverage.',
     summary,
     files,
     functions: rows,
@@ -190,32 +149,262 @@ function report(scripts, runs, browserMetadata) {
   };
 }
 
+const legacyNames = [
+  'ai_billet_retainer', 'ai_migration', 'scenario_ai_personality', 'wild_recruit_chance',
+  'wild_recruit_technology', 'strategist_bonus', 'death_hook', 'reputation_zero',
+  'battle_casualties', 'city_famine', 'big_city_food_technology', 'court_production_decrees',
+  'prefect_production_technology', 'tax_refresh', 'grain_transfer', 'recruit_civic_impact',
+  'offices_regression', 'gentry_batch_loyalty', 'diplomacy_regression', 'fire_attack',
+  'march_road_ap', 'siege_defender_challenge', 'research_prefect_eligibility', 'pending_event_save',
+  'event_queue_same_turn', 'vassal_offer', 'siege_aftermath_save', 'save_tick_calendar',
+  'peace_court_save', 'player_event_paths',
+];
+
+function cases() {
+  const make = (group, script, args = [], label = [script, ...args].join(' ')) =>
+    ({ group, script, args, label });
+  const audit = (script, args = []) => make('audit', 'tests/audit/full/' + script + '.cjs', args);
+  const { suites } = require('./rules/run.cjs');
+  const rules = Object.values(suites).flatMap(commands =>
+    commands.map(([script, ...args]) => make('rules', 'tests/rules/' + script, args)));
+  const auditCommands = [
+    ['army-expand'], ['building-rumor'], ['economy_browser', ['--assert-signing-log', '--assert-display']],
+    ['events'], ['gentry-writes'], ['load-cache'], ['map_ui'], ['people', ['--verify']],
+    ['personnel-conflict'], ['personnel-options'], ['r3-diplomatic-effects'], ['r3-population-quality'],
+    ['r3-riot-save'], ['research-charm-exp'], ['retreat-loss'], ['round2-events'], ['round2-supply'],
+    ['scenario'], ['shared-events'], ['shared-events', ['natural']], ['siege-arrival-save'],
+    ['starving-target'], ['starving-target', ['--decline']],
+  ];
+  const round4 = fs.readdirSync(path.join(__dirname, 'audit/full'))
+    .filter(name => /^r4-[\w-]+\.cjs$/.test(name)).map(name => audit(name.slice(0, -4)));
+  return [
+    ...scenarios.map(scenario => make('smoke', 'tests/smoke.js', [scenario], scenario)),
+    make('browser', 'tests/audit/full/start-roster.cjs', [], 'browserStarts'),
+    make('browser', 'tests/player_event_matrix.js', [], 'browserMatrix'),
+    make('browser', 'tests/audit/full/event-options.cjs', [], 'browserOptions'),
+    ...legacyNames.map(name => make('legacy', 'tests/' + name + '.js')),
+    ...rules,
+    ...auditCommands.map(([script, args]) => audit(script, args)),
+    ...round4,
+  ];
+}
+
+function executableFiles(directory) {
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap(item => {
+    const file = path.join(directory, item.name);
+    if (item.isDirectory() && !['artifacts', 'baseline'].includes(item.name)) return executableFiles(file);
+    return item.isFile() && /\.(?:js|cjs)$/.test(item.name) ? [file] : [];
+  });
+}
+
+function versionFingerprint() {
+  const hash = createHash('sha256');
+  hash.update(process.version);
+  hash.update(JSON.stringify(process.versions));
+  for (const name of ['jsdom', 'playwright-core']) hash.update(require(name + '/package.json').version);
+  for (const file of [entry, path.join(root, 'package.json'),
+    ...executableFiles(path.join(root, 'src')), ...executableFiles(__dirname),
+    ...fs.readdirSync(path.join(__dirname, 'fixtures')).map(name => path.join(__dirname, 'fixtures', name))].sort()) {
+    hash.update(relative(file) + '\0');
+    hash.update(createHash('sha256').update(fs.readFileSync(file)).digest());
+  }
+  return hash.digest('hex');
+}
+
+async function runTest(test, index, fingerprint, allowed) {
+  const raw = path.join(output, 'case-' + index);
+  const snapshotPath = path.join(raw, 'smoke.json');
+  fs.mkdirSync(raw);
+  const log = path.join(raw, 'test.log');
+  const args = [...test.args];
+  if (test.group === 'smoke') args.push(snapshotPath);
+  const hook = path.join(__dirname, 'browser-source-coverage.cjs').split(path.sep).join('/');
+  const fd = fs.openSync(log, 'w');
+  let exitCode;
+  let signal;
+  let error;
+  try {
+    ({ exitCode, signal } = await new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, [path.join(root, test.script), ...args], {
+        cwd: root,
+        env: { ...process.env, PR_COVERAGE_RAW: raw, PR_COVERAGE_ROOT: root, NODE_V8_COVERAGE: raw,
+          NODE_OPTIONS: [process.env.NODE_OPTIONS, '--require "' + hook + '"'].filter(Boolean).join(' ') },
+        stdio: ['ignore', fd, fd],
+      });
+      child.once('error', reject);
+      child.once('close', (exitCode, signal) => resolve({ exitCode, signal }));
+    }));
+  } catch (failure) {
+    error = failure.message;
+  } finally {
+    fs.closeSync(fd);
+  }
+  const entries = [];
+  const browsers = [];
+  try {
+    for (const filename of fs.readdirSync(raw)) {
+      if (!/^(coverage|browser)-.*\.json$/.test(filename)) continue;
+      const data = JSON.parse(fs.readFileSync(path.join(raw, filename), 'utf8'));
+      if (filename.startsWith('browser-')) {
+        browsers.push({ version: data.browserVersion, pages: data.pages });
+        entries.push(...data.entries.filter(item => allowed.has(item.file)));
+      } else {
+        for (const { url, functions } of data.result) {
+          const file = coverageFile(url, root);
+          if (allowed.has(file)) entries.push({ file, functions });
+        }
+        fs.unlinkSync(path.join(raw, filename));
+      }
+    }
+    if (exitCode !== 0) throw new Error(error ?? 'Exit ' + (signal ?? exitCode));
+    if (!entries.some(item => item.file.startsWith('src/'))) throw new Error('No executed game source captured');
+    if (test.group === 'smoke') {
+      const snapshot = JSON.parse(fs.readFileSync(snapshotPath, 'utf8'));
+      if (snapshot.meta?.turns !== 50 || snapshot.snapshots.length !== 51) {
+        throw new Error('Expected 50 smoke turns and 51 snapshots');
+      }
+      if ([...allowed].some(file => !entries.some(item => item.file === file && item.functions[0]?.ranges[0].count > 0))) {
+        throw new Error('Smoke did not execute every entry script');
+      }
+    }
+  } catch (failure) {
+    error = failure.message;
+  }
+  const status = error ? 'failed' : 'passed';
+  const result = { ...test, fingerprint, status, exitCode, signal, browsers, error, log,
+    entries: status === 'passed' ? entries : [] };
+  fs.writeFileSync(path.join(raw, 'result.json'), JSON.stringify(result) + '\n');
+  console.log(status.toUpperCase() + ' ' + test.label + (error ? ' (' + error + ', ' + log + ')' : ''));
+  return result;
+}
+
+function readResults(directory, fingerprint) {
+  const files = fs.readdirSync(directory, { withFileTypes: true })
+    .filter(item => item.isDirectory() && /^case-\d+$/.test(item.name))
+    .map(item => path.join(directory, item.name, 'result.json'));
+  if (!files.length) throw new Error('No coverage cases in ' + directory);
+  return files.map(file => {
+    const run = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (run.fingerprint !== fingerprint) throw new Error('Incompatible coverage result: ' + file);
+    run.log = path.join(path.dirname(file), 'test.log');
+    return run;
+  });
+}
+
+function options(argv) {
+  const flags = { groups: [], includes: [], excludes: [], merge: [], jobs: 1 };
+  for (let index = 0; index < argv.length; index++) {
+    const arg = argv[index];
+    if (arg === '--all') flags.all = true;
+    else if (arg === '--browser') flags.browser = true;
+    else if (arg === '--browser-options') flags.browserOptions = true;
+    else if (arg === '--list') flags.list = true;
+    else if (['--group', '--include', '--exclude', '--merge', '--jobs', '--shard'].includes(arg)) {
+      const value = argv[++index];
+      if (!value || value.startsWith('--')) throw new Error('Expected a value after ' + arg);
+      const normalized = value.replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/$/, '');
+      if (arg === '--group') flags.groups.push(value);
+      if (arg === '--include') flags.includes.push(normalized);
+      if (arg === '--exclude') flags.excludes.push(normalized);
+      if (arg === '--merge') flags.merge.push(value);
+      if (arg === '--jobs') flags.jobs = Number(value);
+      if (arg === '--shard') flags.shard = value;
+    } else throw new Error('Unknown option: ' + arg);
+  }
+  if (!Number.isInteger(flags.jobs) || flags.jobs < 1) throw new Error('--jobs must be a positive integer');
+  if (flags.groups.some(group => !['smoke', 'browser', 'legacy', 'rules', 'audit'].includes(group))) {
+    throw new Error('Unknown group');
+  }
+  return flags;
+}
+
+function selectCases(flags) {
+  const catalog = cases();
+  const matches = (test, selector) => test.script === selector || test.label === selector ||
+    test.script.startsWith(selector + '/');
+  for (const include of flags.includes) {
+    if (catalog.some(test => matches(test, include))) continue;
+    if (!/^tests\/.+\.(?:js|cjs)$/.test(include) || !fs.existsSync(path.join(root, include)) ||
+        !relative(path.resolve(root, include)).startsWith('tests/')) {
+      throw new Error('Unknown test selector: ' + include);
+    }
+    if (['tests/compare.js', 'tests/rules/run.cjs', 'tests/measure-source-coverage.cjs'].includes(include)) {
+      throw new Error('Select supported coverage test commands instead of ' + include);
+    }
+    catalog.push({ group: 'selected', script: include, args: [], label: include });
+  }
+  const selecting = flags.all || flags.groups.length || flags.includes.length || flags.browser || flags.browserOptions;
+  return catalog.filter(test => {
+    const explicitlySelected = flags.all || flags.groups.includes(test.group) ||
+      flags.includes.some(selector => matches(test, selector));
+    const defaultSelected = (!selecting && !flags.merge.length && test.group === 'smoke') ||
+      ((flags.browser || flags.browserOptions) && (test.group === 'smoke' ||
+        (test.group === 'browser' && (flags.browserOptions || test.label !== 'browserOptions'))));
+    return (explicitlySelected || defaultSelected) && !flags.excludes.some(selector => matches(test, selector));
+  });
+}
+
 async function main() {
-  const flags = process.argv.slice(2);
-  if (flags.length > 1 || flags.some(flag => !['--browser', '--browser-options'].includes(flag))) {
-    throw new Error('Usage: node --expose-internals tests/measure-source-coverage.cjs [--browser|--browser-options]');
+  if (process.env.PR_EVENT_SUPPORT_FIXED === '0') throw new Error('Historical event assertions are excluded');
+  const flags = options(process.argv.slice(2));
+  let selected = selectCases(flags);
+  if (flags.shard) {
+    const match = /^(\d+)\/(\d+)$/.exec(flags.shard);
+    if (!match || +match[1] < 1 || +match[1] > +match[2]) throw new Error('--shard must be INDEX/TOTAL');
+    selected = selected.filter((_, index) => index % +match[2] === +match[1] - 1);
   }
+  if (flags.list) {
+    for (const test of selected) console.log(test.group + '\t' + test.label + '\tnode ' + [test.script, ...test.args].join(' '));
+    return;
+  }
+  if (!selected.length && !flags.merge.length) throw new Error('No selected test cases');
   const scripts = readEntryScripts();
-  const runs = [];
-  for (const label of scenarios) runs.push({ label, byFile: scriptsByFile(await measureScenario(label)) });
-  let browserMetadata = [];
-  if (flags.length) {
-    const { measureBrowser } = require('./browser-source-coverage.cjs');
-    const browserRuns = await measureBrowser(scripts, output, flags.includes('--browser-options'));
-    browserMetadata = browserRuns.map(({ label, browserVersion, pages }) => ({ label, browserVersion, pages }));
-    runs.push(...browserRuns.map(({ label, entries }) => ({ label, byFile: scriptsByFile(entries) })));
+  const allowed = new Set(scripts.map(script => relative(script.file)));
+  const fingerprint = versionFingerprint();
+  const results = new Map();
+  for (const directory of flags.merge) {
+    for (const result of readResults(directory, fingerprint)) {
+      const previous = results.get(result.label);
+      if (previous?.status === 'passed' && result.status === 'passed') {
+        throw new Error('Duplicate passing coverage case: ' + result.label);
+      }
+      if (previous?.status !== 'passed') results.set(result.label, result);
+    }
   }
-  const result = report(scripts, runs, browserMetadata);
+  const pending = selected.filter(test => results.get(test.label)?.status !== 'passed');
+  console.log('Reports: ' + output);
+  let next = 0;
+  const measured = await Promise.all(Array.from({ length: Math.min(flags.jobs, pending.length) }, async () => {
+    const completed = [];
+    while (next < pending.length) {
+      const index = next++;
+      completed.push(await runTest(pending[index], index, fingerprint, allowed));
+    }
+    return completed;
+  }));
+  for (const result of measured.flat()) results.set(result.label, result);
+  // Store all selected artifacts locally so future merges can consume this directory alone.
+  for (const [index, result] of [...results.values()].entries()) {
+    if (path.dirname(path.dirname(result.log)) === output) continue;
+    const caseDir = path.join(output, 'case-' + (pending.length + index));
+    fs.mkdirSync(caseDir);
+    fs.copyFileSync(result.log, path.join(caseDir, 'test.log'));
+    result.log = path.join(caseDir, 'test.log');
+    fs.writeFileSync(path.join(caseDir, 'result.json'), JSON.stringify(result) + '\n');
+  }
+  const result = report(scripts, [...results.values()].sort((a, b) => a.label.localeCompare(b.label)), fingerprint);
   fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify(result, null, 2) + '\n');
   const missed = result.functions.filter(row => !row.counts.some(count => count > 0));
   fs.writeFileSync(path.join(output, 'unhit.tsv'), [
     ['file', 'line', 'column', 'function', ...result.runs].join('\t'),
-    ...missed.map(row => [row.file, row.line, row.column, row.name, ...result.runs.map((_, index) =>
-      index >= row.counts.length ? 'not measured' : (row.counts[index] ?? 'unmapped')
-    )].join('\t')),
+    ...missed.map(row => [row.file, row.line, row.column, row.name, ...row.counts.map(count => count ?? 'unmapped')].join('\t')),
   ].join('\n') + '\n');
-  console.log(JSON.stringify(result.summary, null, 2));
-  console.log('Reports: ' + output);
+  console.log(JSON.stringify(Object.fromEntries(Object.entries(result.summary).map(([scope, { individual, ...union }]) => [scope, union])), null, 2));
+  const failures = result.results.filter(run => run.status === 'failed');
+  if (failures.length) {
+    console.error('Failed: ' + failures.map(run => run.label + ' (' + run.log + ')').join(', '));
+    process.exitCode = 1;
+  }
 }
 
 main().catch(error => {
