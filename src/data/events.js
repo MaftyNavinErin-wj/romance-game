@@ -621,6 +621,22 @@ const EVENT_DEFS = [
         const appointmentGain = appointed ? `，任官 +${afterAppointment - afterEvent}` : '';
         return `${name}${office} · 忠诚 ${loyalty} → ${afterAppointment}（事件 +${afterEvent - loyalty}${appointmentGain}）`;
       });
+      const singleName = gens3[0];
+      const singleReward = 8;
+      const singlePost = tier3Free >= 1 ? availablePosts[0] : null;
+      const singleBlocked = singlePost && hasChangedDutyThisTurn(singleName);
+      const singleAppointed = singlePost && !singleBlocked;
+      const singleLoyalty = G.genLoyalty[singleName];
+      const singleTerms = tier3Free < 1
+        ? `三品官无空位。3 旬内须为${singleName}封官，否则扣 5 忠诚。`
+        : singleBlocked ? `${singleName}本旬已任免。` : '';
+      let singlePreview = singleAppointed ? `${singleName} · 任${singlePost.name}` : singleName;
+      if(singleLoyalty !== undefined){
+        const afterEvent = Math.min(100, singleLoyalty + singleReward);
+        const afterAppointment = singleAppointed ? getLoyaltyAfterPostAppointment(afterEvent) : afterEvent;
+        const appointmentGain = singleAppointed ? `，任官 +${afterAppointment - afterEvent}` : '';
+        singlePreview += ` · 忠诚 ${singleLoyalty} → ${afterAppointment}（事件 +${afterEvent - singleLoyalty}${appointmentGain}）`;
+      }
       return [
         { label:'① 批量封官', desc:`事件奖励各 +${eventReward} 忠诚。${batchTerms}忠诚上限 100。其他派系忠诚各 −3。<br>${batchPreview.join('<br>')}`,
           effect(){
@@ -646,20 +662,18 @@ const EVENT_DEFS = [
               });
             }
           }},
-        { label:'② 只封一人', desc:tier3Free>=1
-            ? `${gens3[0]}封官忠+8，其余忠-5`
-            : `${gens3[0]}忠+8，其余忠-5，3旬内须为${gens3[0]}封官（否则忠-5）`,
+        { label:'② 只封一人', desc:`事件奖励 +${singleReward} 忠诚。其余二人忠诚各 −5。忠诚上限 100。${singleTerms}<br>${singlePreview}`,
           effect(){
-            if(G.genLoyalty[gens3[0]]!==undefined) G.genLoyalty[gens3[0]]=Math.min(100,G.genLoyalty[gens3[0]]+8);
-            if(G.loyaltyAccum) G.loyaltyAccum[gens3[0]]=G.genLoyalty[gens3[0]];
+            if(G.genLoyalty[singleName]!==undefined) G.genLoyalty[singleName]=Math.min(100,G.genLoyalty[singleName]+singleReward);
+            if(G.loyaltyAccum) G.loyaltyAccum[singleName]=G.genLoyalty[singleName];
             gens3.slice(1).forEach(name=>{
               if(G.genLoyalty[name]!==undefined) G.genLoyalty[name]=Math.max(0,G.genLoyalty[name]-5);
               if(G.loyaltyAccum) G.loyaltyAccum[name]=G.genLoyalty[name];
             });
             if(tier3Free>=1){
-              if(availablePosts.length) appointGenPost(gens3[0], availablePosts[0].name, fid);
+              if(singlePost) appointGenPost(singleName, singlePost.name, fid);
             } else {
-              G._eventPromises.push({genName:gens3[0],fid,type:'C2_office',promisedAt:G.turn,deadline:G.turn+3,penalty:-5});
+              G._eventPromises.push({genName:singleName,fid,type:'C2_office',promisedAt:G.turn,deadline:G.turn+3,penalty:-5});
             }
           }},
         { label:'③ 以能力论官', desc:`该派系全体忠-5，相关城市豪族各-5，寒门忠+3`,
