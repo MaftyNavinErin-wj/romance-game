@@ -3678,6 +3678,7 @@ function processSupplyStatus() {
 function applyUnitSupplyStatus(unit, supplied) {
   if (supplied) {
     unit._noSupplyTurns = 0;
+    delete unit._extraRations;
     return;
   }
 
