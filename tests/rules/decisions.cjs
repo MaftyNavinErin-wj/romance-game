@@ -146,6 +146,42 @@ test('214 魏：战报关闭后存槽读回，待处置的赵云应可释放', a
   });
 });
 
+test('214 魏：读档后按队列顺序各释放一次，空队列不弹窗', async () => {
+  await withGame('214', 'wei', async page => {
+    const names = ['赵云', '张飞'];
+    const before = await page.evaluate(names => {
+      const ruler = getFactionRuler('wei');
+      resolvePrisoners(names, 'wei', true);
+      return names.map(name => getIntimacy(name, ruler));
+    }, names);
+    const slot = await trySave(page, 2);
+    assert.deepEqual(slot._pendingPrisoners.map(prisoner => prisoner.name), names);
+    const loaded = await reopenSlot(page, 2);
+    const modal = loaded.locator('#prisonerModal');
+    const release = modal.locator('button[onclick*="release"]');
+    assert.match(await modal.innerText(), /赵云/);
+    const oldRelease = await release.elementHandle();
+    await release.click();
+    assert.deepEqual(await loaded.evaluate(() => G._pendingPrisoners.map(prisoner => prisoner.name)), ['张飞']);
+    await modal.getByText('张飞', { exact: true }).waitFor();
+    await oldRelease.evaluate(button => button.click());
+    assert.deepEqual(await loaded.evaluate(() => G._pendingPrisoners.map(prisoner => prisoner.name)), ['张飞']);
+    await release.click();
+    const after = await loaded.evaluate(names => ({
+      queue: G._pendingPrisoners,
+      intimacy: names.map(name => getIntimacy(name, getFactionRuler('wei'))),
+    }), names);
+    assert.deepEqual(after, { queue: [], intimacy: before.map(value => Math.min(100, value + 25)) });
+    await trySave(loaded, 3);
+    const empty = await reopenSlot(loaded, 3);
+    assert.equal(await empty.locator('#prisonerModal').isVisible(), false);
+    await empty.evaluate(() => delete G._pendingPrisoners);
+    await trySave(empty, 4);
+    const legacy = await reopenSlot(empty, 4);
+    assert.equal(await legacy.locator('#prisonerModal').isVisible(), false);
+  });
+});
+
 test('214 魏：俘虏处置期间键盘推进停在原旬', async () => {
   await withGame('214', 'wei', async page => {
     await schedulePrisoner(page);

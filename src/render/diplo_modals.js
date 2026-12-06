@@ -133,6 +133,7 @@ function showCourtCouncil(proposals, selected = []){
       _applyCourtDecisions(G.playerFac, proposals, selected);
       _activeCourtCouncil = null;
       modal.style.display = 'none';
+      showNextPrisonerModal();
       invalidateLeftCache(); renderAllLight(); // ★ v167fix #36: 朝议不改地图，轻量渲染即可
     });
   }
@@ -143,7 +144,12 @@ function showCourtCouncil(proposals, selected = []){
 
 /** ★ I3: 弹窗链尾端检查——前序弹窗（战报/俘虏/求和/附庸）关闭后，若有待处理朝议则弹出 */
 function _checkPendingCourtAfterPopup(delay = 400){
-  if(!window._pendingCourtCouncil || _activePeaceOffer || _activeVassalOffer || _activeCourtCouncil) return;
+  if(_activePeaceOffer || _activeVassalOffer || _activeCourtCouncil) return;
+  if(G._pendingPrisoners?.length){
+    showNextPrisonerModal();
+    if(G._pendingPrisoners.length) return;
+  }
+  if(!window._pendingCourtCouncil) return;
   const council = {proposals: window._pendingCourtCouncil, selected: []};
   window._pendingCourtCouncil = null;
   _activeCourtCouncil = council;
@@ -155,6 +161,7 @@ function _checkPendingCourtAfterPopup(delay = 400){
 }
 
 function _restoreDiplomacyDecisions(){
+  document.getElementById('prisonerModal')?.remove();
   const modal = document.getElementById('genericModal');
   if(modal.dataset.peaceOffer || modal.dataset.vassalOffer || modal.dataset.siegeAftermath){
     delete modal.dataset.siegeAftermath;
@@ -167,6 +174,7 @@ function _restoreDiplomacyDecisions(){
   else if(_activeVassalOffer) showDiploVassal(_activeVassalOffer);
   else if(_activeCourtCouncil) showCourtCouncil(_activeCourtCouncil.proposals, _activeCourtCouncil.selected);
   else if(_showPendingSiegeAftermath()) return;
+  else if(showNextPrisonerModal()) return;
   else if(!_pendingPeaceOffer) _checkPendingCourtAfterPopup(0);
 }
 

@@ -1856,10 +1856,12 @@ function closeBattleModal(){
 }
 // ── A5：俘虏处置弹窗 ──
 function showNextPrisonerModal(){
-  if(!G._pendingPrisoners || !G._pendingPrisoners.length) return;
+  if(!G._pendingPrisoners?.length || _currentBattleReport || _battleReports.length
+    || G._pendingSiegeAftermath?.length || _activePeaceOffer || _activeVassalOffer || _activeCourtCouncil) return false;
+  if(document.getElementById('prisonerModal')?.style.display === 'flex') return true;
   const {name, capturerFid} = G._pendingPrisoners[0];
   const g = GEN_MAP[name];
-  if(!g){ G._pendingPrisoners.shift(); showNextPrisonerModal(); return; }
+  if(!g){ G._pendingPrisoners.shift(); return showNextPrisonerModal(); }
   const facCol = f=>({wei:'var(--wei)',shu:'var(--shu)',wu:'var(--wu)',nanman:'var(--nanman)'}[f]||'var(--ink-l)');
   // §8.4 W6-pending-3: origFac lookup → getGenOrigFac
   const origFid = getGenOrigFac(name);
@@ -1895,7 +1897,7 @@ function showNextPrisonerModal(){
         🤝 <b>劝降</b> — 君主不可招降<br>
         <span style="font-size:9px;margin-left:16px">一国之君，宁死不事二主</span>
       </button>`
-    : `<button onclick="playerDisposePrisoner('surrender')" style="padding:9px;background:rgba(60,180,60,.12);border:1px solid rgba(60,180,60,.4);color:#60c060;border-radius:2px;cursor:pointer;font-family:'Noto Serif SC',serif;font-size:11px;text-align:left">
+    : `<button onclick="playerDisposePrisoner('surrender', this)" style="padding:9px;background:rgba(60,180,60,.12);border:1px solid rgba(60,180,60,.4);color:#60c060;border-radius:2px;cursor:pointer;font-family:'Noto Serif SC',serif;font-size:11px;text-align:left">
         🤝 <b>劝降</b> — 招募入${getFactionDef(capturerFid)?.name||capturerFid}军<br>
         <span style="font-size:9px;color:rgba(60,180,60,.65);margin-left:16px">成功率 ${surrenderRate}%（失败则自行离去）</span>
       </button>`;
@@ -1920,21 +1922,24 @@ function showNextPrisonerModal(){
     </div>
     <div style="display:flex;flex-direction:column;gap:8px">
       ${surrenderBtn}
-      <button onclick="playerDisposePrisoner('release')" style="padding:9px;background:rgba(80,160,220,.10);border:1px solid rgba(80,160,220,.35);color:#60a0d0;border-radius:2px;cursor:pointer;font-family:'Noto Serif SC',serif;font-size:11px;text-align:left">
+      <button onclick="playerDisposePrisoner('release', this)" style="padding:9px;background:rgba(80,160,220,.10);border:1px solid rgba(80,160,220,.35);color:#60a0d0;border-radius:2px;cursor:pointer;font-family:'Noto Serif SC',serif;font-size:11px;text-align:left">
         🕊 <b>释放</b> — ${isRuler ? '放虎归山，令其归国' : (origFacAlive ? '归还原势力' : '流入在野池')}<br>
         <span style="font-size:9px;color:rgba(80,160,220,.55);margin-left:16px">${isRuler ? '外交关系小幅改善' : '好感+25，日后劝降概率提升'}</span>
       </button>
-      <button onclick="playerDisposePrisoner('execute')" style="padding:9px;background:rgba(200,40,40,.10);border:1px solid rgba(200,40,40,.30);color:#d06060;border-radius:2px;cursor:pointer;font-family:'Noto Serif SC',serif;font-size:11px;text-align:left">
+      <button onclick="playerDisposePrisoner('execute', this)" style="padding:9px;background:rgba(200,40,40,.10);border:1px solid rgba(200,40,40,.30);color:#d06060;border-radius:2px;cursor:pointer;font-family:'Noto Serif SC',serif;font-size:11px;text-align:left">
         ☠ <b>处决</b> — 永久移除（不受重伤CD保护）<br>
         <span style="font-size:9px;color:rgba(200,40,40,.5);margin-left:16px">${isRuler ? '势力覆灭，余部瓦解' : '亲密≥50的友方武将对你-30好感'}</span>
       </button>
     </div>
   </div>`;
   pm.style.display = 'flex';
+  return true;
 }
 
-function playerDisposePrisoner(action){
-  if(!G._pendingPrisoners || !G._pendingPrisoners.length) return;
+function playerDisposePrisoner(action, button){
+  const pm = document.getElementById('prisonerModal');
+  if(!G._pendingPrisoners?.length || pm?.style.display !== 'flex' || !pm.contains(button)) return;
+  pm.style.display = 'none';
   const {name, capturerFid} = G._pendingPrisoners.shift();
   // 君主守卫：不可劝降
   // F-W6-pending-3-1 fix: 同上 isRuler 改 G.generals runtime (修继位 ruler 漏判)
@@ -1967,8 +1972,6 @@ function playerDisposePrisoner(action){
   } else {
     releaseGen(name, capturerFid);
   }
-  const pm = document.getElementById('prisonerModal');
-  if(pm) pm.style.display = 'none';
   renderAllLight();
   if(G._pendingPrisoners && G._pendingPrisoners.length) setTimeout(showNextPrisonerModal, 300);
   else _checkPendingCourtAfterPopup();
