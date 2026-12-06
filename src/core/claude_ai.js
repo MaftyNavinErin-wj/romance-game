@@ -336,7 +336,7 @@ function _buildConstraints(fid) {
   const noSlotCities = [];
   myCities.forEach(ci => {
     const ts = getCityStats(ci.tags || []);
-    const usedSlots = Object.keys(ci.buildings || {}).length;
+    const usedSlots = countUsedBuildingSlots(ci);
     const qCap = ci.pop >= 500000 ? 4 : ci.pop >= 250000 ? 3 : ci.pop >= 100000 ? 2 : 1;
     if ((ci.buildQueue || []).length >= qCap) { fullQueueCities.push(ci.id); return; }
     // 检查是否有至少一个建筑可以建造
@@ -656,7 +656,7 @@ function getGameState(fid) {
     const bldList = Object.entries(c.buildings || {}).map(([id, lv]) => `${id}:${lv}`);
     const queueList = (c.buildQueue || []).map(q => `${q.id}(${q.turnsLeft}旬)`);
     const ts = getCityStats(c.tags || []);
-    const usedSlots = Object.keys(c.buildings || {}).length;
+    const usedSlots = countUsedBuildingSlots(c);
     const qCap = c.pop >= 500000 ? 4 : c.pop >= 250000 ? 3 : c.pop >= 100000 ? 2 : 1;
     const canBuild = [];
     if ((c.buildQueue || []).length < qCap) {
