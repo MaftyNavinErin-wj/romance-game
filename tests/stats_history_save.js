@@ -12,6 +12,31 @@ async function stats(page) {
   };
 }
 
+async function checkFactionDisplay(page, scenario) {
+  const display = await page.locator('#rightContent').evaluate(content => {
+    const definitions = getScenarioFactions().map(fid => getFactionDef(fid));
+    return {
+      names: definitions.map(faction => faction.name),
+      colors: definitions.map(faction => faction.color),
+      bars: [...content.querySelectorAll('div[title]')].map(bar => bar.title),
+      chartColors: [...content.querySelectorAll('polyline')].map(line => line.getAttribute('stroke')),
+      labels: [...content.querySelectorAll('span')].map(span => span.textContent.trim()),
+      text: content.innerText,
+    };
+  });
+  assert.doesNotMatch(display.text, /undefined/, scenario);
+  assert.equal(display.bars.length, display.names.length);
+  for (const [index, name] of display.names.entries()) {
+    assert.ok(display.bars[index].startsWith(name + ' '), name);
+    assert.equal(display.labels.filter(label => label === name).length, 5, name);
+  }
+  assert.deepEqual(display.chartColors, Array.from({ length: 4 }, () => display.colors).flat());
+  if (scenario === '214') {
+    assert.deepEqual(display.names, ['魏', '蜀', '吴', '蛮']);
+    assert.deepEqual(display.colors, ['#1a5f8a', '#1a7a3a', '#a82a1a', '#8b6914']);
+  }
+}
+
 async function run(scenario, faction, lineCount) {
   const { browser, page: first } = await launchGame('stats_history_save');
   let page = first;
@@ -37,6 +62,7 @@ async function run(scenario, faction, lineCount) {
     const before = await stats(page);
     assert.deepEqual(before.history.map(snapshot => snapshot.turn), [2, 3, 4, 5, 6]);
     assert.equal(before.lines.length, lineCount);
+    await checkFactionDisplay(page, scenario);
 
     await saveSlot(page, 2);
     page = await reopenSlot(page, 2);
