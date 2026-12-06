@@ -1820,8 +1820,10 @@ function _execTransferFood(fid, act) {
   const from = G.cities[fromId], to = G.cities[toId];
   if (!from || !to || from.fac !== fid || to.fac !== fid) return false;
   // ★ v159fix: prompt不含amount字段，智能默认——调出源城一半存粮（上限10000，下限500）
-  const maxTransfer = Math.floor((from.storage || 0) * 0.5);
-  const amount = Math.min(act.amount || maxTransfer, from.storage || 0, 10000);
+  const stock = from.storage ?? 0;
+  const requested = act.amount === undefined ? Math.floor(stock * 0.5) : act.amount;
+  if (!Number.isFinite(requested) || !Number.isFinite(stock)) return false;
+  const amount = Math.min(requested, stock, 10000);
   if (amount < 500) return false; // 太少不值得调
   from.storage -= amount;
   to.storage = (to.storage || 0) + amount;
