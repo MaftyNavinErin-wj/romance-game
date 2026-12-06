@@ -1711,6 +1711,7 @@ function requestVassalIndependence(suzerainFid){
   if(G[cdKey] && G[cdKey] > G.turn){
     showNotif(`请求冷却中（还需${G[cdKey]-G.turn}旬）`,'warn'); return;
   }
+  if(G[`_diploActed_${fid}`]){ showNotif('本旬已行动','warn'); return; }
   const rel = d.rel || 0;
   // 同意概率：基于好感度 — rel越高宗主越仁慈愿放，rel低则不放
   // 50%基准 + (rel-50)*0.8%，rel70→66%, rel30→34%
