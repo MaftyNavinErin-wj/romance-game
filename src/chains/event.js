@@ -505,7 +505,10 @@ function resolveEventChoice(idx){
     const next = queue[0];
     setTimeout(()=>{
       // 推进按钮可能已弹出队首，读档和开新局则会替换队列。
-      if(G._eventQueue === queue && queue[0] === next) _popEventQueue();
+      if(G._eventQueue !== queue || queue[0] !== next) return;
+      if(!_popEventQueue()) _resumeEnvoyIntel();
     }, 120);
+  } else {
+    _resumeEnvoyIntel();
   }
 }

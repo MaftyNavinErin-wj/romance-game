@@ -99,6 +99,7 @@ function _exitGame(){
 
 function backToTitle(){
   _restoreClaudeAISaveState();
+  G._activeEnvoyIntel = null;
   _resetTurnOverlay();
   clearMapInteraction();
   // 清理游戏地图
