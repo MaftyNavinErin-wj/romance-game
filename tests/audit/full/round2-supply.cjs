@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { launchGame } = require('../../visual_common');
+const { launchGame, saveSlot, reopenSlot } = require('../../visual_common');
 
 async function start(page) {
   await page.locator('#titleScreen .primary').click();
@@ -58,7 +58,7 @@ async function fixture(page, mode) {
       if (!targetSpot) throw new Error('缺少相距3至6格的断粮敌军和扼守点');
       place(target, targetSpot);
       target._aiRole = 'attack';
-      target._noSupplyTurns = mode === 'starvation' ? 6 : 1;
+      target._noSupplyTurns = mode === 'battle' ? 1 : 6;
       G.fog.wei[targetSpot.key] = FOG_VISIBLE;
     }
     if (!home || !watchSpot) throw new Error('补给对照缺少地图位置');
@@ -150,6 +150,69 @@ async function destroyInBattle(page) {
   return battle;
 }
 
+async function verifyStarvationBoundary(page, mode) {
+  const initial = await page.evaluate(mode => {
+    const { watcher, target } = window.supplyScan;
+    if (mode === 'desertion') {
+      target._noSupplyTurns = 3;
+      target.squads[0].troops = 1;
+    } else if (mode === 'already-zero') {
+      target.squads[0].troops = 0;
+    } else if (mode === 'expired') {
+      target._noSupplyTurns = 3;
+    } else {
+      target._noSupplyTurns = 4;
+      const second = createUnit({
+        fac: 'wei', spawnCityId: 'liangzhou',
+        squads: [{ genName: '许褚', type: 'light', troops: 3000, maxTroops: 3000, morale: 80 }],
+      });
+      second.status = 'camp';
+      second._starvWatch = { ...watcher._starvWatch };
+      G.units.push(second);
+    }
+    const watcherIds = G.units.filter(unit => unit._starvWatch).map(unit => unit.id);
+    return { targetId: target.id, watcherIds, deadline: watcher._starvWatch.expireTurn };
+  }, mode);
+  if (mode === 'deadline-save-multiple') {
+    await saveSlot(page, 1);
+    page = await reopenSlot(page, 1);
+    await page.evaluate(() => { runAI = async () => {}; });
+  }
+  assert.equal(initial.watcherIds.length, mode === 'deadline-save-multiple' ? 2 : 1);
+  await page.evaluate(({ watcherIds }) => {
+    window.boundaryGrants = [];
+    const grant = addUnitExp;
+    addUnitExp = (unit, amount) => {
+      if (watcherIds.includes(unit.id)) window.boundaryGrants.push({ id: unit.id, amount });
+      return grant(unit, amount);
+    };
+  }, initial);
+  const turns = mode === 'deadline-save-multiple' ? 3 : mode === 'expired' ? 4 : 1;
+  for (let turn = 0; turn < turns; turn++) {
+    await advance(page);
+    if (mode === 'expired' && turn === turns - 2) {
+      const atDeadline = await page.evaluate(({ targetId, watcherIds }) => ({
+        alive: G.units.some(unit => unit.id === targetId && getUnitTroops(unit) > 0),
+        watches: G.units.filter(unit => watcherIds.includes(unit.id) && unit._starvWatch).length,
+      }), initial);
+      assert.deepEqual(atDeadline, { alive: true, watches: 1 });
+    }
+  }
+  const after = await page.evaluate(({ targetId, watcherIds }) => ({
+    turn: G.turn,
+    targetAlive: G.units.some(unit => unit.id === targetId && getUnitTroops(unit) > 0),
+    watches: watcherIds.map(id => G.units.find(unit => unit.id === id)._starvWatch ?? null),
+    grants: window.boundaryGrants,
+  }), initial);
+  assert.equal(after.targetAlive, false);
+  assert.deepEqual(after.watches, initial.watcherIds.map(() => null));
+  const shouldGrant = mode === 'deadline-save-multiple' || mode === 'desertion';
+  assert.deepEqual(after.grants, shouldGrant ? initial.watcherIds.map(id => ({ id, amount: 200 })) : []);
+  if (mode === 'deadline-save-multiple') assert.equal(after.turn, initial.deadline);
+  if (mode === 'expired') assert.equal(after.turn, initial.deadline + 1);
+  console.log(JSON.stringify({ mode, initial, after }));
+}
+
 async function run(mode) {
   const { browser, page } = await launchGame('../../audit/full');
   page.setDefaultTimeout(12000);
@@ -190,6 +253,10 @@ async function run(mode) {
     assert.equal(before.watcher.status, 'camp');
     assert.equal(watch.startTurn, before.turn);
     assert.equal(watch.expireTurn, before.turn + 3);
+    if (['deadline-save-multiple', 'expired', 'already-zero', 'desertion'].includes(mode)) {
+      await verifyStarvationBoundary(page, mode);
+      return;
+    }
     const battle = mode === 'battle' ? await destroyInBattle(page) : null;
     await advance(page);
     const after = await read(page);
@@ -212,7 +279,8 @@ async function run(mode) {
 
 async function main() {
   for (const mode of process.argv.length > 2 ? process.argv.slice(2)
-    : ['starvation', 'battle', 'rations-control', 'rations']) {
+    : ['starvation', 'battle', 'rations-control', 'rations',
+      'deadline-save-multiple', 'expired', 'already-zero', 'desertion']) {
     try {
       await run(mode);
       console.log(`PASS ${mode}`);
