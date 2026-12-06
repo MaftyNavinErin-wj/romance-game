@@ -1535,27 +1535,26 @@ function hasTradeAgreement(fid, target){
 
 /** 计算fid从通商协定中每旬获得的金币（含同盟加成） */
 function calcTradeAgrIncome(fid){
-  const agrs = getTradeAgreements(fid);
-  if(!agrs.length) return 0;
-  // ★ 己方最高tradepost等级 → 通商收入加成
+  return getTradeAgreements(fid).reduce((total, agreement) => {
+    const partner = agreement.factions[0] === fid ? agreement.factions[1] : agreement.factions[0];
+    return total + calcTradeAgrPartnerIncome(fid, partner);
+  }, 0);
+}
+
+function calcTradeAgrPartnerIncome(fid, partner){
+  const key = fid < partner ? `${fid}-${partner}` : `${partner}-${fid}`;
+  const relation = G.diplo[key];
+  if(!relation || relation.status === 'enemy') return 0;
+  const partnerCityCount = Object.values(G.cities).filter(city => city.fac === partner).length;
+  if(partnerCityCount === 0) return 0;
   const myCities = Object.values(G.cities).filter(c => c.fac === fid);
   let maxTpLv = 0;
   myCities.forEach(c => { const lv = (c.buildings||{}).tradepost||0; if(lv > maxTpLv) maxTpLv = lv; });
   // ★ v179fix P30: 索引越界保护 — 若 tradepost 等级表扩展，cap 到当前最高加成
   const _tradeMultTbl = [0, 0.10, 0.15, 0.20];
   const tpMult = 1 + _tradeMultTbl[Math.min(maxTpLv, _tradeMultTbl.length-1)]; // Lv1/2/3 → +10%/15%/20%
-  let total = 0;
-  agrs.forEach(a => {
-    const other = a.factions[0] === fid ? a.factions[1] : a.factions[0];
-    const otherCities = Object.values(G.cities).filter(c => c.fac === other).length;
-    if(otherCities === 0) return; // 灭国
-    const dk = fid < other ? `${fid}-${other}` : `${other}-${fid}`;
-    const d = G.diplo[dk];
-    if(!d || d.status === 'enemy') return; // 战争中不结算
-    const allyMult = d.status === 'ally' ? TRADE_AGR_ALLY_MULT : 1.0;
-    total += Math.floor(otherCities * TRADE_AGR_PER_CITY * allyMult * tpMult);
-  });
-  return total;
+  const allyMult = relation.status === 'ally' ? TRADE_AGR_ALLY_MULT : 1;
+  return Math.floor(partnerCityCount * TRADE_AGR_PER_CITY * allyMult * tpMult);
 }
 
 /** 通商协定结算前清理：移除失效协定（敌对/rel<20/灭国） */

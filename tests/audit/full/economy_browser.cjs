@@ -168,8 +168,47 @@ async function main() {
     assert.equal(purchase.cooldown, purchase.turn + 9);
     assert.equal(purchase.reveals.at(-1).expiresAt, purchase.turn + 3);
     assert.equal(purchase.reveals.length, beforePurchase.reveals.length + 1);
+
+    const tradeCards = await page.evaluate(() => {
+      function readCard(partner) {
+        const button = [...document.querySelectorAll('button[onclick]')].find(
+          item => item.getAttribute('onclick') === "cancelTradeAgreement('" + partner + "')",
+        );
+        return Number(button?.parentElement.textContent.match(/\+(\d+)/)?.[1]);
+      }
+
+      G._tradeAgreements = [{ factions: ['shu', 'wu'], since: G.turn }];
+      for (const city of Object.values(G.cities)) delete city.buildings?.tradepost;
+      for (const key of ['shu-wu', 'wu-shu']) {
+        Object.assign(G.diplo[key], { status: 'neutral', rel: 55, _actedThisTurn: false });
+      }
+      renderRight();
+      const base = { shown: readCard('wu'), settled: calcTradeAgrIncome('shu') };
+
+      Object.values(G.cities).find(city => city.fac === 'shu').buildings.tradepost = 3;
+      Object.values(G.cities).find(city => city.fac === 'wu').buildings.tradepost = 1;
+      G._tradeAgreements.push({ factions: ['wei', 'shu'], since: G.turn });
+      for (const key of ['shu-wei', 'wei-shu']) {
+        Object.assign(G.diplo[key], { status: 'ally', rel: 75, _actedThisTurn: false });
+      }
+      renderRight();
+      return {
+        base,
+        shuAgainstWu: readCard('wu'),
+        shuAgainstWei: readCard('wei'),
+        shuTotal: calcTradeAgrIncome('shu'),
+        wuTotal: calcTradeAgrIncome('wu'),
+        weiCities: Object.values(G.cities).filter(city => city.fac === 'wei').length,
+      };
+    });
+    assert.deepEqual(tradeCards.base, { shown: 70, settled: 70 });
+    assert.equal(tradeCards.shuAgainstWu, 84);
+    assert.equal(tradeCards.shuAgainstWei, Math.floor(tradeCards.weiCities * 5 * 1.2 * 1.2));
+    assert.equal(tradeCards.shuTotal, tradeCards.shuAgainstWu + tradeCards.shuAgainstWei);
+    assert.equal(tradeCards.wuTotal, 60);
+
     assert.deepEqual(errors, []);
-    console.log(JSON.stringify({ before, signed, cancelled, withTrade, withoutTrade, tradeCredit, beforePurchase, purchase }, null, 2));
+    console.log(JSON.stringify({ before, signed, cancelled, withTrade, withoutTrade, tradeCredit, beforePurchase, purchase, tradeCards }, null, 2));
     if (process.argv.includes("--assert-display")) {
       assert.equal(signed.badgeIncome, tradeCredit, "Diplomacy badge must match settled trade income");
     }
