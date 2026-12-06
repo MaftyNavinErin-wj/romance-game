@@ -5696,14 +5696,28 @@ let _currentBattleConfirm = null;
 // ★ v86: 围城到达弹窗
 let _pendingSiegeArrival = null; // { unitId, cityId }
 
-function _checkSiegeArrival(){
-  if(!_pendingSiegeArrival) return;
+function _getSiegeArrivalTarget(){
+  if(!_pendingSiegeArrival) return null;
   const { unitId, cityId } = _pendingSiegeArrival;
-  _pendingSiegeArrival = null;
   const unit = G.units.find(u => u.id === unitId);
   const city = G.cities[cityId];
-  if(!unit || !city || city.fac === unit.fac) return;
-  if(unit.status !== 'siege') return; // 已被其他逻辑改变
+  if(!unit || unit.fac !== G.playerFac || !city || city.fac === 'none' ||
+     !isHostile(unit.fac, city.fac) || unit.status !== 'siege' ||
+     unit.siegeTarget !== cityId || getUnitTroops(unit) <= 0) return null;
+  return { unit, city };
+}
+
+function _checkSiegeArrival(){
+  if(!_pendingSiegeArrival) return false;
+  const target = _getSiegeArrivalTarget();
+  if(!target){
+    _pendingSiegeArrival = null;
+    document.getElementById('siegeArrivalModal')?.remove();
+    return false;
+  }
+  if(document.getElementById('siegeArrivalModal')) return true;
+  const { unit, city } = target;
+  const { cityId } = _pendingSiegeArrival;
 
   const cityDef = CITY_MAP[cityId];
   const defMult = getSiegeDefMult(city);
@@ -5749,13 +5763,13 @@ function _checkSiegeArrival(){
         ${decayPct<100 ? '围满城防约需 <b style="color:#8a7030">'+turnsToFull+'旬</b>，围久城防越弱' : '城防已瓦解，可直接进攻'}
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <button onclick="_siegeArrivalChoice('attack')"
+        <button onclick="_siegeArrivalChoice('attack', this.closest('#siegeArrivalModal'))"
           style="padding:10px;font-family:'Noto Serif SC',serif;font-size:12px;font-weight:700;color:#c03030;
           background:rgba(192,48,48,.12);border:2px solid rgba(192,48,48,.35);border-radius:6px;
           cursor:pointer;letter-spacing:1px">
           ⚔ 直接攻城
         </button>
-        <button onclick="_siegeArrivalChoice('siege')"
+        <button onclick="_siegeArrivalChoice('siege', this.closest('#siegeArrivalModal'))"
           style="padding:10px;font-family:'Noto Serif SC',serif;font-size:12px;font-weight:700;
           color:rgba(44,36,22,.85);background:rgba(80,65,40,.08);border:1px solid rgba(92,74,50,.4);
           border-radius:6px;cursor:pointer;letter-spacing:1px">
@@ -5769,7 +5783,8 @@ function _checkSiegeArrival(){
   document.body.appendChild(modal);
 
   // 存储上下文
-  modal._ctx = { unitId, cityId, attackers, defenders };
+  modal._ctx = { attackers, defenders };
+  return true;
 }
 
 // ════════════════════════════════════════════════════════════════════

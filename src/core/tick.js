@@ -308,6 +308,7 @@ async function nextTurn(){
     return;
   }
   if(_popEventQueue()) return;
+  if(_checkSiegeArrival()) return;
   if(_activePeaceOffer || _activeVassalOffer || _activeCourtCouncil){
     showNotif('请先处理当前外交请求或朝议','warn');
     return;
@@ -321,7 +322,6 @@ async function nextTurn(){
   // ★ perf: 旬切换只失效动态缓存，保留地图SVG骨架；renderMap增量刷新迷雾/城市/部队层。
   invalidateCityCache(); invalidateFogCache();
   _deployedGensMoraleCache = null; // 重置每旬缓存
-  _pendingSiegeArrival = null;     // ★ v86: 重置围城到达标记
   G._commonEnemyDiploThisTurn = {}; // 重置共同抗敌外交加成去重表
   // ★ C3：重置战斗rel扣减去重标记
   Object.keys(G).filter(k=>k.startsWith('_battleRelDedup_')).forEach(k=>delete G[k]);
@@ -695,8 +695,7 @@ async function nextTurn(){
     _drainPendingBattleAnimations().catch(e => console.error('[drainAnim] fatal:', e));
   }
   // ★ v86: 围城到达弹窗（优先于战报，让玩家先选择攻/围）
-  if(_pendingSiegeArrival){
-    _checkSiegeArrival();
+  if(_checkSiegeArrival()){
     return; // 玩家选择后由_siegeArrivalChoice触发后续战报
   }
   // 弹出战报（renderAll之后）——如果有待确认的玩家战斗，先弹确认框

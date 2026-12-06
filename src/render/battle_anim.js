@@ -2615,15 +2615,15 @@ async function _playNavalBattleAnim(report, attackers, defenders, posSnap){
  */
 // 军事链 MIL7.a (autoResolvePendingBattle + 3 lets + _checkSiegeArrival,L15991-L16107) 已抽离到 src/chains/military.js
 
-async function _siegeArrivalChoice(choice){
-  const modal = document.getElementById('siegeArrivalModal');
-  if(!modal) return;
-  const { unitId, cityId, attackers, defenders } = modal._ctx || {};
+async function _siegeArrivalChoice(choice, modal){
+  if(!modal || modal !== document.getElementById('siegeArrivalModal') ||
+     (choice !== 'attack' && choice !== 'siege')) return;
+  const target = _getSiegeArrivalTarget();
+  const { attackers, defenders } = modal._ctx;
+  _pendingSiegeArrival = null;
   modal.remove();
-
-  const unit = G.units.find(u => u.id === unitId);
-  const city = G.cities[cityId];
-  if(!unit || !city) return;
+  if(!target) return;
+  const { city } = target;
 
   if(choice === 'attack'){
     // ★ v102: 直接结算攻城（一层弹窗，不再走launchSiegeAttack二次确认）
