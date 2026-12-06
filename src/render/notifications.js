@@ -77,7 +77,7 @@ function showMigrateDialog(srcCityId){
   let dstId = targets[0];
   let ratio = 0.50;
 
-  function buildContent(){
+  function buildPreview(isSameReg){
     const dst = G.cities[dstId];
     const { movedPop, arrivedPop, effectiveLossRate: _uiLossRate, srcScale } = getMigrationPlan(src, ratio);
     const _uiDstReduce = 1 - getTechEffect(src.fac, 'migrateDstPenReduce');
@@ -86,8 +86,6 @@ function showMigrateDialog(srcCityId){
     const dstPopBefore = dst.pop;
     const dstRatio = arrivedPop / Math.max(1, dstPopBefore);
     const dstScale = dstRatio / 0.30;
-    const dstReg = CITY_TO_STATE[dstId];
-    const isSameReg = srcReg && dstReg && srcReg === dstReg;
     const countyMod = isSameReg ? MIGRATE_COUNTY_SAME : MIGRATE_COUNTY_CROSS;
 
     // 目的城粮食预估
@@ -98,26 +96,10 @@ function showMigrateDialog(srcCityId){
     const dstNetAfter = dstNetNow - extraCost;
     const dstFoodAfter = dstNetAfter >= 0 ? Infinity : (dst.storage > 0 ? dst.storage / (-dstNetAfter) : 0);
 
-    const dstOptions = targets.map(tid => {
-      const tc = G.cities[tid];
-      return `<option value="${tid}" ${tid===dstId?'selected':''}>${tc.name}（${fmt(tc.pop)}人）</option>`;
-    }).join('');
-
     const warnColor = dstRatio > 0.50 ? '#c03030' : dstRatio > 0.25 ? '#8a6a10' : 'rgba(44,36,22,.6)';
     const foodWarnAfter = dstFoodAfter < 5 ? '#c03030' : dstFoodAfter < 10 ? '#8a6a10' : '#1a7a3a';
 
-    return `<div style="font-family:'Noto Serif SC',serif;padding:18px 22px;max-width:380px">
-      <div style="font-size:15px;color:#6b5530;font-weight:700;margin-bottom:12px">⇄ 迁移人口 — ${src.name}</div>
-      <div style="font-size:10px;color:rgba(44,36,22,.4);margin-bottom:14px">强制迁移城市人口至邻城。代价极大，仅适用于预判丢城时的焦土策略。</div>
-
-      <div style="margin-bottom:10px">
-        <span style="font-size:10px;color:rgba(44,36,22,.55)">目的地：</span>
-        <select id="_migDst" style="font-size:11px;padding:3px 6px;border:1px solid rgba(80,65,40,.2);border-radius:2px;background:rgba(255,252,245,.8);font-family:inherit">${dstOptions}</select>
-        <span style="font-size:9px;color:rgba(92,74,50,.35);margin-left:4px">${isSameReg?'同地域':'跨地域 ⚠'}</span>
-      </div>
-
-      <div style="margin-bottom:6px;font-size:10px;color:rgba(44,36,22,.55)">迁移比例：<b style="color:#6b5530">${Math.round(ratio*100)}%</b></div>
-      <input type="range" id="_migSlider" min="${MIGRATE_MIN_RATIO*100}" max="${MIGRATE_MAX_RATIO*100}" value="${Math.round(ratio*100)}" step="5" style="width:100%;margin-bottom:4px;accent-color:#8a7040">
+    return `
       <div style="display:flex;justify-content:space-between;font-size:9px;color:rgba(92,74,50,.4);margin-bottom:14px">
         <span>迁出 ${fmt(movedPop)}人</span>
         <span style="color:#c03030">损耗 ${fmt(lostPop)}人（${Math.round(_uiLossRate*100)}%${hasMigTech?' <span style="color:#5a8a3a;font-size:8px">徙民实边-10%</span>':''}）</span>
@@ -154,13 +136,7 @@ function showMigrateDialog(srcCityId){
           价值观冲击：<span style="color:#c03030">文治→暴政 +3　武略→铁血 +1</span>
           ${!isSameReg?'<br><span style="color:#8a6a10">⚠ 跨地域迁移，士族冲击更大</span>':''}
         </div>
-      </div>
-
-      <div style="display:flex;gap:10px;justify-content:center">
-        <button id="_migOk" class="act-btn" style="padding:8px 24px;color:#c03030;border-color:rgba(192,48,48,.3)">确认迁移</button>
-        <button id="_migCancel" class="act-btn" style="padding:8px 24px">取消</button>
-      </div>
-    </div>`;
+      </div>`;
   }
 
   // 创建modal
@@ -171,23 +147,55 @@ function showMigrateDialog(srcCityId){
   overlay.appendChild(box);
   document.body.appendChild(overlay);
 
-  function render(){
-    box.innerHTML = buildContent();
-    // Bind events
-    const slider = document.getElementById('_migSlider');
-    const sel = document.getElementById('_migDst');
-    if(slider) slider.addEventListener('input', e => { ratio = parseInt(e.target.value)/100; render(); });
-    if(sel) sel.addEventListener('change', e => { dstId = e.target.value; render(); });
-    const okBtn = document.getElementById('_migOk');
-    if(okBtn) okBtn.addEventListener('click', () => {
-      executeMigration(srcCityId, dstId, ratio);
-      document.body.removeChild(overlay);
-      renderAll();
-    });
-    const cancelBtn = document.getElementById('_migCancel');
-    if(cancelBtn) cancelBtn.addEventListener('click', () => document.body.removeChild(overlay));
+  const dstOptions = targets.map(tid => {
+    const tc = G.cities[tid];
+    return `<option value="${tid}">${tc.name}（${fmt(tc.pop)}人）</option>`;
+  }).join('');
+  box.innerHTML = `<div style="font-family:'Noto Serif SC',serif;padding:18px 22px;max-width:380px">
+    <div style="font-size:15px;color:#6b5530;font-weight:700;margin-bottom:12px">⇄ 迁移人口 — ${src.name}</div>
+    <div style="font-size:10px;color:rgba(44,36,22,.4);margin-bottom:14px">强制迁移城市人口至邻城。代价极大，仅适用于预判丢城时的焦土策略。</div>
+
+    <div style="margin-bottom:10px">
+      <span style="font-size:10px;color:rgba(44,36,22,.55)">目的地：</span>
+      <select id="_migDst" style="font-size:11px;padding:3px 6px;border:1px solid rgba(80,65,40,.2);border-radius:2px;background:rgba(255,252,245,.8);font-family:inherit">${dstOptions}</select>
+      <span id="_migRegion" style="font-size:9px;color:rgba(92,74,50,.35);margin-left:4px"></span>
+    </div>
+
+    <div style="margin-bottom:6px;font-size:10px;color:rgba(44,36,22,.55)">迁移比例：<b id="_migRatio" style="color:#6b5530"></b></div>
+    <input type="range" id="_migSlider" min="${MIGRATE_MIN_RATIO*100}" max="${MIGRATE_MAX_RATIO*100}" value="${Math.round(ratio*100)}" step="5" style="width:100%;margin-bottom:4px;accent-color:#8a7040">
+    <div id="_migPreview"></div>
+
+    <div style="display:flex;gap:10px;justify-content:center">
+      <button id="_migOk" class="act-btn" style="padding:8px 24px;color:#c03030;border-color:rgba(192,48,48,.3)">确认迁移</button>
+      <button id="_migCancel" class="act-btn" style="padding:8px 24px">取消</button>
+    </div>
+  </div>`;
+
+  const regionLabel = box.querySelector('#_migRegion');
+  const ratioLabel = box.querySelector('#_migRatio');
+  const preview = box.querySelector('#_migPreview');
+  function renderPreview(){
+    const isSameReg = srcReg && srcReg === CITY_TO_STATE[dstId];
+    regionLabel.textContent = isSameReg ? '同地域' : '跨地域 ⚠';
+    ratioLabel.textContent = Math.round(ratio * 100) + '%';
+    preview.innerHTML = buildPreview(isSameReg);
   }
-  render();
+
+  box.querySelector('#_migSlider').addEventListener('input', e => {
+    ratio = Number(e.target.value) / 100;
+    renderPreview();
+  });
+  box.querySelector('#_migDst').addEventListener('change', e => {
+    dstId = e.target.value;
+    renderPreview();
+  });
+  box.querySelector('#_migOk').addEventListener('click', () => {
+    executeMigration(srcCityId, dstId, ratio);
+    document.body.removeChild(overlay);
+    renderAll();
+  });
+  box.querySelector('#_migCancel').addEventListener('click', () => document.body.removeChild(overlay));
+  renderPreview();
   overlay.addEventListener('click', e => { if(e.target === overlay) document.body.removeChild(overlay); });
 }
 
