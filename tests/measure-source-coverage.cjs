@@ -144,7 +144,7 @@ function report(scripts, results, fingerprint) {
     v8: process.versions.v8,
     runs: runs.map(run => run.label),
     results: results.map(({ resultPath, ...metadata }) => metadata),
-    countDefinition: 'AST function entry by exact V8 outer range. Null means no matching range. Browser runs cover external entry scripts only and use local font fallbacks. Failed runs contribute no coverage.',
+    countDefinition: 'AST function entry by exact V8 outer range. Null means no matching range. Browser runs include external entry scripts and exact-text matches of HTML inline source, using local font fallbacks. Failed runs contribute no coverage.',
     summary,
     files,
     functions: rows,

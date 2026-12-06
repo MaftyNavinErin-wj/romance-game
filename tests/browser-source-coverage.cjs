@@ -22,7 +22,19 @@ function install(directory, root) {
   const { chromium } = require(modulePath);
   const launch = chromium.launch.bind(chromium);
   let browserNumber = 0;
+  let inlineSources;
+  function readInlineSources() {
+    const { JSDOM } = require('jsdom');
+    const dom = new JSDOM(fs.readFileSync(path.join(root, 'project_romance_v181.html'), 'utf8'));
+    try {
+      return new Set([...dom.window.document.scripts]
+        .filter(script => !script.hasAttribute('src')).map(script => script.textContent));
+    } finally {
+      dom.window.close();
+    }
+  }
   chromium.launch = async (...args) => {
+    inlineSources ??= readInlineSources();
     const browser = await launch(...args);
     const number = ++browserNumber;
     const closeBrowser = browser.close.bind(browser);
@@ -46,6 +58,7 @@ function install(directory, root) {
         const session = await context.newCDPSession(page);
         await session.send('Network.enable');
         await session.send('Network.setCacheDisabled', { cacheDisabled: true });
+        await session.send('Debugger.enable');
         await session.send('Profiler.enable');
         await session.send('Profiler.startPreciseCoverage', { callCount: true, detailed: true });
         pages++;
@@ -55,9 +68,14 @@ function install(directory, root) {
           const { result } = await session.send('Profiler.takePreciseCoverage');
           for (const script of result) {
             const file = coverageFile(script.url, root);
-            if (!file || !file.startsWith('src/')) continue;
+            if (!file) continue;
             const body = script.functions[0]?.ranges[0];
             if (body?.startOffset !== 0) continue;
+            if (file === 'project_romance_v181.html') {
+              if (![...inlineSources].some(source => source.length === body.endOffset)) continue;
+              const { scriptSource } = await session.send('Debugger.getScriptSource', { scriptId: script.scriptId });
+              if (!inlineSources.has(scriptSource)) continue;
+            }
             const key = file + ':' + body.endOffset;
             if (!files.has(key)) files.set(key, { file, functions: new Map() });
             const { functions } = files.get(key);
