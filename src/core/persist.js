@@ -144,6 +144,10 @@ function _deserializeG(jsonStr){
     applyScenario('214');
     G.scenarioId = '214';
   }
+  // 同步旧 214 存档的建宁都城标记，保留存档中的城池归属。
+  if(G.scenarioId === '214' && G.cities?.jianning){
+    G.cities.jianning.isCapital = CITY_MAP.jianning.isCapital;
+  }
   // v172 旧存档兼容: meta.facIdentity overlay (runtime type/stage/anchorState 字段)
   // 新存档无 meta.facIdentity 字段, if check false, 不动 G.facIdentity (snap 已含完整状态).
   if(meta.facIdentity){
