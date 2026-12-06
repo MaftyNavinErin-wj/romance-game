@@ -857,6 +857,18 @@ function closeExpandModal(){
   document.getElementById('expandModal').style.display='none';
 }
 
+function calcExpandLevels(unit, squad, city, amount) {
+  // Expansion reduces recruit quality before assigning the new soldiers' level.
+  const popQuality = city ? Math.max(20, (city.popQuality || 80) - amount / city.pop * 100) : undefined;
+  const recruitCity = city ? { ...city, popQuality } : city;
+  const recruitLevel = Math.max(TROOP_TYPES[squad.type]?.eliteLevel || 0, getInitLevel(recruitCity));
+  const currentLevel = unit.level || 1;
+  const oldTotal = getUnitTroops(unit);
+  const weightedLevel = (oldTotal * currentLevel + amount * recruitLevel) / (oldTotal + amount);
+  const newLevel = Math.max(1, Math.min(UNIT_LEVEL_MAX, Math.round(weightedLevel)));
+  return { popQuality, recruitLevel, currentLevel, newLevel };
+}
+
 function renderExpandModal(){
   const unit=G.units.find(u=>u.id===_ex.unitId);
   if(!unit)return;
@@ -879,12 +891,7 @@ function renderExpandModal(){
   const costGold = calcRecruitCost(G.playerFac, atCity?.id, amt, _exDispCM); // D-006 fix: helper (新加 _postBuffs 给整备/扩编)
   const goldOk=fac.res.gold>=costGold;
 
-  // 等级预览
-  // ★ v116: 特色兵种扩编eliteLevel
-  const _exDispEliteLv = TROOP_TYPES[sq.type]?.eliteLevel || 0;
-  const cityLevel = _exDispEliteLv > 0 ? Math.max(_exDispEliteLv, getInitLevel(atCity)) : getInitLevel(atCity);
-  const currentLevel=unit.level||1;
-  const newLevel=((sq.troops*currentLevel)+(amt*cityLevel))/(sq.troops+amt);
+  const { recruitLevel, currentLevel, newLevel } = calcExpandLevels(unit, sq, atCity, amt);
 
   const _exDispMatCost = calcSlotMatCost(sq.type, amt);
   const matOk = canAffordMat(G.playerFac, _exDispMatCost);
@@ -917,7 +924,7 @@ function renderExpandModal(){
     </div>
     <div style="font-size:9px;color:rgba(92,74,50,.40);margin:8px 0;line-height:1.6">
       扩编后：${fmt(sq.troops+amt)}/${fmt(currentMax+amt)}兵<br>
-      新兵等级Lv${cityLevel} → 部队等级Lv${currentLevel}→Lv${Math.round(newLevel)}<br>
+      新兵等级Lv${recruitLevel} → 部队等级Lv${currentLevel}→Lv${newLevel}<br>
       <span style="color:#8a6a10">整备1旬${amt<=getMusterRate(getUnitAtCity(unit)?.id)?'（当旬即满编）':'＋集结约'+Math.ceil((amt-getMusterRate(getUnitAtCity(unit)?.id))/getMusterRate(getUnitAtCity(unit)?.id))+'旬'}</span><br>
       <span style="color:rgba(100,180,255,.6)">🏰 集结速率 ${fmt(getMusterRate(getUnitAtCity(unit)?.id))}/旬</span>
     </div>
@@ -988,22 +995,17 @@ function confirmExpand(){
   safeSub(fac.res, 'gold', costGold);
   deductMat(G.playerFac, _exMatCost);
 
+  const { popQuality, currentLevel: oldLevel, newLevel } = calcExpandLevels(unit, sq, atCity, amt);
+
   // 征兵惩罚（与征兵一致）
   if(atCity){
     // ★ v164fix: 惩罚系数与征兵/AI扩编统一（旧：×30/×30，修正：×100/×120）
     const rcRatio=amt/atCity.pop;
-    atCity.popQuality=Math.max(20,(atCity.popQuality||80)-rcRatio*100);
+    atCity.popQuality=popQuality;
     atCity.morale=Math.max(0,(atCity.morale||50)-rcRatio*120);
   }
 
-  // 等级加权平均（★ v121fix: 基于部队总兵力而非单分队）
-  // ★ v116: 特色兵种扩编出厂eliteLevel
-  const _exEliteLv = TROOP_TYPES[sq.type]?.eliteLevel || 0;
-  const cityLevel = _exEliteLv > 0 ? Math.max(_exEliteLv, getInitLevel(atCity)) : getInitLevel(atCity);
-  const oldLevel=unit.level||1;
-  const oldTotal=getUnitTroops(unit);
-  const newLevelRaw=(oldTotal*oldLevel+amt*cityLevel)/(oldTotal+amt);
-  unit.level=Math.max(1,Math.min(UNIT_LEVEL_MAX,Math.round(newLevelRaw)));
+  unit.level=newLevel;
 
   // ★ v114: 扩编走集结——maxTroops立即提升，当旬立即集结第一批
   const mRate = getMusterRate(atCity?.id);
