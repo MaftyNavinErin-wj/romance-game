@@ -5585,10 +5585,17 @@ function doRetreat(units, chasers, retreatResult){
       const loss = calcPursuitLoss([u], chasers);
       const totalTroops = u.squads.reduce((s,sq) => s+sq.troops, 0);
       if(totalTroops > 0){
-        u.squads.forEach(sq => {
-          const sqLoss = Math.floor(loss * sq.troops / totalTroops);
-          sq.troops = Math.max(0, sq.troops - sqLoss);
+        let remainingLoss = loss;
+        const shares = u.squads.map(squad => {
+          const weightedLoss = loss * squad.troops;
+          const wholeLoss = Math.floor(weightedLoss / totalTroops);
+          squad.troops -= wholeLoss;
+          remainingLoss -= wholeLoss;
+          return { squad, remainder: weightedLoss % totalTroops };
         });
+        // 取整后按余数从大到小补足；余数相同时按原分队顺序扣除。
+        shares.sort((a, b) => b.remainder - a.remainder);
+        for(let i = 0; i < remainingLoss; i++) shares[i].squad.troops--;
       }
       u.squads.forEach(sq => { sq.morale = Math.max(10, (sq.morale||80) - 8); });
       const genName = u.squads[0]?.genName || '?';
