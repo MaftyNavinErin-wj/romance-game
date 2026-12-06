@@ -177,8 +177,9 @@ function _deserializeG(jsonStr){
     }, 0);
     if(_unitIdCounter <= maxId) _unitIdCounter = maxId + 1;
   }
-  // ★ v149fix 中等2: 清理旬级缓存（科技/补给/出征武将），防止旧存档脏数据
+  // ★ v149fix 中等2: 读档可能回到同一旬，清理上一局面的旬级缓存
   _techEffectCache = {}; _techEffectCacheTurn = -1;
+  _facInfluenceCache = {}; _facInfluenceCacheTurn = -1;
   _supplyCache = {};
   // ★ v149fix 中等3: 清理残留战斗状态，防止幽灵战报
   _battleReports = [];
