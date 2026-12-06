@@ -5,6 +5,7 @@ const { launchGame, saveSlot, reopenSlot } = require('../../visual_common');
 
 const cases = [
   ['214', 'wei', 'drought', 0], ['214', 'wei', 'drought', 1],
+  ['214', 'wei', 'drought', 1, { nearFloor: true }],
   ['190', 'caocao', 'plague', 0], ['214', 'wu', 'flood', 0],
   ...['pacify', 'loot', 'massacre'].map(choice => ['214', 'shu', 'aftermath', choice]),
   ['214', 'wei', 'gentry_offer', 0],
