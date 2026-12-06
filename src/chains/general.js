@@ -390,18 +390,16 @@ function isHomeTerrain(name, fid){
  *  1. 武将clan === 君主clan → 宗亲（曹仁/夏侯惇在曹操手下）
  *  2. relations里有指向君主的宗族/姻亲关系 → 宗亲（吴懿国舅）
  *  3. 不再检查values标签 */
-function _isClanRoyalty(name, fid){
-  const gens = G.generals[fid] || [];
-  const ruler = gens.find(g => g.role === 'ruler');
-  if(!ruler) return false;
-  const rulerMeta = getGenMeta(ruler.name);
+function _isClanRoyalty(name, fid, rulerName = G.generals[fid]?.find(g => g.role === 'ruler')?.name){
+  if(!rulerName) return false;
+  const rulerMeta = getGenMeta(rulerName);
   const genMeta   = getGenMeta(name);
   // 1. 同clan判定
   if(genMeta.clan && rulerMeta.clan && genMeta.clan === rulerMeta.clan) return true;
   // 2. relations链判定
   const clanRelTypes = new Set(['宗族','义兄弟','国舅','姻亲','养父','养子','父','子']);
   const rels = genMeta.relations || [];
-  if(rels.some(r => r.name === ruler.name && clanRelTypes.has(r.type))) return true;
+  if(rels.some(r => r.name === rulerName && clanRelTypes.has(r.type))) return true;
   return false;
 }
 
@@ -2153,7 +2151,8 @@ function succeedRuler(fid, deadRulerName){
   if(!gens.length) return; // 无武将，势力实质灭亡（暂不处理）
 
   // 候选分组
-  const clanCandidates = gens.filter(g => _isClanRoyalty(g.name, fid)).sort((a,b) => b.cha - a.cha);
+  // 死亡结算已从在职武将列表移除旧君主，继任仍按与旧君主的亲缘判断。
+  const clanCandidates = gens.filter(g => _isClanRoyalty(g.name, fid, deadRulerName)).sort((a,b) => b.cha - a.cha);
   const foundingCandidates = gens.filter(g => {
     const sen = seniority(g.name, fid);
     return sen === 'founding';
