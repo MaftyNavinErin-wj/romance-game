@@ -81,7 +81,9 @@ function _serializeG(){
 
 // JSON 保留了触发时的目标和候选人，但事件方法和指向 G 的对象引用必须重新接回。
 function _restoreSavedEvent(evt){
-  if(!evt?.ctx || evt.fid !== G.playerFac) return null;
+  if(!evt?.ctx) return null;
+  if(evt.def?.id === '_promise_reminder') return _restorePromiseReminder(evt);
+  if(evt.fid !== G.playerFac) return null;
   const def = EVENT_DEFS.find(d => d.id === evt.def?.id);
   if(!def) return null;
   const ctx = evt.ctx;
