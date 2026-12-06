@@ -164,7 +164,8 @@ function runIntegrityAudit(){
   }
   // 7d: 城市总数
   const cityCount = Object.keys(G.cities).length;
-  if(cityCount !== 45) warn('结构', `城市数=${cityCount} (预期45)`);
+  const expectedCityCount = Object.keys(SCENARIOS[G.scenarioId].cities).length;
+  if(cityCount !== expectedCityCount) warn('结构', `城市数=${cityCount} (预期${expectedCityCount})`);
   // 7e: 武将同时是太守+部署在外（允许，但检查太守城fac匹配）
   Object.entries(G.cities).forEach(([cid, city]) => {
     if(city.prefect && city.fac !== 'rebel'){
@@ -197,7 +198,7 @@ function runIntegrityAudit(){
     if(!groups[e.group]) groups[e.group] = [];
     groups[e.group].push(e.msg);
   });
-  const allGroups = ['资源','兵力','忠诚同步','城市fac','死将残留','部队结构','结构','价值观'];
+  const allGroups = ['资源','兵力','忠诚同步','城市fac','死将残留','部队结构','属县','结构','价值观'];
   let report = `\n${'═'.repeat(50)}\n  完整性审计 (第${G.turn}旬)\n${'═'.repeat(50)}\n`;
   let passCount = 0;
   allGroups.forEach(g => {
@@ -218,7 +219,7 @@ function runIntegrityAudit(){
 
   // 弹窗摘要
   const summary = errors.length === 0
-    ? `✅ 完整性审计通过（第${G.turn}旬）\n8/8 检查组全部通过`
+    ? `✅ 完整性审计通过（第${G.turn}旬）\n${allGroups.length}/${allGroups.length} 检查组全部通过`
     : `⚠️ 完整性审计（第${G.turn}旬）\n${passCount}/${allGroups.length} 通过，${errors.length}个异常\n\n` +
       allGroups.filter(g => groups[g]?.length).map(g => `❌ ${g}: ${groups[g].length}个`).join('\n') +
       '\n\n详情请查看浏览器控制台 (F12)';
@@ -226,7 +227,7 @@ function runIntegrityAudit(){
 
   // 同时写入游戏日志
   if(errors.length === 0){
-    log(`🔍 审计通过 (第${G.turn}旬): 8/8组全部合格`, 'economy');
+    log(`🔍 审计通过 (第${G.turn}旬): ${allGroups.length}/${allGroups.length}组全部合格`, 'economy');
   } else {
     log(`⚠️ 审计发现${errors.length}个异常 (第${G.turn}旬): ${allGroups.filter(g=>groups[g]?.length).join('/')}`, 'battle');
   }

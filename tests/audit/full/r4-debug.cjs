@@ -11,7 +11,9 @@ async function run(launch = launchGame) {
     assert.equal(await page.evaluate(() => typeof window._debug), 'undefined');
     await page.goto(gameUrl + '#debug');
     await page.reload({ waitUntil: 'domcontentloaded' });
+    const alerts = [];
     page.on('dialog', async dialog => {
+      if (dialog.type() === 'alert') alerts.push(dialog.message());
       console.log(`DIALOG ${dialog.type()}: ${dialog.message()}`);
       await dialog.accept(dialog.type() === 'prompt' ? '150' : undefined);
     });
@@ -192,7 +194,28 @@ async function run(launch = launchGame) {
     await page.waitForFunction(() => !!window.debugAudit);
     assert.deepEqual(await page.evaluate(() => [G.turn, window.auditRequested]), [requested + 1, 360]);
 
-    console.log('AUDIT after debug flow:', await page.evaluate(() => window.debugAudit.errors));
+    const clean = await page.evaluate(() => window.debugAudit);
+    assert.deepEqual(clean.errors, []);
+    assert.equal(clean.pass, true);
+    assert.match(clean.report, /总计: 9\/9 通过/);
+    assert.match(alerts.at(-1), /9\/9 检查组全部通过/);
+
+    const county = await page.evaluate(() => {
+      const city = Object.values(G.cities).find(city => city.counties?.length);
+      const record = city.counties[0];
+      const originalLoyalty = record.loyalty;
+      record.loyalty = NaN;
+      try {
+        runIntegrityAudit();
+        return window.debugAudit;
+      } finally {
+        record.loyalty = originalLoyalty;
+      }
+    });
+    assert.equal(county.pass, false);
+    assert.deepEqual(county.errors.map(error => error.group), ['属县']);
+    assert.match(county.report, /❌ 属县: 1个异常/);
+    assert.match(alerts.at(-1), /❌ 属县: 1个/);
     const findings = await page.evaluate(() => {
       G.factions.wei.res.gold = -1;
       G.cities.ye.pop = NaN;
@@ -203,11 +226,13 @@ async function run(launch = launchGame) {
       unit.status = 'bad-audit-fixture';
       unit.squads.forEach(squad => { squad.troops = 1; });
       G.cities.ye.fac = 'bad-audit-fixture';
+      delete G.cities.luoyang;
       G.cities.xuchang.prefect = '不存在的太守';
       runIntegrityAudit();
       return window.debugAudit;
     });
     assert.equal(findings.pass, false);
+    assert.ok(findings.errors.some(error => error.group === '结构' && error.msg === '城市数=54 (预期55)'));
     for (const group of ['资源', '兵力', '忠诚同步', '城市fac', '死将残留', '部队结构', '价值观']) {
       assert.ok(findings.errors.some(error => error.group === group), group);
       assert.match(findings.report, new RegExp(`❌ ${group}:`));
