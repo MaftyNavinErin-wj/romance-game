@@ -1342,6 +1342,11 @@ async function confirmBattle(fight){
         u._lastSiegeTarget = u.siegeTarget;
       }
     });
+    // A defending garrison can pursue into the vacated hex. Return it to its own city.
+    const homeGarrisons = enemySide.map(unit => {
+      const cityId = getUnitNodeId(unit);
+      return G.cities[cityId]?.fac === unit.fac ? { unit, cityId } : null;
+    }).filter(Boolean);
     doRetreat(playerSide, enemySide, rr);
     // ★ v133: 围城方撤退后，确保脱离城市范围（防止无限围→撤退→再围exploit）
     playerSide.forEach(u => {
@@ -1369,27 +1374,14 @@ async function confirmBattle(fight){
         }
       }
     });
-    // ★ v133: AI守方出城迎击后回城
-    enemySide.forEach(u => {
-      const nodeId = getUnitNodeId(u);
-      // 如果敌方单位属于某个城市（出城迎击者），战后回城
-      if(!nodeId){
-        // 找最近己方城市回去
-        let bestCity = null, bestDist = 9e9;
-        Object.values(G.cities).filter(c => c.fac === u.fac).forEach(c => {
-          const cd = CITY_MAP[c.id];
-          if(!cd) return;
-          const d = hexDist(u.hq, u.hr, cd.q, cd.r);
-          if(d < bestDist){ bestDist = d; bestCity = c; }
-        });
-        if(bestCity && bestDist <= 3){
-          const cd = CITY_MAP[bestCity.id];
-          u.hq = cd.q; u.hr = cd.r;
-          u.status = 'garrison';
-          u.hexPath = []; u.movePath = [bestCity.id];
-        }
-      }
-    });
+    for(const { unit, cityId } of homeGarrisons){
+      if(getUnitNodeId(unit) === cityId) continue;
+      unit.hq = CITY_MAP[cityId].q;
+      unit.hr = CITY_MAP[cityId].r;
+      unit.status = 'garrison';
+      unit.hexPath = [];
+      unit.movePath = [cityId];
+    }
     const lossNote = rr === 'partial' ? '（遭追击）' : '';
     log(`🏃 我方${playerSide.map(u=>u.squads[0]?.genName+'部').join('、')}撤退${lossNote}`, 'battle');
   }

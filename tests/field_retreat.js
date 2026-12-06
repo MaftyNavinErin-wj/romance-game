@@ -26,6 +26,7 @@ async function run(mode) {
       const second = hexNeighbors(first.col, first.row).find(field);
       Object.assign(player, { hq: first.col, hr: first.row, status: 'halt' });
       Object.assign(enemy, { hq: second.col, hr: second.row, status: 'halt' });
+      if (mode === 'city') Object.assign(enemy, { hq: city.q, hr: city.r, status: 'garrison' });
       player.squads.forEach(s => { s.troops = 150; });
       enemy.squads.forEach(s => { s.troops = 4000; });
       G.diplo['wei-shu'].status = G.diplo['shu-wei'].status = 'enemy';
@@ -36,7 +37,13 @@ async function run(mode) {
     }, mode);
     await page.locator(".tab[onclick*='mil']").click();
     await page.locator(`.mil-unit-row[onclick*="onUnitLeftClick('${ids[0]}'"]`).click();
-    await page.locator(`#mapRoot [onclick*="onUnitLeftClick('${ids[1]}'"]`).click();
+    if (mode === 'city') {
+      await page.evaluate(ids => {
+        const [player, enemy] = ids.map(id => G.units.find(u => u.id === id));
+        _pendingBattleConfirms.push({ playerSide: [player], enemySide: [enemy], nodeLabel: '汉中', playerIsAttacker: false });
+        _showNextBattleConfirm();
+      }, ids);
+    } else await page.locator(`#mapRoot [onclick*="onUnitLeftClick('${ids[1]}'"]`).click();
     await page.locator('#battleConfirmModal').waitFor();
     const rr = await page.evaluate(() => G._pendingRetreatResult);
     const retreat = page.locator('#bcBtnRetreat');
@@ -52,7 +59,20 @@ async function run(mode) {
       assert.equal(await page.evaluate(() => !!_currentBattleReport && _battleReports.length === 0), true);
     } else {
       assert.equal(rr.canRetreat, true);
+      const oldPlayerHex = await page.evaluate(id => { const u = G.units.find(u => u.id === id); return [u.hq, u.hr]; }, ids[0]);
       await retreat.click();
+      const enemy = await page.evaluate(id => {
+        const u = G.units.find(u => u.id === id);
+        return { hex: [u.hq, u.hr], city: getUnitNodeId(u), status: u.status };
+      }, ids[1]);
+      if (mode === 'city') {
+        assert.equal(enemy.city, 'hanzhong');
+        assert.equal(enemy.status, 'garrison');
+      } else {
+        assert.deepEqual(enemy.hex, oldPlayerHex);
+        assert.equal(enemy.city, null);
+        assert.equal(enemy.status, 'halt');
+      }
       assert.equal(await page.evaluate(() => !_currentBattleConfirm && !_battleReports.length), true);
     }
     assert.deepEqual(errors, []);
@@ -62,5 +82,5 @@ async function run(mode) {
   }
 }
 
-(async () => { for (const mode of ['failed', 'field']) await run(mode); })()
+(async () => { for (const mode of ['failed', 'field', 'city']) await run(mode); })()
   .catch(error => { console.error(error); process.exitCode = 1; });
