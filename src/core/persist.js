@@ -119,6 +119,8 @@ function _deserializeG(jsonStr){
   // 恢复G的所有字段
   Object.keys(G).forEach(k => delete G[k]);
   Object.assign(G, snap);
+  // 旧水战存档可能残留仅在当次战斗生效的火攻战力惩罚。
+  clearFireDebuff(G.units || []);
   // 早期版本在两份战报之间暂存单个城市 ID。
   if(typeof G._pendingSiegeAftermath === 'string'){
     G._pendingSiegeAftermath = [G._pendingSiegeAftermath];

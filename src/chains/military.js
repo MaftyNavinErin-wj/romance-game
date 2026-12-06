@@ -5301,14 +5301,14 @@ function resolveNavalBattle(attackers, defenders, useFireAttack) {
     });
   });
 
-  // ── 火攻处理（水域地形） ──
-  const fireResult = useFireAttack ? resolveFireAttack(attackers, defenders, 'water') : null;
-
   // ── 调用原resolveBattle（try/finally确保还原一定执行） ──
+  let fireResult;
   let result;
   try {
+    fireResult = useFireAttack ? resolveFireAttack(attackers, defenders, 'water') : null;
     result = resolveBattle(attackers, defenders, 'water');
   } finally {
+    clearFireDebuff(defenders);
     // ── 战后：还原（★ v179fix P7：异常时也必须还原，否则squad永久变light） ──
     saved.forEach(({ sq, origType, origXiaoyi }) => {
       sq.type = origType;
