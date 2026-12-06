@@ -1144,14 +1144,12 @@ function _showNextBattleConfirm(){
     : wr >= 0.2  ? '敌众我寡，形势危急'
     : '以卵击石，断难取胜';
   const retBtn = document.getElementById('bcBtnRetreat');
-  // 胜率>=35%时不显示撤退（canRetreat内部已判断，但UI也需处理）
-  const showRetreat = wr < 0.35;
-  retBtn.disabled = !showRetreat;
-  retBtn.style.opacity = showRetreat?'1':'0.35';
-  retBtn.style.cursor = showRetreat?'pointer':'not-allowed';
+  retBtn.disabled = !canRet;
+  retBtn.style.opacity = canRet?'1':'0.35';
+  retBtn.style.cursor = canRet?'pointer':'not-allowed';
   // 撤退提示：根据retreatResult显示风险
   let retHint;
-  if(!showRetreat){
+  if(!retResult.retreatResult){
     retHint = `${wrDesc}——尚可一战`;
   } else if(retResult.retreatResult === 'full'){
     retHint = `${wrDesc}——全师而退，敌军追之不及`;
@@ -1207,6 +1205,7 @@ function selectDuelChallenger(name){
 }
 
 async function confirmBattle(fight){
+  if(!fight && !G._pendingRetreatResult?.canRetreat) return;
   document.getElementById('battleConfirmModal').style.display='none';
   if(!_currentBattleConfirm) return;
   const { playerSide, enemySide, nodeLabel, _aiPreDuel: aiPreDuel, playerIsAttacker: pIsAtk } = _currentBattleConfirm;
@@ -1391,13 +1390,8 @@ async function confirmBattle(fight){
         }
       }
     });
-    if(rr !== 'failed'){
-      const lossNote = rr === 'partial' ? '（遭追击）' : '';
-      log(`🏃 我方${playerSide.map(u=>u.squads[0]?.genName+'部').join('、')}撤退${lossNote}`, 'battle');
-    } else {
-      // failed → 强制交战（不应到达此处，UI已禁用按钮）
-      log(`⚠ 撤退失败，被迫迎战`, 'battle');
-    }
+    const lossNote = rr === 'partial' ? '（遭追击）' : '';
+    log(`🏃 我方${playerSide.map(u=>u.squads[0]?.genName+'部').join('、')}撤退${lossNote}`, 'battle');
   }
   renderAll();
   if(_pendingBattleConfirms.length && !_fastForward) setTimeout(_showNextBattleConfirm, 400);
