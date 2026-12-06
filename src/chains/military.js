@@ -5668,7 +5668,7 @@ let _pendingBattleAnimations = [];
 // ════════════════════════════════════════════════════════════════════
 
 function autoResolvePendingBattle(conf){
-  if(!conf) return;
+  if(!conf || !_isNamedBattleStillValid(conf)) return;
   const { playerSide, enemySide, nodeLabel, campBattle, campRole,
           siegeBattle, siegeCity, siegeInterdict } = conf;
   _duelChallenger = null;
@@ -6146,12 +6146,13 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
 // 收集规则：
 //   守方 = 与发起者相邻的敌军 + 这些敌军各自1格内的同阵营友军（守方支援）
 //   攻方 = 与发起者相邻的友军（攻方支援）+ 与任一守方单位相邻的友军（围攻/夹击）
-function collectBattleSides(aggressorUnit) {
+function collectBattleSides(aggressorUnit, targetUnit = null) {
   const allUnits = G.units.filter(u => u.squads.some(s => s.troops > 0));
   const fid = aggressorUnit.fac;
 
   // 第一步：找与发起者直接接触的敌军（种子守方）
   const seedEnemies = allUnits.filter(u =>
+    (!targetUnit || u === targetUnit) &&
     u.fac !== fid &&
     isHostile(fid, u.fac) &&
     u.status !== 'ambush' &&
@@ -6201,32 +6202,61 @@ function collectBattleSides(aggressorUnit) {
 // 收集双方 → 营寨战/普通野战 → 弹窗或自动结算
 // 返回true=战斗已触发，false=未触发
 let _aiBattleProcessedThisTurn = new Set(); // 每旬去重
-function aiInitiateBattle(aggressorUnit) {
-  if(!aggressorUnit || getUnitTroops(aggressorUnit) <= 0) return false;
+function _prepareBattleEngagement(aggressorUnit, targetUnit = null) {
+  if(!aggressorUnit || getUnitTroops(aggressorUnit) <= 0) return null;
 
-  const sides = collectBattleSides(aggressorUnit);
-  if(!sides) return false;
+  const sides = collectBattleSides(aggressorUnit, targetUnit);
+  if(!sides) return null;
   const { attackers, defenders, defFac } = sides;
+  // 营寨战只接收扎营的守军，点名的守军必须能进入实际战斗。
+  if(targetUnit && (!G.units.includes(aggressorUnit) || !attackers.includes(aggressorUnit) ||
+    aggressorUnit._retreatedThisTurn || targetUnit._retreatedThisTurn ||
+    (targetUnit.status !== 'camp' && defenders.some(u => u.status === 'camp')))) return null;
+  const leadDefender = targetUnit || defenders[0];
   const fid = aggressorUnit.fac;
 
   // ★ v101: 去重——用势力对+区域标识，防止同一交战区域重复触发
   // 城市hex用cityId，野外用攻守双方hex中较小者（规范化，确保正反方向key相同）
   const atkNode = getUnitNodeId(aggressorUnit);
-  const defNode = getUnitNodeId(defenders[0]);
+  const defNode = getUnitNodeId(leadDefender);
   let dedupLoc;
   if (atkNode) dedupLoc = atkNode;
   else if (defNode) dedupLoc = defNode;
   else {
     // 双方都在野外——用坐标排序规范化
     const ah = hkey(aggressorUnit.hq??0, aggressorUnit.hr??0);
-    const dh = hkey(defenders[0].hq??0, defenders[0].hr??0);
+    const dh = hkey(leadDefender.hq??0, leadDefender.hr??0);
     dedupLoc = ah < dh ? ah + ':' + dh : dh + ':' + ah;
   }
   const facPair = fid < defFac ? fid + '|' + defFac : defFac + '|' + fid;
   const dedupKey = facPair + '|' + dedupLoc;
-  if(_aiBattleProcessedThisTurn.has(dedupKey)) return false;
+  if(_aiBattleProcessedThisTurn.has(dedupKey)) return null;
+  return { attackers, defenders, defFac, atkNode, defNode, dedupKey };
+}
+
+function _isNamedBattleStillValid(conf) {
+  const named = conf.namedBattle;
+  if(!named) return true;
+  const { attacker, target } = named;
+  return G.units.includes(attacker) && G.units.includes(target)
+    && getUnitTroops(attacker) > 0 && getUnitTroops(target) > 0
+    && !attacker._retreatedThisTurn && !target._retreatedThisTurn
+    && attacker.status !== 'ambush' && target.status !== 'ambush'
+    && attacker.fac !== target.fac && isHostile(attacker.fac, target.fac)
+    && unitsContact(attacker, target)
+    && (target.status === 'camp') === !!conf.campBattle
+    && (!conf.siegeBattle || (conf.siegeCity.fac === target.fac
+      && getUnitNodeId(target) === conf.siegeCity.id));
+}
+
+function aiInitiateBattle(aggressorUnit, targetUnit = null) {
+  const engagement = _prepareBattleEngagement(aggressorUnit, targetUnit);
+  if(!engagement) return false;
+  const { attackers, defenders, defFac, atkNode, defNode, dedupKey } = engagement;
+  const fid = aggressorUnit.fac;
   _aiBattleProcessedThisTurn.add(dedupKey);
   const nodeLabel = G.cities[atkNode || defNode]?.name || '野外';
+  const namedBattle = targetUnit ? { attacker: aggressorUnit, target: targetUnit } : undefined;
 
   // ── 营寨战检测 ──
   const hasCampDefender = defenders.some(u => u.status === 'camp');
@@ -6235,7 +6265,8 @@ function aiInitiateBattle(aggressorUnit) {
     const playerIsAttacker = attackers.some(u => u.fac === G.playerFac);
     const playerIsDefender = campDefenders.some(u => u.fac === G.playerFac);
     if(playerIsAttacker){
-      _pendingBattleConfirms.push({ playerSide: attackers, enemySide: campDefenders, nodeLabel, campBattle: true, campRole: 'attacker' });
+      _pendingBattleConfirms.push({ playerSide: attackers, enemySide: campDefenders, nodeLabel, campBattle: true, campRole: 'attacker', namedBattle });
+      if(namedBattle && !_fastForward && !_currentBattleConfirm) _showNextBattleConfirm();
     } else if(playerIsDefender){
       const atkMaxInt = getMaxInt(attackers);
       const defMaxInt = getMaxInt(campDefenders);
@@ -6287,7 +6318,7 @@ function aiInitiateBattle(aggressorUnit) {
   // ★ v133fix: 额外排除围城方被误判为守城方的情况：
   //   1. defender不能有siege状态的部队（围城方不可能是被攻城方）
   //   2. 城市必须属于defFac（defender所属势力），不能是attacker的城
-  const _defNodeSiege = getUnitNodeId(defenders[0]);
+  const _defNodeSiege = defNode;
   const _defCitySiege = _defNodeSiege ? G.cities[_defNodeSiege] : null;
   const _isSiegeBattle = _defCitySiege && _defCitySiege.fac === defFac
     && defenders.every(u => getUnitNodeId(u) === _defNodeSiege)
@@ -6303,7 +6334,7 @@ function aiInitiateBattle(aggressorUnit) {
         playerSide, enemySide,
         nodeLabel: _defCitySiege.name,
         siegeBattle: true, siegeCity: _defCitySiege, siegeDefFac: _defCitySiege.fac,
-        playerIsAttacker,  // ★ v130fix: 记录玩家是攻方还是守方
+        playerIsAttacker, namedBattle,  // ★ v130fix: 记录玩家是攻方还是守方
       });
     } else {
       // AI vs AI 攻城
@@ -6319,7 +6350,7 @@ function aiInitiateBattle(aggressorUnit) {
       });
       log('⚔ [AI] ' + (attackers[0]?.squads[0]?.genName||'?') + '部 攻城' + _defCitySiege.name, 'battle');
     }
-    if(_pendingBattleConfirms.length && !_fastForward) _showNextBattleConfirm();
+    if(_pendingBattleConfirms.length && !_fastForward && (!namedBattle || !_currentBattleConfirm)) _showNextBattleConfirm();
     return true;
   }
 
@@ -6329,7 +6360,7 @@ function aiInitiateBattle(aggressorUnit) {
     const playerIsAttacker = attackers.some(u => u.fac === G.playerFac);
     const playerSide = playerIsAttacker ? attackers : defenders;
     const enemySide  = playerIsAttacker ? defenders : attackers;
-    _pendingBattleConfirms.push({ playerSide, enemySide, nodeLabel, playerIsAttacker });
+    _pendingBattleConfirms.push({ playerSide, enemySide, nodeLabel, playerIsAttacker, namedBattle });
   } else {
     // AI vs AI：叫阵（水战禁叫阵）
     let aiAiDuel = null;
@@ -6355,7 +6386,7 @@ function aiInitiateBattle(aggressorUnit) {
     }
     _resolveBattleEngagement(attackers, defenders, nodeLabel, aiAiDuel);
   }
-  if(_pendingBattleConfirms.length && !_fastForward) _showNextBattleConfirm();
+  if(_pendingBattleConfirms.length && !_fastForward && (!namedBattle || !_currentBattleConfirm)) _showNextBattleConfirm();
   return true;
 }
 
