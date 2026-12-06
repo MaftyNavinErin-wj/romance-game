@@ -781,6 +781,7 @@ async function fastForwardTurns(n){
   if(btn) btn.disabled = false;
   if(ffBtn){ ffBtn.disabled=false; ffBtn.textContent='⏩ 快进'; }
   renderAll();
+  showNextPrisonerModal();
   const turnsAdvanced = G.turn - startTurn;
   if(turnsAdvanced === n) log(`⏩ 快进 ${turnsAdvanced} 旬完成（第${G.turn}旬）`, 'economy');
   else log(`⏩ 快进中断：实际推进 ${turnsAdvanced}/${n} 旬（第${G.turn}旬）`, 'economy');
