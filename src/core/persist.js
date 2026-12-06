@@ -122,6 +122,8 @@ function _deserializeG(jsonStr){
   Object.assign(G, snap);
   _restoreClaudeAISaveState(meta.claudeAIState);
   _resetTurnOverlay();
+  // 旧水战存档可能残留仅在当次战斗生效的火攻战力惩罚。
+  clearFireDebuff(G.units || []);
   // 早期版本在两份战报之间暂存单个城市 ID。
   if(typeof G._pendingSiegeAftermath === 'string'){
     G._pendingSiegeAftermath = [G._pendingSiegeAftermath];
