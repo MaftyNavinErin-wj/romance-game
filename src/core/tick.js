@@ -490,7 +490,7 @@ async function nextTurn(){
   processMuster();            // ★ v114: 征兵/扩编集结进度
   processTechResearch();      // ★ v115: 科技研究进度
   processSupplyStatus();       // ★ v88: 补给线检测+断粮惩罚
-  processUnitFood();
+  const starvedUnitIds = processUnitFood();
   processUnitSalary();
   checkDiplo();
   processLoyalty();         // ★ 忠诚度每旬更新
@@ -538,22 +538,23 @@ async function nextTurn(){
   if(G.scoutReveals) G.scoutReveals = G.scoutReveals.filter(sr=>sr.expiresAt>G.turn); // ★ v116: 清理过期侦察
   // ★ v132 E1: 清理过期探子视野加成
   G.units.forEach(u=>{ if(u._scoutBonus && u._scoutBonus.expiresAt <= G.turn) delete u._scoutBonus; });
-  // ★ v132 E4: 断粮监视——敌军溃散则获200exp，过期则清除
+  // ★ v132 E4: 断粮监视——只奖励本旬军粮结算导致的溃散
   G.units.forEach(u=>{
     if(!u._starvWatch) return;
     const sw = u._starvWatch;
-    const target = G.units.find(t=>t.id===sw.targetId);
-    if(!target || getUnitTroops(target)<=0){
-      // 敌军已溃散/消失
-      if(G.turn <= sw.expireTurn){
-        addUnitExp(u, 200);
-        const gn = u.squads?.[0]?.genName||'';
-        log(`🎖 ${gn}部扼守卡位奏效，敌军溃散，获200经验`,'battle');
-      }
+    if(G.turn > sw.expireTurn){
       delete u._starvWatch;
-    } else if(G.turn > sw.expireTurn){
-      delete u._starvWatch; // 超期未溃散，清除
+      return;
     }
+    if(starvedUnitIds.has(sw.targetId)){
+      delete u._starvWatch;
+      addUnitExp(u, 200);
+      const gn = u.squads?.[0]?.genName||'';
+      log(`🎖 ${gn}部扼守卡位奏效，敌军溃散，获200经验`,'battle');
+      return;
+    }
+    const target = G.units.find(t=>t.id===sw.targetId);
+    if(!target || getUnitTroops(target)<=0) delete u._starvWatch;
   });
   // ★ v132 F2: 威胁注入逐旬递减10
   if(G._threatBonus){
