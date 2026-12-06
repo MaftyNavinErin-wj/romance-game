@@ -100,6 +100,15 @@ async function fixture(page, mode) {
   }, mode);
 }
 
+async function showRationsEvent(page) {
+  await page.evaluate(() => {
+    delete G._eventCooldown.supply_crisis;
+    delete G._eventCatCooldown.intel;
+    rollEventsV2();
+  });
+  await page.locator('#eventModal').waitFor({ state: 'visible' });
+}
+
 async function choose(page, mode) {
   const isRations = mode.startsWith('rations');
   const index = mode === 'rations-control' ? 1 : 0;
@@ -214,7 +223,8 @@ async function verifyStarvationBoundary(page, mode) {
 }
 
 async function run(mode) {
-  const { browser, page } = await launchGame('../../audit/full');
+  const { browser, page: initialPage } = await launchGame('../../audit/full');
+  let page = initialPage;
   page.setDefaultTimeout(12000);
   try {
     await start(page);
@@ -231,22 +241,60 @@ async function run(mode) {
         console.log(JSON.stringify({ mode, before, first }));
         return;
       }
-      await page.evaluate(() => {
-        const { watcher, home, place } = window.supplyScan;
-        place(watcher, home);
+      await showRationsEvent(page);
+      assert.match(await page.locator('#eventModalBody').innerText(), /再选不会延长/);
+      await choose(page, mode);
+      assert.equal((await read(page)).watcher.rations, 2);
+
+      const spots = await page.evaluate(legacy => {
+        const { watcher, home, watchSpot } = window.supplyScan;
+        if (legacy) {
+          watcher._extraRations = 8;
+          const supplied = structuredClone(watcher);
+          Object.assign(supplied, { id: 'u9999', hq: home.col, hr: home.row, _noSupplyTurns: 0 });
+          G.units.push(supplied);
+        }
+        return { home, watchSpot };
+      }, mode === 'rations-legacy');
+      await saveSlot(page, 1);
+      page = await reopenSlot(page, 1);
+      await page.evaluate(() => { runAI = async () => {}; });
+      const state = () => page.evaluate(() => {
+        const watcher = G.units[0];
+        return { turns: watcher._noSupplyTurns, rations: watcher._extraRations ?? 0, troops: getUnitTroops(watcher) };
       });
+      const placeWatcher = spot => page.evaluate(({ col, row }) => {
+        Object.assign(G.units[0], { hq: col, hr: row });
+      }, spot);
+
+      const loaded = await state();
+      assert.deepEqual(loaded, { turns: 4, rations: 2, troops: 3000 });
+      if (mode === 'rations-legacy') {
+        assert.equal(await page.evaluate(() => G.units.find(unit => unit.id === 'u9999')._extraRations), undefined);
+      }
       await advance(page);
-      const resupplied = await read(page);
-      assert.equal(resupplied.watcher.turns, 0);
-      assert.equal(resupplied.watcher.rations, 2);
-      await page.evaluate(() => {
-        const { watcher, watchSpot, place } = window.supplyScan;
-        place(watcher, watchSpot);
-      });
+      assert.deepEqual(await state(), { turns: 5, rations: 2, troops: 3000 });
+      await advance(page);
+      const firstPenalty = await state();
+      assert.deepEqual(firstPenalty, { turns: 6, rations: 2, troops: 2700 });
+
+      await placeWatcher(spots.home);
+      await advance(page);
+      const resupplied = await state();
+      assert.equal(resupplied.turns, 0);
+      assert.equal(resupplied.rations, 0);
+      await page.evaluate(() => { G._eventCooldown.supply_crisis = 50; });
+      await placeWatcher(spots.watchSpot);
       for (let turn = 0; turn < 4; turn++) await advance(page);
-      const secondCut = await read(page);
-      assert.deepEqual(secondCut.supply.at(-1), { phase: 'watcher', supplied: false, before: 3000, after: 3000, turns: 4 });
-      console.log(JSON.stringify({ mode, before, first, resupplied, secondCut }));
+      const secondCut = await state();
+      assert.deepEqual(secondCut, { turns: 4, rations: 0, troops: resupplied.troops - 300 });
+      await showRationsEvent(page);
+      assert.match(await page.locator('#eventModalBody').innerText(), /恢复供给后清除/);
+      await choose(page, mode);
+      await advance(page);
+      const secondGrant = await state();
+      assert.deepEqual(secondGrant, { turns: 5, rations: 2, troops: secondCut.troops });
+      console.log(JSON.stringify({ mode, first: first.watcher, loaded, firstPenalty, resupplied, secondCut, secondGrant }));
       return;
     }
     const { watch } = before.watcher;
@@ -279,7 +327,7 @@ async function run(mode) {
 
 async function main() {
   for (const mode of process.argv.length > 2 ? process.argv.slice(2)
-    : ['starvation', 'battle', 'rations-control', 'rations',
+    : ['starvation', 'battle', 'rations-control', 'rations', 'rations-legacy',
       'deadline-save-multiple', 'expired', 'already-zero', 'desertion']) {
     try {
       await run(mode);

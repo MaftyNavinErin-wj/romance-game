@@ -175,6 +175,11 @@ function _deserializeG(jsonStr){
   // ★ v135fix+v149fix: 确保_unitIdCounter大于所有现有unit.id，避免id冲突
   // unit.id格式为'uN'字符串，需解析数字部分
   if(G.units && G.units.length > 0){
+    // 旧档的咬牙坚持可叠加且不随复供清除；只保留当前断粮的一次缓冲。
+    for (const unit of G.units) {
+      if (unit._noSupplyTurns > 0 && unit._extraRations > 0) unit._extraRations = 2;
+      else delete unit._extraRations;
+    }
     const maxId = G.units.reduce((mx, u) => {
       const n = typeof u.id === 'string' ? parseInt(u.id.replace(/\D/g, ''), 10) : (u.id || 0);
       return Number.isFinite(n) && n > mx ? n : mx;

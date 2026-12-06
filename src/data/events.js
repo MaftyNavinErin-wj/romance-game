@@ -1174,11 +1174,13 @@ const EVENT_DEFS = [
       return `${ctx.advisorName}急报——"${mainGen}部粮道已断，存粮告急。若不早做打算，恐军心溃散！"`;
     },
     choices(ctx){
-      const fid = ctx.fid;
+      const unit = ctx.unit;
       return [
-        { label:'① 咬牙坚持', desc:`该部队存粮缓冲+2旬（多撑2旬再断粮惩罚）`,
+        { label:'① 咬牙坚持', desc: unit._extraRations
+            ? '本次断粮已获2旬存粮缓冲，再选不会延长'
+            : '本次断粮存粮缓冲+2旬，恢复供给后清除',
           effect(){
-            ctx.unit._extraRations = (ctx.unit._extraRations||0) + 2;
+            if ((unit._noSupplyTurns || 0) > 0) unit._extraRations = 2;
           }},
         { label:'② 破釜沉舟', desc:`存粮不变，该部队士气+10（背水一战）`,
           effect(){
