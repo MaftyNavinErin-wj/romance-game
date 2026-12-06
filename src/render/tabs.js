@@ -228,8 +228,7 @@ function confirmTechResearch(techId, genName) {
 }
 
 function renderStatsTab(c){
-  const FAC_COL={wei:'#1a5f8a',shu:'#1a7a3a',wu:'#a82a1a',nanman:'#8b6914'};
-  const FAC_NAME={wei:'魏',shu:'蜀',wu:'吴',nanman:'蛮'};
+  const factionDefs=getAllFactions();
   const h=_statsHistory;
 
   // ── 当前快照 ──
@@ -263,8 +262,8 @@ function renderStatsTab(c){
       const lv=last[fid]?.[key]||0;
       const lx=(pad+iw).toFixed(1);
       const ly=(pad+ih-(lv/maxV)*ih).toFixed(1);
-      return `<polyline points="${pts}" fill="none" stroke="${FAC_COL[fid]}" stroke-width="1.5" stroke-opacity="0.8"/>
-        <circle cx="${lx}" cy="${ly}" r="2.5" fill="${FAC_COL[fid]}"/>`;
+      return `<polyline points="${pts}" fill="none" stroke="${factionDefs[fid].color}" stroke-width="1.5" stroke-opacity="0.8"/>
+        <circle cx="${lx}" cy="${ly}" r="2.5" fill="${factionDefs[fid].color}"/>`;
     }).join('');
     return `<svg width="${W}" height="${H}" style="display:block">
       <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${pad+ih}" stroke="rgba(80,65,40,.12)" stroke-width="0.5"/>
@@ -277,12 +276,12 @@ function renderStatsTab(c){
   const barHtml=getScenarioFactions().map(fid=>{
     const cnt=Object.values(G.cities).filter(x=>x.fac===fid).length;
     const pct=(cnt/totalCities*100).toFixed(1);
-    return `<div style="flex:${cnt};background:${FAC_COL[fid]};height:8px;transition:flex .5s" title="${FAC_NAME[fid]} ${cnt}城"></div>`;
+    return `<div style="flex:${cnt};background:${factionDefs[fid].color};height:8px;transition:flex .5s" title="${factionDefs[fid].name} ${cnt}城"></div>`;
   }).join('');
 
   // ── 势力总览卡 ──
   const cardsHtml=now.map(({fid,pop,troops,gold,cities,food,morale})=>{
-    const col=FAC_COL[fid];
+    const col=factionDefs[fid].color;
     const fmtN=n=>n>=10000?(n/10000).toFixed(1)+'万':n.toLocaleString();
     const delta=h.length>=2?(h[h.length-1][fid]?.cities||0)-(h[0][fid]?.cities||0):0;
     const deltaStr=delta>0?`<span style="color:#1a7a3a">+${delta}</span>`:delta<0?`<span style="color:#c03030">${delta}</span>`:'';
@@ -290,7 +289,7 @@ function renderStatsTab(c){
       <div style="position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,${col},transparent)"></div>
       <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">
         <div style="width:7px;height:7px;border-radius:50%;background:${col}"></div>
-        <span style="color:${col};font-weight:700;font-size:13px;letter-spacing:2px">${FAC_NAME[fid]}</span>
+        <span style="color:${col};font-weight:700;font-size:13px;letter-spacing:2px">${factionDefs[fid].name}</span>
         <span style="color:var(--ink-ll);font-size:10px;margin-left:auto">${cities}城 ${deltaStr}</span>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;font-size:10px">
@@ -320,7 +319,7 @@ function renderStatsTab(c){
       <div style="font-size:9px;color:var(--ink-ll);margin-bottom:6px;display:flex;align-items:center;gap:8px">
         ${label}
         <span style="margin-left:auto;display:flex;gap:10px">
-          ${getScenarioFactions().map(f=>`<span style="color:${FAC_COL[f]}">${FAC_NAME[f]}</span>`).join('')}
+          ${getScenarioFactions().map(f=>`<span style="color:${factionDefs[f].color}">${factionDefs[f].name}</span>`).join('')}
         </span>
       </div>
       ${sparkline(key)}
@@ -380,7 +379,7 @@ function renderStatsTab(c){
     <div style="display:flex;gap:12px;font-size:9px;color:rgba(44,36,22,.35);margin-bottom:12px">
       ${getScenarioFactions().map(fid=>{
         const cnt=Object.values(G.cities).filter(x=>x.fac===fid).length;
-        return `<span style="color:${FAC_COL[fid]}">${FAC_NAME[fid]} ${cnt}城 (${(cnt/totalCities*100).toFixed(0)}%)</span>`;
+        return `<span style="color:${factionDefs[fid].color}">${factionDefs[fid].name} ${cnt}城 (${(cnt/totalCities*100).toFixed(0)}%)</span>`;
       }).join('')}
     </div>
 
