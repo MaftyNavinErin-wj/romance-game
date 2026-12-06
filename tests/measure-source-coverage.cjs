@@ -87,30 +87,33 @@ function relative(file) {
   return path.relative(root, file).split(path.sep).join('/');
 }
 function report(scripts, results, fingerprint) {
-  const rows = [];
-  const files = [];
   const unmatchedRanges = [];
   const runs = results.filter(run => run.status === 'passed');
-  for (const script of scripts) {
+  const indexed = scripts.map(script => {
     const file = relative(script.file);
-    const spans = runs.map(run => sourceRanges(script, run));
-    files.push({ file, inline: script.inline, executed: spans.some(span => span.bodyExecuted) });
-    for (const fn of sourceFunctions(script)) {
-      const counts = spans.map(({ ranges }) => {
-        const keys = [...new Set(fn.starts)].map(start => start + ':' + fn.end)
-          .filter(key => ranges.has(key));
-        if (keys.length > 1) throw new Error('Ambiguous function match at ' + file + ':' + fn.line);
-        if (!keys.length) return null;
-        const { count } = ranges.get(keys[0]);
-        ranges.delete(keys[0]);
-        return count;
-      });
-      rows.push({ file, line: fn.line, column: fn.column, name: fn.name, inline: script.inline, counts });
+    const rows = sourceFunctions(script).map(fn => ({
+      file, line: fn.line, column: fn.column, name: fn.name, inline: script.inline,
+      counts: [], starts: [...new Set(fn.starts)], end: fn.end,
+    }));
+    return { script, file, rows, executed: false };
+  });
+  for (const run of runs) {
+    // Keep only one case's V8 data in memory. Rows retain the function counts.
+    const captured = JSON.parse(fs.readFileSync(run.resultPath, 'utf8'));
+    for (const item of indexed) {
+      const { ranges, bodyExecuted } = sourceRanges(item.script, captured);
+      item.executed ||= bodyExecuted;
+      for (const row of item.rows) {
+        const keys = row.starts.map(start => start + ':' + row.end).filter(key => ranges.has(key));
+        if (keys.length > 1) throw new Error('Ambiguous function match at ' + row.file + ':' + row.line);
+        row.counts.push(keys.length ? ranges.get(keys[0]).count : null);
+        if (keys.length) ranges.delete(keys[0]);
+      }
+      for (const range of ranges.values()) unmatchedRanges.push({ file: item.file, run: run.label, ...range });
     }
-    spans.forEach(({ ranges }, index) => {
-      for (const range of ranges.values()) unmatchedRanges.push({ file, run: runs[index].label, ...range });
-    });
   }
+  const rows = indexed.flatMap(item => item.rows.map(({ starts, end, ...row }) => row));
+  const files = indexed.map(({ file, script, executed }) => ({ file, inline: script.inline, executed }));
   const summary = Object.fromEntries([['externalJS', false], ['htmlInline', true]].map(([name, inline]) => {
     const functions = rows.filter(row => row.inline === inline);
     const summarize = select => {
@@ -140,7 +143,7 @@ function report(scripts, results, fingerprint) {
     node: process.version,
     v8: process.versions.v8,
     runs: runs.map(run => run.label),
-    results: results.map(({ entries, ...metadata }) => metadata),
+    results: results.map(({ resultPath, ...metadata }) => metadata),
     countDefinition: 'AST function entry by exact V8 outer range. Null means no matching range. Browser runs cover external entry scripts only. Failed runs contribute no coverage.',
     summary,
     files,
@@ -164,6 +167,12 @@ function cases() {
   const make = (group, script, args = [], label = [script, ...args].join(' ')) =>
     ({ group, script, args, label });
   const audit = (script, args = []) => make('audit', 'tests/audit/full/' + script + '.cjs', args);
+  // Static validators, historical comparison and inventory tools do not play the game.
+  const activeNames = [
+    'battle_confirm_save', 'fast_forward_prisoners', 'field_auto_duel', 'field_retreat',
+    'research_host_duration', 'scenario_advance', 'scenario_flow', 'scenario_reset',
+    'stats_history_save', 'visual_appoint', 'visual_boot', 'visual_event_queue',
+  ];
   const { suites } = require('./rules/run.cjs');
   const rules = Object.values(suites).flatMap(commands =>
     commands.map(([script, ...args]) => make('rules', 'tests/rules/' + script, args)));
@@ -171,18 +180,23 @@ function cases() {
     ['army-expand'], ['building-rumor'], ['economy_browser', ['--assert-signing-log', '--assert-display']],
     ['events'], ['gentry-writes'], ['load-cache'], ['map_ui'], ['people', ['--verify']],
     ['personnel-conflict'], ['personnel-options'], ['r3-diplomatic-effects'], ['r3-population-quality'],
-    ['r3-riot-save'], ['research-charm-exp'], ['retreat-loss'], ['round2-events'], ['round2-supply'],
-    ['scenario'], ['shared-events'], ['shared-events', ['natural']], ['siege-arrival-save'],
+    ['r3-riot-save'], ['research-charm-exp'], ['retreat-loss'], ['round2-events'],
+    ...['starvation', 'battle', 'deadline-save-multiple', 'expired', 'already-zero', 'desertion',
+      'rations-control', 'rations', 'rations-legacy'].map(mode => ['round2-supply', [mode]]),
+    ['scenario'], ['shared-events'], ['siege-arrival-save'],
     ['starving-target'], ['starving-target', ['--decline']],
   ];
   const round4 = fs.readdirSync(path.join(__dirname, 'audit/full'))
-    .filter(name => /^r4-[\w-]+\.cjs$/.test(name)).map(name => audit(name.slice(0, -4)));
+    .filter(name => /^r4-[\w-]+\.cjs$/.test(name)).map(name =>
+      audit(name.slice(0, -4), name === 'r4-diplomacy.cjs' ? ['--verify'] : []));
   return [
     ...scenarios.map(scenario => make('smoke', 'tests/smoke.js', [scenario], scenario)),
     make('browser', 'tests/audit/full/start-roster.cjs', [], 'browserStarts'),
     make('browser', 'tests/player_event_matrix.js', [], 'browserMatrix'),
     make('browser', 'tests/audit/full/event-options.cjs', [], 'browserOptions'),
     ...legacyNames.map(name => make('legacy', 'tests/' + name + '.js')),
+    ...activeNames.map(name => make('active', 'tests/' + name + '.js')),
+    ...[24, 26, 27, 29, 30, 33, 60].map(issue => make('active', 'tests/economy_audit.js', [String(issue)])),
     ...rules,
     ...auditCommands.map(([script, args]) => audit(script, args)),
     ...round4,
@@ -248,6 +262,7 @@ async function runTest(test, index, fingerprint, allowed) {
       if (filename.startsWith('browser-')) {
         browsers.push({ version: data.browserVersion, pages: data.pages });
         entries.push(...data.entries.filter(item => allowed.has(item.file)));
+        fs.unlinkSync(path.join(raw, filename));
       } else {
         for (const { url, functions } of data.result) {
           const file = coverageFile(url, root);
@@ -271,11 +286,11 @@ async function runTest(test, index, fingerprint, allowed) {
     error = failure.message;
   }
   const status = error ? 'failed' : 'passed';
-  const result = { ...test, fingerprint, status, exitCode, signal, browsers, error, log,
-    entries: status === 'passed' ? entries : [] };
-  fs.writeFileSync(path.join(raw, 'result.json'), JSON.stringify(result) + '\n');
+  const result = { ...test, fingerprint, status, exitCode, signal, browsers, error, log };
+  const resultPath = path.join(raw, 'result.json');
+  fs.writeFileSync(resultPath, JSON.stringify({ ...result, entries: status === 'passed' ? entries : [] }) + '\n');
   console.log(status.toUpperCase() + ' ' + test.label + (error ? ' (' + error + ', ' + log + ')' : ''));
-  return result;
+  return { ...result, resultPath };
 }
 
 function readResults(directory, fingerprint) {
@@ -284,10 +299,10 @@ function readResults(directory, fingerprint) {
     .map(item => path.join(directory, item.name, 'result.json'));
   if (!files.length) throw new Error('No coverage cases in ' + directory);
   return files.map(file => {
-    const run = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const { entries, ...run } = JSON.parse(fs.readFileSync(file, 'utf8'));
     if (run.fingerprint !== fingerprint) throw new Error('Incompatible coverage result: ' + file);
     run.log = path.join(path.dirname(file), 'test.log');
-    return run;
+    return { ...run, resultPath: file };
   });
 }
 
@@ -312,7 +327,7 @@ function options(argv) {
     } else throw new Error('Unknown option: ' + arg);
   }
   if (!Number.isInteger(flags.jobs) || flags.jobs < 1) throw new Error('--jobs must be a positive integer');
-  if (flags.groups.some(group => !['smoke', 'browser', 'legacy', 'rules', 'audit'].includes(group))) {
+  if (flags.groups.some(group => !['smoke', 'browser', 'legacy', 'active', 'rules', 'audit'].includes(group))) {
     throw new Error('Unknown group');
   }
   return flags;
@@ -390,7 +405,9 @@ async function main() {
     fs.mkdirSync(caseDir);
     fs.copyFileSync(result.log, path.join(caseDir, 'test.log'));
     result.log = path.join(caseDir, 'test.log');
-    fs.writeFileSync(path.join(caseDir, 'result.json'), JSON.stringify(result) + '\n');
+    const copied = path.join(caseDir, 'result.json');
+    fs.copyFileSync(result.resultPath, copied);
+    result.resultPath = copied;
   }
   const result = report(scripts, [...results.values()].sort((a, b) => a.label.localeCompare(b.label)), fingerprint);
   fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify(result, null, 2) + '\n');
