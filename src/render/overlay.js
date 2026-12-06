@@ -423,7 +423,8 @@ function renderOverlaySupply(){
   G.units.filter(u => u.fac === G.playerFac && (u._noSupplyTurns||0) > 0).forEach(u => {
     const px = hexToPixel(u.hq??0, u.hr??0);
     const turns = u._noSupplyTurns;
-    const label = turns <= SUPPLY_RATIONS ? `存粮${SUPPLY_RATIONS-turns}旬` : `断粮${turns-SUPPLY_RATIONS}旬`;
+    const rations = getUnitRationTurns(u);
+    const label = turns <= rations ? `存粮${rations-turns}旬` : `断粮${turns-rations}旬`;
     hexes.push(`<circle cx="${px.x}" cy="${px.y}" r="8" fill="none" stroke="rgba(175,50,40,.80)" stroke-width="1.5" stroke-dasharray="3,2">
       <animate attributeName="r" values="6;10;6" dur="1.5s" repeatCount="indefinite"/></circle>`);
     hexes.push(`<text x="${px.x}" y="${px.y-12}" text-anchor="middle" font-family="Noto Serif SC,serif" font-size="7" fill="rgba(175,50,40,.85)" font-weight="700">${label}</text>`);

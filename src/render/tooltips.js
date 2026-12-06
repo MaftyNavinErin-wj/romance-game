@@ -1292,8 +1292,9 @@ function showUnitTip(e,unitId){
   const statusLine = isEnemy
     ? `<div style="font-size:9px;color:rgba(92,74,50,.55);margin-bottom:3px">${unit.status==='garrison'?'🛡驻扎':'⚔行军'} · ${locStr}</div>`
     : `<div style="font-size:9px;color:rgba(92,74,50,.55);margin-bottom:3px">${unit.status==='garrison'?'🛡驻扎':unit.status==='camp'?'🏕扎营':unit.status==='ambush'?'🌿埋伏':'⚔行军'} · ${locStr} · AP${ap}/旬</div>`;
+  const rations = isEnemy ? 0 : getUnitRationTurns(unit);
   const supplyLine = isEnemy ? ''
-    : ((unit._noSupplyTurns||0)>0?`<div style="font-size:9px;color:#ff4030;font-weight:700">${unit._noSupplyTurns<=SUPPLY_RATIONS?'⚠ 补给断绝（存粮'+(SUPPLY_RATIONS-unit._noSupplyTurns)+'旬）':'🍚 断粮第'+(unit._noSupplyTurns-SUPPLY_RATIONS)+'旬！'}</div>`:'<div style="font-size:9px;color:#1a7a3a">✅ 补给通畅</div>');
+    : ((unit._noSupplyTurns||0)>0?`<div style="font-size:9px;color:#ff4030;font-weight:700">${unit._noSupplyTurns<=rations?'⚠ 补给断绝（存粮'+(rations-unit._noSupplyTurns)+'旬）':'🍚 断粮第'+(unit._noSupplyTurns-rations)+'旬！'}</div>`:'<div style="font-size:9px;color:#1a7a3a">✅ 补给通畅</div>');
 
   // v97: 情报精度提示
   const intelHint = isEnemy ? `<div style="font-size:8px;color:rgba(80,65,40,.15);margin-top:2px">${

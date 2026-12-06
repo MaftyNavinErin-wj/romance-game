@@ -237,6 +237,17 @@ async function run(mode) {
       const first = await read(page);
       assert.deepEqual(first.supply.at(-1), { phase: 'watcher', supplied: false, before: 3000,
         after: mode === 'rations-control' ? 2700 : 3000, turns: 4 });
+      await page.locator('#ov-btn-supply').click();
+      const overlayText = await page.locator('#ovRoot').textContent();
+      await page.locator('#ov-btn-supply').click();
+      const watcherId = await page.evaluate(() => window.supplyScan.watcher.id);
+      const flag = page.locator(`.unit-g[onmouseenter="showUnitTip(event,'${watcherId}')"]`);
+      await flag.dispatchEvent('mouseenter', { clientX: 200, clientY: 200 });
+      const tip = await page.locator('#_tip').innerText();
+      await flag.dispatchEvent('mouseleave');
+      const expected = mode === 'rations-control' ? ['断粮1旬', '断粮第1旬'] : ['存粮1旬', '存粮1旬'];
+      assert.deepEqual([overlayText.includes(expected[0]), tip.includes(expected[1])], [true, true],
+        JSON.stringify({ expected, overlayText, tip }));
       if (mode === 'rations-control') {
         console.log(JSON.stringify({ mode, before, first }));
         return;

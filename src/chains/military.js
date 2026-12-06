@@ -3675,6 +3675,10 @@ function processSupplyStatus() {
   });
 }
 
+function getUnitRationTurns(unit) {
+  return SUPPLY_RATIONS + getTechEffect(unit.fac, 'supplyRationsBonus') + (unit._extraRations || 0);
+}
+
 function applyUnitSupplyStatus(unit, supplied) {
   if (supplied) {
     unit._noSupplyTurns = 0;
@@ -3687,7 +3691,7 @@ function applyUnitSupplyStatus(unit, supplied) {
   const turns = unit._noSupplyTurns;
   const gname = unit.squads[0]?.genName || '?';
 
-  const _rations = SUPPLY_RATIONS + getTechEffect(unit.fac, 'supplyRationsBonus') + (unit._extraRations||0); // ★ v115 + v132 E3
+  const _rations = getUnitRationTurns(unit);
   if (turns <= _rations) {
     // 存粮期，仅提示
     if (turns === 1) log(`⚠ ${gname}部 补给断绝，开始消耗存粮（剩余${_rations - turns}旬）`, 'economy');
