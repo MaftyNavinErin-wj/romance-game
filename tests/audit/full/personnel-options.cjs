@@ -10,10 +10,11 @@ const selections = [
   ['warrior_rivalry', 1], ['warrior_rivalry', 2],
   ['defector_test', 1], ['defector_test', 2],
   ['gentry_pressure', 0], ['gentry_pressure', 1], ['gentry_pressure', 3],
+  ['gentry_pressure', 1, 'capped'], ['gentry_pressure', 1, 'full'],
   ['general_ceremony', 1],
 ];
 
-function arrange({ id, index, openingNames }) {
+function arrange({ id, index, openingNames, variant }) {
   const event = G._pendingEvent;
   const { fid, ctx, def } = event;
   if (id === 'gen_overpowered') {
@@ -57,6 +58,27 @@ function arrange({ id, index, openingNames }) {
   const fresh = def.condition(fid);
   if (!fresh) throw Error('Adjusted fixture no longer triggers');
   event.ctx = { ...fresh, fid };
+  if (variant === 'capped') {
+    const name = fresh.noOfficeGens[0];
+    G.genLoyalty[name] = 90;
+    G.loyaltyAccum[name] = 90;
+  } else if (variant === 'full') {
+    const slots = getPostSlots(fid);
+    const posts = getFacPosts(fid);
+    const tier3Posts = [...MIL_POSTS.tier3, ...CIV_POSTS.tier3];
+    for (const track of ['mil', 'civ']) {
+      const taken = posts.filter(({ postDef }) => postDef.tier === 3 && postDef.track === track);
+      const vacant = tier3Posts.filter(post => post.track === track && !taken.some(({ postDef }) => postDef.name === post.name));
+      const available = openingNames.map(name => GEN_MAP[name]).filter(g =>
+        g.role !== 'ruler' && !G.genPost[g.name] && !fresh.noOfficeGens.includes(g.name));
+      const needed = slots[track][0] - taken.length;
+      if (vacant.length < needed || available.length < needed) throw Error('Fixture cannot fill all three-rank offices');
+      for (let i = 0; i < needed; i++) {
+        if (!G.generals[fid].includes(available[i])) G.generals[fid].push(available[i]);
+        G.genPost[available[i].name] = vacant[i].name;
+      }
+    }
+  }
   _showEventToPlayer(event);
 }
 
@@ -207,7 +229,7 @@ async function main() {
   const selected = selections.filter(([id]) => !process.argv[2] || id === process.argv[2]);
   assert.ok(selected.length, 'No matching event');
   try {
-    for (const [id, index] of selected) {
+    for (const [id, index, variant] of selected) {
       const [, fid, , baseline = 0] = CASES.find(([candidate]) => candidate === id);
       const page = await context.newPage();
       try {
@@ -219,17 +241,29 @@ async function main() {
         const openingNames = id === 'gentry_pressure'
           ? await page.evaluate(() => G.generals[G.playerFac].map(g => g.name)) : [];
         await page.evaluate(prepare, { id, choiceIndex: baseline });
-        await page.evaluate(arrange, { id, index, openingNames });
+        await page.evaluate(arrange, { id, index, variant, openingNames });
         const fixture = await page.evaluate(capture);
         const option = page.locator(`#eventModal [onclick="resolveEventChoice(${index})"]`);
         assert.equal(await option.evaluate(el => getComputedStyle(el).pointerEvents === 'none'), false);
         const preview = (await option.innerText()).trim().replace(/\s+/g, ' ');
+        if (id === 'gentry_pressure' && index === 1) {
+          assert.match(preview, /事件奖励 [+]8 忠诚.*其余二人忠诚各 −5/);
+          if (variant === 'full') {
+            assert.equal(fixture.free, 0);
+            assert.match(preview, /三品官无空位.*3 旬内.*否则扣 5 忠诚.*70 → 78（事件 [+]8）/);
+            assert.doesNotMatch(preview, /任官 [+]/);
+          } else {
+            assert.ok(fixture.free > 0);
+            assert.match(preview, variant === 'capped'
+              ? /90 → 100（事件 [+]8，任官 [+]2）/ : /70 → 86（事件 [+]8，任官 [+]8）/);
+          }
+        }
         await option.click();
         assert.equal(await page.locator('#eventModal').isVisible(), false);
         checkEffect(id, index, fixture, await page.evaluate(() => window.readPersonnelEffect()));
-        results.push({ id, index, preview, names: fixture.names, free: id === 'gentry_pressure' ? fixture.free : undefined });
+        results.push({ id, index, variant, preview, names: fixture.names, free: id === 'gentry_pressure' ? fixture.free : undefined });
       } catch (error) {
-        console.error(id, index, error);
+        console.error(id, index, variant, error);
         process.exitCode = 1;
       } finally {
         await page.close();
