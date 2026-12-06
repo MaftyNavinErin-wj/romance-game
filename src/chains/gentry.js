@@ -354,8 +354,7 @@ function projectCityGentryChange(city, change, bounds = {min: 0, max: 100}){
 }
 
 function changeCityGentry(city, delta){
-  const bounds = STAGE_GENTRY_BOUNDS[getStage(city.fac)] || STAGE_GENTRY_BOUNDS.regime;
-  projectCityGentryChange(city, loyalty => loyalty + delta, bounds).apply();
+  projectCityGentryChange(city, loyalty => loyalty + delta).apply();
 }
 
 /** ★ v161: 城市易手时按县设loyalty（消费C3预留的gentryHook） */

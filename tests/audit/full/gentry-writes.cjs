@@ -10,7 +10,7 @@ const cases = [
   ['214', 'wei', 'gentry_offer', 0],
 ];
 
-async function runCase(scenario, fid, eventId, option) {
+async function runCase(scenario, fid, eventId, option, untreated = false) {
   const { browser, page } = await launchGame('bottom_up_county_evidence');
   try {
     await page.locator('#titleScreen .primary').click();
@@ -18,7 +18,7 @@ async function runCase(scenario, fid, eventId, option) {
     await page.locator(`[onclick="startAs('${fid}','${scenario}')"]`).click();
     if (await page.locator('.tut-skip').isVisible()) await page.locator('.tut-skip').click();
 
-    const cityId = await page.evaluate(({ eventId, option }) => {
+    const cityId = await page.evaluate(({ eventId, untreated }) => {
       const fid = G.playerFac;
       if (eventId === 'aftermath') {
         const cityId = 'shangyong';
@@ -32,10 +32,16 @@ async function runCase(scenario, fid, eventId, option) {
       Math.random = () => 0;
       const ctx = def.condition(fid);
       if (!ctx?.city) throw Error('No eligible city: ' + eventId);
-      G._eventQueue.push({ def, fid, ctx: { ...ctx, fid }, forPlayer: true });
+      const displayed = untreated ? {
+        ...def,
+        choices(context) {
+          return def.choices(context).map(choice => ({ ...choice, effect() {} }));
+        },
+      } : def;
+      G._eventQueue.push({ def: displayed, fid, ctx: { ...ctx, fid }, forPlayer: true });
       _popEventQueue();
       return ctx.city.id;
-    }, { eventId, option });
+    }, { eventId, untreated });
 
     const read = p => p.evaluate(id => {
       const c = G.cities[id];
@@ -52,7 +58,7 @@ async function runCase(scenario, fid, eventId, option) {
     const after = await read(page);
     await saveSlot(page, 1);
     let nextTurnSupport;
-    if (eventId === 'drought') {
+    if (eventId === 'drought' || eventId === 'plague') {
       await page.evaluate(() => { Math.random = () => 0.99; });
       await page.locator('#btnTurn').click();
       await page.waitForFunction(() => G.turn === 2 && !document.getElementById('btnTurn').disabled);
@@ -60,11 +66,11 @@ async function runCase(scenario, fid, eventId, option) {
     }
     const loaded = await reopenSlot(page, 1);
     const restored = await read(loaded);
-    const record = { scenario, fid, eventId, option, preview, before, after, restored, nextTurnSupport };
+    const record = { scenario, fid, eventId, option, untreated, preview, before, after, restored, nextTurnSupport };
     console.log(JSON.stringify(record));
     assert.equal(before.turn, restored.turn);
     assert.equal(before.weighted, before.support);
-    assert.notEqual(after.support, before.support);
+
     assert.equal(after.gold, restored.gold);
     assert.equal(after.pop, restored.pop);
     assert.equal(after.grain, restored.grain);
@@ -72,13 +78,15 @@ async function runCase(scenario, fid, eventId, option) {
       drought: [5, -15], plague: [3], flood: [-5], gentry_offer: [8],
       aftermath: {pacify: 5, loot: -15, massacre: -40},
     };
-    const bounds = before.stage === 'warlord' ? [25, 70] : [0, 100];
+    const bounds = eventId === 'gentry_offer' && before.stage === 'warlord' ? [25, 70] : [0, 100];
+    const delta = untreated ? 0 : deltas[eventId][option];
     assert.deepEqual(after.counties, before.counties.map(loyalty =>
-      Math.max(bounds[0], Math.min(bounds[1], loyalty + deltas[eventId][option]))));
+      Math.max(bounds[0], Math.min(bounds[1], loyalty + delta))));
     assert.equal(after.support, after.weighted);
     assert.equal(restored.support, after.support);
     assert.deepEqual(restored.counties, after.counties);
-    if (nextTurnSupport !== undefined) assert.ok(Math.abs(nextTurnSupport - after.support) < 2);
+    if (eventId === 'drought') assert.ok(Math.abs(nextTurnSupport - after.support) < 2);
+    return record;
   } finally {
     await browser.close();
   }
@@ -112,8 +120,7 @@ async function runBoundaries() {
       source._plague = {turn: G.turn, hopsLeft: 2};
       Math.random = () => 0;
       const gold = G.factions[target.fac].res.gold;
-      const bounds = STAGE_GENTRY_BOUNDS[getStage(target.fac)];
-      const expected = target.counties.map(county => Math.max(bounds.min, Math.min(bounds.max, county.loyalty + 3)));
+      const expected = target.counties.map(county => Math.min(100, county.loyalty + 3));
       processPlagueSpreads();
       return {legacy: legacy.gentry, riot: riotState, spread: {
         actual: target.counties.map(county => county.loyalty), expected,
@@ -140,5 +147,13 @@ async function runBoundaries() {
 
 (async () => {
   await runBoundaries();
-  for (const args of cases) await runCase(...args);
+  for (const args of cases) {
+    const treated = await runCase(...args);
+    if (treated.eventId !== 'plague') continue;
+    const control = await runCase(...args, true);
+    assert.equal(treated.before.city, '陈留');
+    assert.equal(treated.before.support, control.before.support);
+    assert.equal(treated.after.support, control.after.support + 3);
+    assert.ok(treated.nextTurnSupport > control.nextTurnSupport);
+  }
 })().catch(e => { console.error(e); process.exitCode = 1; });
