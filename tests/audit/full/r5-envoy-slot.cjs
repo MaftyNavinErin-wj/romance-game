@@ -25,6 +25,14 @@ async function main() {
     await page.evaluate(() => {
       G._eventCooldown ??= {};
       for (const def of EVENT_DEFS) G._eventCooldown[def.id] = 5;
+      const serialize = _serializeG;
+      _serializeG = function() {
+        window.envoySaveTiming = {
+          prePopup: !document.querySelector('#_envoyModal'),
+          elapsedMs: Math.round(performance.now() - window.envoyReturnedAt)
+        };
+        return serialize();
+      };
       const writeLog = log;
       log = function(message, ...args) {
         if (message.includes('的使者归来')) window.envoyReturnedAt = performance.now();
@@ -40,8 +48,7 @@ async function main() {
     const saved = await page.evaluate(async () => {
       const raw = JSON.parse((await _store.get(SAVE_KEY_PREFIX + 1)).value);
       return {
-        prePopup: !document.querySelector('#_envoyModal'),
-        elapsedMs: Math.round(performance.now() - window.envoyReturnedAt),
+        ...window.envoySaveTiming,
         gold: raw.factions.shu.res.gold, rel: raw.diplo['shu-wu'].rel,
         turn: raw.turn, returns: raw.logs.filter(l => l.msg.includes('的使者归来')).length
       };
