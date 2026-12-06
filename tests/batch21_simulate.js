@@ -3,10 +3,10 @@
 // 流程:
 //   turn 1-30: 正常跑(让势力建立 + 经济稳定)
 //   turn 30: 强制大乱(victim 城 → rebel)
-//   turn 30-60: 跑 30 旬 freeze verify (rebel 城每旬字段不变)
-//   turn 60: 模拟收复(force fac=playerFac + occupied=3)
-//   turn 60-70: 跑 10 旬 occupied 倒计时 verify
-//   turn 70+: occupied=0 后正常 process verify
+//   turn 31-60: rebel 城未被攻占前，每旬检查冻结字段
+//   turn 60: 若此前未被攻占，模拟收复
+//   收复后: 以实际收复旬为起点，核对占领期递减并归零
+//   持续推进至第 80 轮
 //
 // PASS = freeze 期间所有字段不变 + occupied 倒计时正确 + 全程无 crash + 其他城正常变化
 
@@ -68,7 +68,7 @@ async function main() {
   await new Promise((res, rej) => {
     const start = Date.now();
     const tick = () => {
-      if (typeof window.initGame === 'function') return res();
+      if (window.document.readyState === 'complete' && typeof window.initGame === 'function') return res();
       if (Date.now() - start > 10000) return rej(new Error('initGame timeout'));
       setTimeout(tick, 50);
     };
@@ -94,9 +94,17 @@ async function main() {
   let victim = null;
   let frozenSnap = null;
   let recapturedSnap = null;
+  let recaptureTurn = null;
+  let completedTurns = 0;
 
   for (let i = 1; i <= NUM_TURNS; i++) {
+    const beforeTurn = G.turn;
     await window.nextTurn();
+    if (G.turn !== beforeTurn + 1) {
+      events.push({ turn: i, level: 'FAIL', msg: `推进未完成：局内第${beforeTurn}旬 → 第${G.turn}旬` });
+      break;
+    }
+    completedTurns++;
 
     // turn 30 触发大乱
     if (i === TRIGGER_TURN) {
@@ -127,8 +135,8 @@ async function main() {
       }
     }
 
-    // turn 31-59: freeze verify
-    if (i > TRIGGER_TURN && i < RECAPTURE_TURN && victim) {
+    // turn 31-60: freeze verify
+    if (i > TRIGGER_TURN && i <= RECAPTURE_TURN && victim && !recapturedSnap) {
       const cur = snap(victim);
       // 如果 fac 已变(AI 攻陷或事件易主),不算 freeze 违反 — 是预期行为
       // 同时 verify 真实攻陷路径 occupied=3 (走 military.js:5925 batch-21 特例)
@@ -140,9 +148,9 @@ async function main() {
         } else {
           events.push({ turn: i, level: 'INFO', msg: `AI 攻陷 rebel 后 occupied=${cur.occupied} (3 无科技 / 1-2 含 occupiedMult)— 真实路径特例 verify ✓` });
         }
-        // 切换 victim 引用为攻陷后的城,继续监测 occupied 倒计时
         recapturedSnap = cur;
-        break;
+        recaptureTurn = i;
+        continue;
       }
       // freeze 字段
       const freezeKeys = ['morale', 'pop', 'popQuality', 'storage', 'gentry', 'garrison', 'prefect', 'billetPool', 'buildQueueLen'];
@@ -159,8 +167,8 @@ async function main() {
       }
     }
 
-    // turn 60 模拟收复
-    if (i === RECAPTURE_TURN && victim) {
+    // turn 60 仍为 rebel 才模拟收复
+    if (i === RECAPTURE_TURN && victim && !recapturedSnap) {
       const oldFac = victim.fac;
       const atkFac = G.playerFac;
       // 模拟 military.js:5925 攻陷写口的 occupied 计算(只测这块,跳过其他副作用)
@@ -175,18 +183,19 @@ async function main() {
       if (newOcc < 1 || newOcc > 3) events.push({ turn: i, level: 'FAIL', msg: `occupied 应 1-3 (含科技),实际 ${newOcc}` });
       events.push({ turn: i, level: 'INFO', msg: `收复 occupied=${newOcc} 公式正确` });
       recapturedSnap = snap(victim);
+      recaptureTurn = i;
     }
 
-    // turn 61-69: occupied 倒计时 verify
-    if (i > RECAPTURE_TURN && i < RECAPTURE_TURN + 8 && victim) {
-      const expected = Math.max(0, recapturedSnap.occupied - (i - RECAPTURE_TURN));
+    // 自然攻占和模拟收复都按实际收复时的占领期起算。
+    if (recaptureTurn !== null && i > recaptureTurn && i < recaptureTurn + 8) {
+      const expected = Math.max(0, recapturedSnap.occupied - (i - recaptureTurn));
       if (victim.occupied !== expected) {
         events.push({ turn: i, level: 'FAIL', msg: `occupied 倒计时错: 期望 ${expected},实际 ${victim.occupied}` });
       }
     }
 
-    // turn 70+: occupied=0 后,verify city 重新被 process 处理(morale 应该开始变化)
-    if (i === RECAPTURE_TURN + 8 && victim) {
+    // 收复八旬后复查占领期归零。
+    if (recaptureTurn !== null && i === recaptureTurn + 8) {
       if (victim.occupied !== 0) {
         events.push({ turn: i, level: 'WARN', msg: `占领期未归零,实际 ${victim.occupied}` });
       } else {
@@ -203,17 +212,17 @@ async function main() {
     // 不要求字段不变,只检查没出现 NaN / undefined / null where shouldn't be
     if (cur.morale === undefined || cur.pop === undefined || isNaN(cur.morale) || isNaN(cur.pop)) {
       regressionDiffs++;
-      events.push({ turn: NUM_TURNS, level: 'FAIL', msg: `城 ${cid} 字段异常: morale=${cur.morale} pop=${cur.pop}` });
+      events.push({ turn: completedTurns, level: 'FAIL', msg: `城 ${cid} 字段异常: morale=${cur.morale} pop=${cur.pop}` });
     }
   }
-  events.push({ turn: NUM_TURNS, level: 'INFO', msg: `其他 ${Object.keys(otherCitySnap).length} 城 regression 检查完成,异常 ${regressionDiffs}` });
+  events.push({ turn: completedTurns, level: 'INFO', msg: `其他 ${Object.keys(otherCitySnap).length} 城 regression 检查完成,异常 ${regressionDiffs}` });
 
   const fails = events.filter(e => e.level === 'FAIL');
   const warns = events.filter(e => e.level === 'WARN');
   const infos = events.filter(e => e.level === 'INFO');
 
   console.log('\n===== batch-21 simulate 结果 =====');
-  console.log(`完成 turn: ${NUM_TURNS}`);
+  console.log(`实际完成推进: ${completedTurns}/${NUM_TURNS}（局内第${G.turn}旬）`);
   console.log(`FAIL: ${fails.length}`);
   console.log(`WARN: ${warns.length}`);
   console.log(`INFO: ${infos.length}`);
