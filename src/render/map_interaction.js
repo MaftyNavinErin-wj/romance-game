@@ -388,6 +388,17 @@ function resetMapView(){
 }
 // ★ v102: 缩放/拖拽性能优化——只更新transform属性，debounce全量渲染
 let _zoomRenderTimer = null;
+
+function clearMapInteraction(){
+  _mapDrag = null;
+  _suppressNextClick = false;
+  if(_zoomRenderTimer !== null){
+    clearTimeout(_zoomRenderTimer);
+    _zoomRenderTimer = null;
+  }
+  const mapWrap = document.querySelector('.map-wrap');
+  if(mapWrap) mapWrap.style.cursor = '';
+}
 function _applyMapTransformOnly(){
   const root = document.getElementById('mapRoot');
   if(root) root.setAttribute('transform',`translate(${_mapTx.toFixed(1)},${_mapTy.toFixed(1)}) scale(${_mapScale.toFixed(4)})`);
@@ -413,6 +424,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 
   // 滚轮缩放
   mapWrap.addEventListener('wheel',e=>{
+    if(!document.getElementById('mapRoot')) return;
     e.preventDefault();
     const svg=document.getElementById('mapSvg');
     const pt = svg.createSVGPoint();
@@ -429,6 +441,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   mapWrap.addEventListener('mouseleave', () => { _cancelMapTerrainHover(); _terrainTipLastKey=''; hideTip(); });
 
   mapWrap.addEventListener('mousedown',e=>{
+    if(!document.getElementById('mapRoot')) return;
     if(e.button!==0&&e.button!==1) return;
     const svg=document.getElementById('mapSvg');
     const ctm = svg.getScreenCTM();
@@ -444,7 +457,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     _dragStarted=true; _dragMoved=false;
     if(e.button===1) e.preventDefault();
   });
-  // ★ v154fix M3: 具名函数引用，支持backToTitle中removeEventListener
+  // These document handlers live as long as the page.
   function _onDocMouseMove(e){
     if(!_mapDrag) return;
     const dx=(e.clientX-_mapDrag.startX)*_mapDrag.scaleX;
@@ -470,7 +483,6 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
   document.addEventListener('mousemove', _onDocMouseMove);
   document.addEventListener('mouseup', _onDocMouseUp);
-  // 存储引用供backToTitle清理
   window._mapDocMouseMove = _onDocMouseMove;
   window._mapDocMouseUp = _onDocMouseUp;
   // 中键拖拽阻止默认滚动
@@ -479,10 +491,10 @@ document.addEventListener('DOMContentLoaded',()=>{
 
 let _suppressNextClick=false;
 
-// ★ v154fix M3: 具名keydown函数，支持backToTitle清理
 function _onDocKeydown(e){
+  if(e.key==='Escape' && document.getElementById('saveOverlay')){closeSaveLoadPanel();return;}
+  if(!document.getElementById('mapRoot')) return;
   if(e.key==='Escape'){
-    if(document.getElementById('saveOverlay')){closeSaveLoadPanel();return;}
     if(document.getElementById('genProfileModal')?.style.display==='flex'){closeGenProfile();return;}
     if(_stackPickerOpen){ closeStackPicker(); return; }
     if(G.selUnitId){G.selUnitId=null;clearMovePreview();renderAllLight();}
