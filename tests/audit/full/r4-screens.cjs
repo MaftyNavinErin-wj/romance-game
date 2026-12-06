@@ -33,14 +33,14 @@ async function main() {
       assert.ok(text.includes(expected), JSON.stringify({ expected, text }));
     };
     const resources = () => page.evaluate(() => ({ ...G.factions[G.playerFac].res }));
-    const snapshot = () => page.evaluate(() => {
-      const c = G.cities[G.selCity];
+    const snapshot = () => page.evaluate(id => {
+      const c = G.cities[id];
       return {
         res: { ...G.factions[G.playerFac].res }, units: G.units.map(u => u.id),
         prefect: c.prefect, pop: c.pop, quality: c.popQuality, morale: c.morale,
         recruited: Boolean(c.recruitedThisTurn),
       };
-    });
+    }, cityId);
 
     await page.goto(pathToFileURL(path.resolve(__dirname, '../../../project_romance_v181.html')).href);
     await at('#titleScreen .ts-btn.primary').click();
@@ -223,6 +223,84 @@ async function main() {
       await assertText(right, label);
       assert.doesNotMatch(await right.innerText(), /undefined|NaN/);
     }
+
+    await tab('city');
+    const prepareRecruit = async () => {
+      await openRecruit();
+      await action("rmPickGen('main','" + recruitName + "')", recruit).click();
+      if (!await page.evaluate(() => _rm.mainType)) {
+        await recruit.locator('[onclick^="rmPickType(\'main\',"]').first().click();
+      }
+      assert.equal(await confirm.getAttribute('onclick'), 'confirmRecruit()');
+    };
+    const beforeRecruit = await snapshot();
+    for (const [slot, selection] of [['sub1', 'empty'], ['sub1', 'general'], ['sub2', 'type']]) {
+      await prepareRecruit();
+      await recruit.locator('input[onchange="rmToggleSub(\'' + slot + '\',this.checked)"]').check();
+      if (selection === 'general') {
+        const noRetainers = await page.evaluate(() => G.generals.shu.filter(g =>
+          getRetainers(g.name) === 0 && !_getBilletRetainerType(g.name)).map(g => g.name));
+        const available = noRetainers.map(name => "[onclick=\"rmPickGen('" + slot + "','" + name + "')\"]");
+        await recruit.locator(available.join(',')).first().click();
+      }
+      if (selection === 'type') {
+        await recruit.locator('[onclick^="rmPickType(\'' + slot + '\',"]').first().click();
+      }
+      const detail = await page.evaluate(slot => ({ name: _rm[slot + 'Gen'], type: _rm[slot + 'Type'] }), slot);
+      assert.equal(Boolean(detail.name), selection === 'general');
+      assert.equal(Boolean(detail.type), selection === 'type');
+      await confirm.click();
+      assert.deepEqual(await snapshot(), beforeRecruit, 'incomplete ' + slot + ' (' + selection + ') must not recruit or charge');
+      assert.equal(await recruit.isVisible(), true);
+      await action('closeRecruitModal()', recruit).click();
+    }
+
+    await prepareRecruit();
+    const mainOnly = await page.evaluate(() => {
+      const { cityId, mainGen, mainType, mainTroops } = _rm;
+      const newTroops = Math.max(0, mainTroops - _getBilletRetainerTroops(mainGen));
+      return { mainType, mainTroops, goldCost: calcRecruitCost(G.playerFac, cityId, newTroops,
+        TROOP_TYPES[mainType].costMult || 1) };
+    });
+    await confirm.click();
+    const recruited = await page.evaluate(({ oldUnits, cityId }) => {
+      const added = G.units.find(u => !oldUnits.includes(u.id));
+      return { fac: added?.fac, squads: added?.squads.map(s => [s.genName, s.type, s.maxTroops]),
+        gold: G.factions.shu.res.gold, recruited: G.cities[cityId].recruitedThisTurn };
+    }, { oldUnits: beforeRecruit.units, cityId });
+    assert.deepEqual(recruited, {
+      fac: 'shu', squads: [[recruitName, mainOnly.mainType, mainOnly.mainTroops]],
+      gold: beforeRecruit.res.gold - mainOnly.goldCost, recruited: true,
+    });
+
+    await tab('city');
+    const otherCity = right.locator(initial.ownCities.filter(id => id !== cityId)
+      .map(id => ".jun-city[onclick=\"selCity('" + id + "')\"]").join(',')).first();
+    await otherCity.click();
+    const secondCity = await page.evaluate(() => G.selCity);
+    await action("openRecruitModal('" + secondCity + "')", right).click();
+    for (const slot of ['main', 'sub1']) {
+      if (slot === 'sub1') await recruit.locator('input[onchange="rmToggleSub(\'sub1\',this.checked)"]').check();
+      await recruit.locator('[onclick^="rmPickGen(\'' + slot + '\',"]').first().click();
+      if (!await page.evaluate(slot => _rm[slot + 'Type'], slot)) {
+        await recruit.locator('[onclick^="rmPickType(\'' + slot + '\',"]').first().click();
+      }
+    }
+    const twoSquads = await page.evaluate(() => {
+      const slots = ['main', 'sub1'].map(slot => [_rm[slot + 'Gen'], _rm[slot + 'Type'], _rm[slot + 'Troops']]);
+      const newTroops = slots.reduce((sum, [name, , troops]) =>
+        sum + Math.max(0, troops - _getBilletRetainerTroops(name)), 0);
+      const multiplier = Math.max(...slots.map(([, type]) => TROOP_TYPES[type].costMult || 1));
+      return { slots, expectedGold: G.factions.shu.res.gold - calcRecruitCost('shu', _rm.cityId, newTroops, multiplier),
+        priorUnits: G.units.map(u => u.id) };
+    });
+    assert.equal(await confirm.getAttribute('onclick'), 'confirmRecruit()');
+    await confirm.click();
+    const secondRecruit = await page.evaluate(priorUnits => ({
+      slots: G.units.find(u => !priorUnits.includes(u.id))?.squads.map(s => [s.genName, s.type, s.maxTroops]),
+      gold: G.factions.shu.res.gold,
+    }), twoSquads.priorUnits);
+    assert.deepEqual(secondRecruit, { slots: twoSquads.slots, gold: twoSquads.expectedGold });
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ scenario: await page.evaluate(() => G.scenarioId), city: city.name,
       general: general.name, prefectCancelled: candidate, recruitCancelled: draft, postPreview: nomineeName,

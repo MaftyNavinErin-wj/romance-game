@@ -96,6 +96,13 @@ function getDeployedGens(fac){
   return names;
 }
 
+function _getRecruitFormationError(){
+  if(!_rm.mainGen || !_rm.mainType) return '请选主将和兵种';
+  if(_rm.sub1Active && (!_rm.sub1Gen || !_rm.sub1Type)) return '请为副将一选择将领和兵种';
+  if(_rm.sub2Active && (!_rm.sub2Gen || !_rm.sub2Type)) return '请为副将二选择将领和兵种';
+  return '';
+}
+
 function renderRecruitModal(){
   const city=G.cities[_rm.cityId], fac=G.factions[G.playerFac];
   const allGens=G.generals[G.playerFac]||[], deployed=getDeployedGens(G.playerFac);
@@ -153,7 +160,9 @@ function renderRecruitModal(){
   // 兵种混编乘数（实时预览）
   const _activeTypes=[_rm.mainType,_rm.sub1Active?_rm.sub1Type:null,_rm.sub2Active?_rm.sub2Type:null].filter(Boolean);
   const _comboInfo = _activeTypes.length>1 ? getMixedComboLabel(_activeTypes) : null;
-  const canConfirm=_rm.mainGen&&_rm.mainType&&fac.res.gold>=costGold&&matOk;
+  const formationError = _getRecruitFormationError();
+  const confirmMessage = formationError || '请确认征募资源';
+  const canConfirm = !formationError && fac.res.gold >= costGold && matOk;
   const aptColor=a=>a==='S'?'#8a7040':a==='A'?'#1a7a3a':a==='B'?'#1a5f8a':'#666';
   const editSlot=_rm.editSlot;
 
@@ -317,7 +326,7 @@ function renderRecruitModal(){
     <div class="rm-btn-row">
       <button class="rm-btn cancel" onclick="closeRecruitModal()">取消</button>
       <button class="rm-btn confirm${canConfirm?'':' disabled'}"
-        onclick="${canConfirm?'confirmRecruit()':'showNotif(\'请选主将、兵种并确认资源\',\'warn\')'}">⚔ 出兵</button>
+        onclick="${canConfirm ? 'confirmRecruit()' : `showNotif('${confirmMessage}','warn')`}">⚔ 出兵</button>
     </div>`;
 }
 function rmEditSlot(slot){if(slot==='sub1'&&!_rm.sub1Active)return;if(slot==='sub2'&&!_rm.sub2Active)return;_rm.editSlot=slot;renderRecruitModal();}
@@ -421,13 +430,14 @@ function rmSetTroops(slot,v){
 function rmAdjTroops(slot,delta){const cur=slot==='main'?_rm.mainTroops:slot==='sub1'?_rm.sub1Troops:_rm.sub2Troops;rmSetTroops(slot,cur+delta);}
 
 function confirmRecruit(){
+  const formationError = _getRecruitFormationError();
+  if(formationError){showNotif(formationError,'warn');return;}
   // ★ v114fix: 部队上限检查
   if(G.units.filter(u=>u.fac===G.playerFac).length >= MAX_FIELD_UNITS_ABS){
     showNotif(`部队数已达上限(${MAX_FIELD_UNITS_ABS})，无法再征`,'warn');return;
   }
   const city=G.cities[_rm.cityId],fac=G.factions[G.playerFac];
   const totalTroops=_rm.mainTroops+(_rm.sub1Active?_rm.sub1Troops:0)+(_rm.sub2Active?_rm.sub2Troops:0);
-  if(!_rm.mainGen||!_rm.mainType){showNotif('请选主将和兵种','warn');return;}
 
   // ★ v116: 特色兵种上限检查
   const _allTypes = [_rm.mainType, _rm.sub1Active?_rm.sub1Type:null, _rm.sub2Active?_rm.sub2Type:null].filter(Boolean);
