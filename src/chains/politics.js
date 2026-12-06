@@ -239,6 +239,10 @@ function isResearchHost(fid, genName) {
   return !!genName && G.factions[fid]?._tech?.current?.genName === genName;
 }
 
+function getTechResearchTurns(def, gen) {
+  return Math.max(1, def.turns - (gen[def.stat] >= 80 ? 1 : 0));
+}
+
 /** 每旬处理科技研究进度（在nextTurn中调用） */
 function processTechResearch() {
   getScenarioFactions().forEach(fid => {
@@ -307,8 +311,9 @@ function startTechResearch(fid, techId, genName) {
   const res = G.factions[fid].res;
   for (const [r, v] of Object.entries(def.cost)) safeSub(res, r, v);
 
-  tech.current = { techId, genName, turnsLeft: def.turns, turnsTotal: def.turns };
-  log(`🔬 [${getFactionDef(fid)?.name||fid}] 开始研究${def.name}（${genName}主持，${def.turns}旬）`, 'event');
+  const turns = getTechResearchTurns(def, gen);
+  tech.current = { techId, genName, turnsLeft: turns, turnsTotal: turns };
+  log(`🔬 [${getFactionDef(fid)?.name||fid}] 开始研究${def.name}（${genName}主持，${turns}旬）`, 'event');
   return true;
 }
 

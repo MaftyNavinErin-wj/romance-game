@@ -147,7 +147,7 @@ function renderTechTab(c) {
           <span style="color:${nameCol};font-size:10px;font-weight:600">${def.icon} ${def.name}</span>
           <span style="font-size:8px;color:${statusCol}">${statusText}</span>
         </div>
-        <div style="font-size:8px;color:${descCol};margin-top:1px">${def.desc} · ${def.turns}旬 · ${costText}</div>
+        <div style="font-size:8px;color:${descCol};margin-top:1px">${def.desc} · 基础工期 ${def.turns} 旬 · ${costText}</div>
         ${locked ? `<div style="font-size:8px;margin-top:2px">前置：${def.prereq.map(p => {
           const pd = TECH_TREE[p];
           const done = tech.researched.has(p);
@@ -198,7 +198,7 @@ function openTechResearchPicker(techId) {
         <span style="color:rgba(44,36,22,.8);font-weight:600">${g.name}</span>
         <span style="font-size:9px;color:rgba(92,74,50,.40);margin-left:4px">${statLabel}${statVal}</span>
       </div>
-      <span style="font-size:9px;color:rgba(92,74,50,.35)">经验+${def.expReward}</span>
+      <span style="font-size:9px;color:rgba(92,74,50,.35)">工期 ${getTechResearchTurns(def, g)} 旬 · 经验+${def.expReward}</span>
     </div>`;
   }).join('');
 
@@ -206,7 +206,8 @@ function openTechResearchPicker(techId) {
   document.getElementById('genericModalTitle').textContent = `${def.icon} 研究${def.name}`;
   document.getElementById('genericModalBody').innerHTML = `
     <div style="padding:6px 12px;font-size:9px;color:rgba(92,74,50,.45)">
-      ${def.desc} · ${def.turns}旬 · ${costText}<br>
+      ${def.desc} · 基础工期 ${def.turns} 旬 · ${costText}<br>
+      主持武将的${statLabel}达到 80 时，工期减少 1 旬。<br>
       选择主持武将（研究期间不可出征/任太守，完成后${statLabel}+${def.expReward}经验）
     </div>
     ${body}`;
@@ -218,7 +219,8 @@ function confirmTechResearch(techId, genName) {
   const ok = startTechResearch(G.playerFac, techId, genName);
   if (ok) {
     const def = TECH_TREE[techId];
-    showNotif(`开始研究${def?.name||techId}（${genName}主持，${def?.turns}旬）`, 'info');
+    const { turnsTotal } = G.factions[G.playerFac]._tech.current;
+    showNotif(`开始研究${def.name}（${genName}主持，${turnsTotal}旬）`, 'info');
     renderAllLight();
   } else {
     showNotif('研究启动失败', 'warn');

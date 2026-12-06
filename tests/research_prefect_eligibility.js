@@ -49,7 +49,14 @@ async function checkScenario(page, scenario, faction, cityId, host) {
     followingOrder.eventBlocked = ['gentry_offer', 'gentry_unrest'].map(id =>
       EVENT_DEFS.find(def => def.id === id).choices(ctx)[1].disabled);
 
-    await fastForwardTurns(6);
+    // 快进会让规则 AI 代管玩家势力。保留本轮玩家任命位供下面验证。
+    const appoint = aiDoAppointments;
+    aiDoAppointments = fid => { if (fid !== faction) appoint(fid); };
+    try {
+      await fastForwardTurns(fac._tech.current.turnsLeft);
+    } finally {
+      aiDoAppointments = appoint;
+    }
     followingOrder.turn = G.turn;
     followingOrder.completed = fac._tech.researched.has('econ1');
     openPrefectModal(cityId);
@@ -89,13 +96,13 @@ async function main() {
       assert.equal(row.aiAccepted, false);
       assert.equal(row.afterAuto, null);
       assert.deepEqual(row.eventBlocked, [true, true]);
-      assert.equal(row.turn, 7);
+      assert.equal(row.turn, 6);
       assert.equal(row.completed, true);
       assert.equal(row.availableAfter, true);
       assert.equal(row.appointedAfter, row.host);
       assert.equal(row.researchWhilePrefect, false);
     }
-    assert.deepEqual(early.legacy, { saved: true, loaded: true, turn: 8, stillPrefect: true, completed: true });
+    assert.deepEqual(early.legacy, { saved: true, loaded: true, turn: 7, stillPrefect: true, completed: true });
   } finally {
     await browser.close();
   }
