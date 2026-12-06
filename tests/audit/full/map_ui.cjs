@@ -6,7 +6,6 @@ const { pathToFileURL } = require('node:url');
 const path = require('node:path');
 
 async function main() {
-  const verify = process.argv.includes('--verify');
   const browser = await chromium.launch({
     executablePath: process.env.PR_CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe',
     headless: true,
@@ -85,7 +84,7 @@ async function main() {
     assert.equal(afterRestoreStyle.grid, beforeStyle.grid);
     for (const run of [afterStyle, afterRestoreStyle]) {
       assert.equal(run.overlay, 'gold');
-      if (!verify) assert.equal(run.overlayTransform, null);
+      assert.equal(run.overlayTransform, run.transform);
     }
     assert.equal(afterOverlaySwitch.overlay, 'food');
     assert.equal(afterOverlaySwitch.overlayTransform, afterOverlaySwitch.transform);
@@ -98,16 +97,8 @@ async function main() {
     }
     assert.equal(first.afterKey.scale > first.before.scale, true);
     assert.notEqual(first.afterDrag.transform, first.afterKey.transform);
-    if (verify) {
-      const regressions = [];
-      if (second.afterKey.scale !== first.afterKey.scale) regressions.push('Keyboard zoom fails after restarting from the title');
-      if (second.afterDrag.transform !== first.afterDrag.transform) regressions.push('Middle drag differs after restarting from the title');
-      if ([afterStyle, afterRestoreStyle].some(run => run.overlayTransform !== run.transform)) regressions.push('The active overlay disappears on a map style change');
-      assert.deepEqual(regressions, []);
-    } else {
-      assert.equal(second.afterKey.scale, second.before.scale);
-      assert.equal(second.afterDrag.transform, second.afterKey.transform);
-    }
+    assert.equal(second.afterKey.scale, first.afterKey.scale, 'Keyboard zoom after restarting from the title');
+    assert.equal(second.afterDrag.transform, first.afterDrag.transform, 'Middle drag after restarting from the title');
   } finally {
     await browser.close();
   }
