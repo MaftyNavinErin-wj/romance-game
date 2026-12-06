@@ -36,9 +36,9 @@ const EVENT_DEFS = [
       const c = ctx.city;
       return [
         { label:'① 开仓赈济', desc:`存粮×0.6（大量消耗），民心仅-2，豪族+5｜文治→仁政`,
-          effect(){ c.storage=Math.max(0,Math.floor(c.storage*0.6)); c.morale=Math.max(0,c.morale-2); c.gentry=Math.min(100,(c.gentry||50)+5); applyEthosShock(ctx.fid,'civil',-3,'赈灾开仓'); }},
+          effect(){ c.storage=Math.max(0,Math.floor(c.storage*0.6)); c.morale=Math.max(0,c.morale-2); changeCityGentry(c, 5); applyEthosShock(ctx.fid,'civil',-3,'赈灾开仓'); }},
         { label:'② 强征余粮', desc:`存粮×0.85，豪族-15，民心-12｜文治→暴政 权柄→集权`,
-          effect(){ c.storage=Math.max(0,Math.floor(c.storage*0.85)); c.gentry=Math.max(0,(c.gentry||50)-15); c.morale=Math.max(0,c.morale-12); applyEthosShock(ctx.fid,'civil',4,'强征余粮'); applyEthosShock(ctx.fid,'power',2,'强征余粮'); }},
+          effect(){ c.storage=Math.max(0,Math.floor(c.storage*0.85)); changeCityGentry(c, -15); c.morale=Math.max(0,c.morale-12); applyEthosShock(ctx.fid,'civil',4,'强征余粮'); applyEthosShock(ctx.fid,'power',2,'强征余粮'); }},
         { label:'③ 听天由命', desc:`人口×0.95，民心-8，存粮×0.8｜文治→暴政`,
           effect(){ c.pop=Math.floor(c.pop*0.95); c.morale=Math.max(0,c.morale-8); c.storage=Math.max(0,Math.floor(c.storage*0.8)); applyEthosShock(ctx.fid,'civil',2,'坐视灾民'); }},
       ];
@@ -77,7 +77,7 @@ const EVENT_DEFS = [
             safeSub(G.factions[fid].res, 'gold', 300);
             c.pop=Math.floor(c.pop*0.96); c.morale=Math.max(0,c.morale-5);
             c.popQuality=Math.max(0,(c.popQuality??65)-5);
-            c.gentry=Math.min(100,(c.gentry||50)+3);
+            changeCityGentry(c, 3);
             applyEthosShock(fid,'civil',-3,'派医赈疫');
           }},
         { label:'② 封城隔断', desc:`金-150，人口×0.94，民心-10，兵源质量-10，不扩散｜武略→铁血${gold<150?' ⚠金不足':''}`,
@@ -132,7 +132,7 @@ const EVENT_DEFS = [
             safeSub(G.factions[fid].res, 'gold', 200);
             c.storage=Math.max(0,Math.floor(c.storage*0.95));
             c.morale=Math.max(0,c.morale-3);
-            c.gentry=Math.max(0,(c.gentry||50)-5);
+            changeCityGentry(c, -5);
             applyEthosShock(fid,'civil',-3,'拨款修堤');
           }},
         { label:'② 迁民避水', desc:`人口×0.90，民心-5｜文治→暴政 权柄→集权`,
@@ -525,22 +525,10 @@ const EVENT_DEFS = [
       const isLocalPrefect = currentPrefect && _isLocalGentryForCity(currentPrefect, c.id);
       const bounds = STAGE_GENTRY_BOUNDS[getStage(fid)] || STAGE_GENTRY_BOUNDS.regime;
       const currentSupport = c.gentry ?? 50;
-      const counties = c.counties || [];
-      const clamp = value => Math.max(bounds.min, Math.min(bounds.max, value));
       const projectSupport = delta => {
-        const projected = counties.map(county => ({
-          popShare: county.popShare,
-          loyalty: clamp(county.loyalty + delta),
-        }));
-        const support = _aggregateGentry({counties: projected, gentry: clamp(currentSupport + delta)});
+        const {support, apply} = projectCityGentryChange(c, loyalty => loyalty + delta, bounds);
         const change = Number((support - currentSupport).toFixed(1));
-        return {
-          desc: `豪族${change >= 0 ? '+' : ''}${change}`,
-          apply(){
-            projected.forEach((county, index) => { counties[index].loyalty = county.loyalty; });
-            c.gentry = support;
-          },
-        };
+        return {desc: `豪族${change >= 0 ? '+' : ''}${change}`, apply};
       };
       const accept = projectSupport(8);
       const replacePrefect = projectSupport(3);
@@ -687,7 +675,7 @@ const EVENT_DEFS = [
             const gentryStates = FACTION_DEFS.find(f=>f.id===ctx.facId)?.gentryStates || [];
             Object.values(G.cities).filter(c=>c.fac===fid).forEach(c=>{
               const reg = CITY_TO_STATE[c.id];
-              if(gentryStates.includes(reg)) c.gentry = Math.max(0, (c.gentry||50)-5);
+              if(gentryStates.includes(reg)) changeCityGentry(c, -5);
             });
             // humble忠+3
             (G.generals[fid]||[]).forEach(g=>{
@@ -761,7 +749,7 @@ const EVENT_DEFS = [
               }
             });
             Object.values(G.cities).filter(c=>c.fac===fid).forEach(c=>{
-              c.gentry = Math.max(0, (c.gentry||50)-3);
+              changeCityGentry(c, -3);
             });
             if(!canPromote || !appointGenPost(ctx.complainerName, avail[0].name, fid)){
               G._eventPromises.push({genName:ctx.complainerName,fid,type:'C3_office',promisedAt:G.turn,deadline:G.turn+3,penalty:-10});
@@ -839,14 +827,14 @@ const EVENT_DEFS = [
           disabled: gold<400,
           effect(){
             safeSub(G.factions[fid].res, 'gold', 400);
-            c.gentry = Math.min(100, (c.gentry ?? 50)+15);
+            changeCityGentry(c, 15);
             c.morale = Math.min(100, c.morale+5);
           }},
         { label:'② 换本地士族太守', desc:`豪族+12${canReplace?'':' ⚠本旬无可任免人选'}`,
           disabled: !canReplace,
           effect(){
             if(!setPrefect(c.id, best.name)) return;
-            c.gentry = Math.min(100, (c.gentry ?? 50)+12);
+            changeCityGentry(c, 12);
           }},
         { label:'③ 不管', desc:`6旬后若豪族仍<30则暴动（城防清零、民心-25、人口-5%）`,
           effect(){
@@ -1575,7 +1563,7 @@ const EVENT_DEFS = [
         { label:'① 接纳安置', desc:`人口+8%，豪族-3，民心-3｜文治→仁政 方略→扩张`,
           effect(){
             c.pop = Math.floor(c.pop * 1.08);
-            c.gentry = Math.max(0, (c.gentry||50) - 3);
+            changeCityGentry(c, -3);
             c.morale = Math.max(0, c.morale - 3);
             applyEthosShock(ctx.fid,'civil',-3,'收容流民'); applyEthosShock(ctx.fid,'strategy',1,'收容流民');
           }},
@@ -1591,7 +1579,7 @@ const EVENT_DEFS = [
           effect(){
             c.pop = Math.floor(c.pop * 1.03);
             c.garrison = Math.min(cap, (c.garrison||0) + 500);
-            c.gentry = Math.max(0, (c.gentry||50) - 5);
+            changeCityGentry(c, -5);
             c.morale = Math.max(0, c.morale - 5);
             applyEthosShock(ctx.fid,'military',3,'编流民为军');
           }},
@@ -1648,7 +1636,7 @@ const EVENT_DEFS = [
             applyBase();
             c.storage = Math.max(0, Math.floor(c.storage * 0.90));
             c.morale = Math.min(100, c.morale + 5);
-            c.gentry = Math.min(100, (c.gentry||50) + 5);
+            changeCityGentry(c, 5);
           }},
       ];
     },
@@ -1992,7 +1980,7 @@ const EVENT_DEFS = [
             const city = G.cities[cid];
             if(city){
               city.morale = Math.max(0, (city.morale||50) - 3);
-              city.gentry = Math.max(0, (city.gentry||50) - 5);
+              changeCityGentry(city, -5);
             }
             if(G.genLoyalty[name] !== undefined) G.genLoyalty[name] = Math.min(100, G.genLoyalty[name] + 5);
             if(G.loyaltyAccum) G.loyaltyAccum[name] = G.genLoyalty[name];
