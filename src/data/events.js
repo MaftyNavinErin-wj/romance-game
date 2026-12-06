@@ -334,6 +334,7 @@ const EVENT_DEFS = [
       const name = ctx.genName;
       const gold = G.factions[fid]?.res?.gold ?? 0;
       const meta = getGenMeta(name);
+      const threshold = (meta.values||[]).includes('投机') ? 75 : 65;
       const isAmbitious = (meta.values||[]).includes('野心');
       const unit = ctx.unit;
       const inCity = unit ? (()=>{const nid=getUnitNodeId(unit); return nid && G.cities[nid] && G.cities[nid].fac===fid;})() : false;
@@ -383,11 +384,9 @@ const EVENT_DEFS = [
             if(G.genLoyalty[name]!==undefined) G.genLoyalty[name]=Math.min(100,G.genLoyalty[name]+5);
             if(G.loyaltyAccum) G.loyaltyAccum[name]=G.genLoyalty[name];
           }},
-        { label:'④ 不予理会', desc:`该武将更易被敌方挖角（忠诚阈值提至65）`,
+        { label:'④ 不予理会', desc:`该武将更易被敌方挖角（忠诚阈值提至${threshold}）`,
           effect(){
             if(!G._poachVulnerable) G._poachVulnerable={};
-            const tags = GEN_TAGS[name]||{};
-            const threshold = (meta.values||[]).includes('投机') ? 75 : 65;
             G._poachVulnerable[name] = {threshold};
           }},
       ];

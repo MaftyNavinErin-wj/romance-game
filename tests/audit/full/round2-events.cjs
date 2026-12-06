@@ -63,7 +63,10 @@ async function referral() {
 
 async function poachThreshold() {
   const outcomes = [];
-  for (const speculator of [false, true]) {
+  for (const { genName, speculator, threshold } of [
+    { genName: '张郃', speculator: false, threshold: 65 },
+    { genName: '吕布', speculator: true, threshold: 75 },
+  ]) {
     const game = await start(speculator ? '190' : '214', speculator ? 'dongzhuo' : 'wei');
     const { browser, page } = game;
     try {
@@ -90,31 +93,29 @@ async function poachThreshold() {
         const { genName } = G._pendingEvent.ctx;
         return { genName, speculator: getGenMeta(genName).values.includes('投机') };
       });
-      assert.equal(fixture.speculator, speculator);
+      assert.deepEqual(fixture, { genName, speculator });
       const stored = () => page.evaluate(name => G._poachVulnerable?.[name]?.threshold ?? null, fixture.genName);
       const before = await stored();
       assert.equal(before, null);
       const preview = await clickChoice(page, 3);
       const shown = Number(preview.match(/忠诚阈值提至(\d+)/)?.[1]);
       const after = await stored();
-      assert.ok(Number.isFinite(shown));
-      assert.ok(Number.isFinite(after));
-      if (!speculator) assert.equal(after, shown);
+      assert.equal(shown, threshold, `${genName} preview threshold`);
+      assert.equal(after, threshold, `${genName} stored threshold`);
       const eligibility = await page.evaluate(name => {
-        // Hold loyalty between the displayed and the actual threshold.
+        // Hold loyalty between the two generals’ thresholds.
         G.genLoyalty[name] = 70;
         G.loyaltyAccum[name] = 70;
         checkLoyaltyThresholds();
         return G.recruitableGens[name] || null;
       }, fixture.genName);
-      if (!speculator) assert.equal(eligibility, null);
+      assert.equal(Boolean(eligibility), speculator, `${genName} eligibility at loyalty 70`);
       outcomes.push({ ...fixture, preview, shown, after, loyaltyForEligibility: 70, eligibility });
     } finally {
       await browser.close();
     }
   }
   console.log(JSON.stringify({ poachThreshold: outcomes }));
-  return outcomes.every(o => o.shown === o.after && Boolean(o.eligibility) === (o.loyaltyForEligibility < o.shown));
 }
 
 async function promiseReminder() {
@@ -179,7 +180,7 @@ async function promiseReminder() {
       await promiseReminder();
       break;
     case 'poach':
-      assert.ok(await poachThreshold(), 'Displayed loyalty threshold must match the stored threshold');
+      await poachThreshold();
       break;
     case 'reminder':
       assert.ok(await promiseReminder(), 'Cold load should reopen the pending promise reminder and gate advance');
