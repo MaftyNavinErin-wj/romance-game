@@ -285,7 +285,7 @@ function _renderCityDetail(c){
   const tax=TAX.find(t=>t.id===(G.factions[city.fac]?.taxId||'norm'));
   const isPlayer=city.fac===G.playerFac;
   const qCap=city.pop>=500000?4:city.pop>=250000?3:city.pop>=100000?2:1;
-  const usedSlots=Object.keys(city.buildings).length;
+  const usedSlots=countUsedBuildingSlots(city);
   const granLv=city.buildings.granary||0;
   const spoilRate=SPOIL_RATES[granLv]*100; // ★ v150fix B4: 引用常量×100得百分比
 

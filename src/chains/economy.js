@@ -1037,7 +1037,7 @@ function aiDoBuild(fid){
     const _aitags=[...(city.tags||[])]; if(_canBuildTradePost(city.id))_aitags.push('_tradepost'); // ★ v164
     if(bld.restrict.length && !bld.restrict.some(req=>_aitags.includes(req))) return -1;
     const ts = getCityStats(city.tags || []);
-    const usedSlots = Object.keys(city.buildings).length;
+    const usedSlots = countUsedBuildingSlots(city);
     if(!city.buildings[bldId] && usedSlots >= ts.slots) return -1;
     const lvDef = bld.levels[curLv];
     const goldCost = lvDef.c.gold || 0;
@@ -1644,6 +1644,12 @@ function cancelTradeAgreement(target){
 // ── E6 玩家入口 (v181 L10042-L10118) ──
 // ════════════════════════════════════════════════════════════════════
 
+function countUsedBuildingSlots(city){
+  const occupied = new Set(Object.keys(city.buildings || {}));
+  for(const entry of city.buildQueue || []) occupied.add(entry.id);
+  return occupied.size;
+}
+
 function buildBld(cityId,bldId){
   const city=G.cities[cityId];
   const fac=G.factions[city.fac];
@@ -1660,7 +1666,7 @@ function buildBld(cityId,bldId){
   const qCap=city.pop>=500000?4:city.pop>=250000?3:city.pop>=100000?2:1;
   if(city.buildQueue.length>=qCap){showNotif(`建设队列已满（上限${qCap}）`,'warn');return;}
   const ts=getCityStats(city.tags||[]);
-  const usedSlots=Object.keys(city.buildings).length;
+  const usedSlots=countUsedBuildingSlots(city);
   if(!(city.buildings[bldId])&&usedSlots>=ts.slots){showNotif(`建筑槽位已满（${ts.slots}/${ts.slots}）`,'warn');return;}
   const lvDef=bld.levels[curLv];
   // ★ I3: 朝议军防工程buff — 军事建筑(wall/barracks)金钱折扣
@@ -1772,7 +1778,7 @@ function _execBuild(fid, act) {
   const qCap = city.pop >= 500000 ? 4 : city.pop >= 250000 ? 3 : city.pop >= 100000 ? 2 : 1;
   if ((city.buildQueue || []).length >= qCap) { console.warn('[ClaudeAI] build: 队列满', cityId, `${(city.buildQueue||[]).length}/${qCap}`); return false; }
   const ts = getCityStats(city.tags || []);
-  const usedSlots = Object.keys(city.buildings || {}).length;
+  const usedSlots = countUsedBuildingSlots(city);
   if (!city.buildings?.[bldId] && usedSlots >= ts.slots) { console.warn('[ClaudeAI] build: 槽位满', cityId, `${usedSlots}/${ts.slots}`); return false; }
   const lvDef = bld.levels?.[curLv];
   if (!lvDef) { console.warn('[ClaudeAI] build: 等级定义不存在', bldId, 'lv', curLv); return false; }
