@@ -69,6 +69,7 @@ function _serializeG(){
     _activePeaceOffer: _activePeaceOffer,
     _pendingCourtCouncil: window._pendingCourtCouncil,
     _activeCourtCouncil: _activeCourtCouncil,
+    _pendingSiegeArrival: _pendingSiegeArrival,
     _pendingVassalOffer: _pendingVassalOffer,
     _activeVassalOffer: _activeVassalOffer,
     tutorialDone: G.tutorialDone || false,
@@ -182,7 +183,8 @@ function _deserializeG(jsonStr){
   // ★ v149fix 中等3: 清理残留战斗状态，防止幽灵战报
   _battleReports = [];
   _pendingBattleConfirms = [];
-  _pendingSiegeArrival = null;
+  document.getElementById('siegeArrivalModal')?.remove();
+  _pendingSiegeArrival = meta._pendingSiegeArrival ?? null;
   _currentBattleReport = null;
   _currentBattleConfirm = null;
   // ★ v149fix 中等4: 重置行军动画锁，防止读档后卡死

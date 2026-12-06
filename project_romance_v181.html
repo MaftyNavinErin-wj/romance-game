@@ -81,6 +81,7 @@ header{background:rgba(235,225,205,.98);border-bottom:1px solid rgba(80,65,40,.2
 /* Save/Load Panel */
 .save-overlay{position:fixed;inset:0;background:rgba(20,16,10,.55);z-index:700;display:flex;align-items:center;justify-content:center;font-family:'Noto Serif SC',serif;opacity:0;transition:opacity .2s}
 .save-overlay.show{opacity:1}
+body:has(> #siegeArrivalModal) > #saveOverlay{z-index:901}
 .save-panel{background:var(--paper);border:1px solid rgba(80,65,40,.3);padding:28px 30px;min-width:420px;max-width:480px;box-shadow:0 8px 40px rgba(0,0,0,.15);position:relative}
 .save-panel .sp-title{font-family:'ZCOOL XiaoWei','Noto Serif SC',serif;font-size:16px;color:var(--ink);letter-spacing:4px;margin-bottom:18px;padding-bottom:10px;border-bottom:1px solid var(--border)}
 .save-slot{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid rgba(80,65,40,.12);margin-bottom:8px;cursor:pointer;transition:all .2s;background:rgba(255,252,245,.5)}

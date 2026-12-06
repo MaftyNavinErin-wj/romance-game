@@ -1100,6 +1100,7 @@ async function _onSlotLoad(){
     _ovTerritoryCache = null; // 清理overlay缓存
     _ovBaseCache = null;
     renderAll();
+    _checkSiegeArrival();
     showNotif('读档成功', 'success');
   } else {
     showNotif('读档失败', 'error');
