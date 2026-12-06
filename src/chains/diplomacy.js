@@ -1696,7 +1696,7 @@ function playerReleaseVassal(fid, other){
   });
   addDiplo(other, fid, 5); // 解放恩情，rel小幅回升
   log(`🔓 ${getFactionDef(fid)?.name}释放${getFactionDef(other)?.name}，恢复独立`,'diplo');
-  renderRight();
+  renderRight(); renderLeft();
 }
 
 // ★ v144: 附庸请求解除附庸（需宗主同意）
@@ -1741,6 +1741,7 @@ function requestVassalIndependence(suzerainFid){
   }
   G[`_diploActed_${fid}`] = true; // 本旬外交行动已用
   renderRight();
+  if(accepted) renderLeft();
 }
 
 // ★ v144: 玩家要求对方称臣（我当宗主）

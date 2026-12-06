@@ -49,7 +49,9 @@ function renderLeft(){
   // 同旬攻克、迎降或叛乱也会改变城数，沿用城池重绘版本使卡片一起失效。
   const el = document.getElementById('factionList');
   const visibleFacKey = getScenarioFactions().filter(fid=>canSeeFactionData(G.playerFac, fid)).join('|');
-  if(_leftPanelCache.turn === G.turn && _leftPanelCache.cityVersion === _cityCacheVersion && _leftPanelCache.selFac === G.selFac && _leftPanelCache.visibleFacKey === visibleFacKey){
+  const tribute = getGoldTributeForecast();
+  const tributeKey = JSON.stringify(tribute);
+  if(_leftPanelCache.tributeKey === tributeKey && _leftPanelCache.turn === G.turn && _leftPanelCache.cityVersion === _cityCacheVersion && _leftPanelCache.selFac === G.selFac && _leftPanelCache.visibleFacKey === visibleFacKey){
     el.innerHTML = _leftPanelCache.html;
   } else {
   // ★ 势力卡（增加金钱净产出/旬 和 粮食净变化/旬）
@@ -80,9 +82,9 @@ function renderLeft(){
     const garSalDisplay=Math.floor(totalGar*GAR_SALARY_RATE);
     const unitSalDisplay=getFieldArmySalary(fid);
     const postSalDisplay=calcPostSalary(fid); // ★ v92: 补上官职俸禄
-    const tributeDisplay=f._tributePaid||0; // ★ v150fix B1: 附庸纳贡扣金
     const _tradeAgrDisplay=calcTradeAgrIncome(fid); // ★ v165: 通商收入
-    const goldNet=buffedGold+_tradeAgrDisplay-garSalDisplay-unitSalDisplay-postSalDisplay-tributeDisplay;
+    const goldNet=buffedGold+_tradeAgrDisplay-garSalDisplay-unitSalDisplay-postSalDisplay
+      +(tribute.received[fid]||0)-(tribute.paid[fid]||0);
     const { net: foodNet } = getFactionFoodForecast(fid, _facCities);
 
     const foodNetStr=fmtSigned(foodNet);
@@ -118,7 +120,7 @@ function renderLeft(){
     </div>`;
   }).join('');
   el.innerHTML = _html;
-  _leftPanelCache = { turn: G.turn, cityVersion: _cityCacheVersion, selFac: G.selFac, visibleFacKey, html: _html };
+  _leftPanelCache = { turn: G.turn, cityVersion: _cityCacheVersion, selFac: G.selFac, visibleFacKey, tributeKey, html: _html };
   } // end else (cache miss)
 
   // Tax
