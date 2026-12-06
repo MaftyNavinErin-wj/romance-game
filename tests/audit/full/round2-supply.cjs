@@ -145,7 +145,7 @@ async function destroyInBattle(page) {
   const battle = await read(page);
   assert.deepEqual(battle.target, { present: false, troops: 0 });
   await page.locator('#battleModal [onclick="closeBattleModal()"]').click();
-  const release = page.locator('[onclick="playerDisposePrisoner(\'release\')"]:visible');
+  const release = page.locator('#prisonerModal').getByRole('button', { name: /释放/ });
   if (await page.evaluate(() => !!G._pendingPrisoners?.length)) await release.click();
   return battle;
 }
