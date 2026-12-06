@@ -46,10 +46,10 @@ function renderTurnInfo(){
 let _leftPanelCache = { turn: -1, html: '' }; // ★ v167fix #34: renderLeft缓存
 function invalidateLeftCache() { _leftPanelCache.turn = -1; }
 function renderLeft(){
-  // ★ v167fix #34: 势力卡数据只在旬切换时变化，交互操作直接用缓存
+  // 同旬攻克、迎降或叛乱也会改变城数，沿用城池重绘版本使卡片一起失效。
   const el = document.getElementById('factionList');
   const visibleFacKey = getScenarioFactions().filter(fid=>canSeeFactionData(G.playerFac, fid)).join('|');
-  if(_leftPanelCache.turn === G.turn && _leftPanelCache.selFac === G.selFac && _leftPanelCache.visibleFacKey === visibleFacKey){
+  if(_leftPanelCache.turn === G.turn && _leftPanelCache.cityVersion === _cityCacheVersion && _leftPanelCache.selFac === G.selFac && _leftPanelCache.visibleFacKey === visibleFacKey){
     el.innerHTML = _leftPanelCache.html;
   } else {
   // ★ 势力卡（增加金钱净产出/旬 和 粮食净变化/旬）
@@ -91,9 +91,7 @@ function renderLeft(){
     const goldNetCls=goldNet>=0?'pos':'neg';
     const foodWarn=totalFood<5000?'danger':totalFood<12000?'warn':'';
 
-    const knownCities = canSee ? f.cityCount : getKnownCityCount(G.playerFac, fid);
     const h_v = (v) => canSee ? v : '<span style="color:rgba(120,100,70,.4)">***</span>';
-    const cityDisplay = canSee ? `${f.cityCount}` : `<span style="color:rgba(120,100,70,.5)">≥${knownCities}</span>`;
 
     return`<div class="fc ${fid}${G.selFac===fid?' active':''}" style="--fc-color:${facColor}" onclick="selFac('${fid}')">
       <div class="fc-h"><span class="fc-n ${fid}" style="color:${facColor}">${fd.full}</span><span class="fc-r">${getFactionRuler(fid)}</span></div>
@@ -105,7 +103,7 @@ function renderLeft(){
         <div class="sr">⚙铁矿<span class="sr-v ${canSee?'clickable-val':''}" ${canSee?`onclick="showFacBreakdown(event,'iron','${fid}')"`:''} >${h_v(fmt(f.res.iron))}</span></div>
         <div class="sr">🐴马匹<span class="sr-v ${canSee?'clickable-val':''}" ${canSee?`onclick="showFacBreakdown(event,'horses','${fid}')"`:''} >${h_v(fmt(f.res.horses))}</span></div>
         <div class="sr">⚔兵力<span class="sr-v">${h_v(fmt(f.totalTroops))}</span></div>
-        <div class="sr">🏰城池<span class="sr-v">${cityDisplay}</span></div>
+      <div class="sr">🏰城池<span class="sr-v">${_cityCount}</span></div>
         <div class="sr">👥人口<span class="sr-v">${h_v(fmt(f.totalPop))}</span></div>
       </div>
       ${canSee ? `<div class="fc-netrow">
@@ -120,7 +118,7 @@ function renderLeft(){
     </div>`;
   }).join('');
   el.innerHTML = _html;
-  _leftPanelCache = { turn: G.turn, selFac: G.selFac, visibleFacKey, html: _html };
+  _leftPanelCache = { turn: G.turn, cityVersion: _cityCacheVersion, selFac: G.selFac, visibleFacKey, html: _html };
   } // end else (cache miss)
 
   // Tax
