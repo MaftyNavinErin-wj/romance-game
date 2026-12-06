@@ -1,0 +1,540 @@
+文件	行	列	函数	所在作用域	类型	分组	V8区间匹配
+src/data/events.js	145	11	effect				匹配但零次
+src/data/events.js	222	5	aiChoose				匹配但零次
+src/data/events.js	241	91	<anonymous>	/condition	ArrowFunctionExpression	events	匹配但零次
+src/data/events.js	295	5	aiChoose				匹配但零次
+src/data/events.js	708	5	aiChoose				匹配但零次
+src/data/events.js	786	5	aiChoose				匹配但零次
+src/data/events.js	834	15	<anonymous>	/choices	ArrowFunctionExpression	events	匹配但零次
+src/data/events.js	863	35	<anonymous>	/aiChoose	ArrowFunctionExpression	events	匹配但零次
+src/data/events.js	1673	5	narrative				匹配但零次
+src/data/events.js	1694	11	effect				匹配但零次
+src/data/events.js	1699	11	effect				匹配但零次
+src/data/events.js	1830	5	aiChoose				匹配但零次
+src/data/events.js	2048	11	effect				匹配但零次
+src/data/events.js	2055	43	<anonymous>	/choices/effect	ArrowFunctionExpression	events	无匹配区间
+src/data/events.js	2114	5	narrative				匹配但零次
+src/data/events.js	2142	11	effect				匹配但零次
+src/data/events.js	2144	43	<anonymous>	/choices/effect	ArrowFunctionExpression	events	无匹配区间
+src/data/events.js	2312	5	narrative				匹配但零次
+src/data/events.js	2314	30	<anonymous>	/narrative	ArrowFunctionExpression	events	无匹配区间
+src/data/cities.js	48	1	isQingxu		top-declaration	scenario	匹配但零次
+src/core/hubs.js	136	67	<anonymous>	/checkEventPromises/<callback>	ArrowFunctionExpression	scenario	匹配但零次
+src/core/hubs.js	138	67	<anonymous>	/checkEventPromises/<callback>	ArrowFunctionExpression	scenario	匹配但零次
+src/core/hubs.js	140	23	<anonymous>	/checkEventPromises/<callback>	ArrowFunctionExpression	scenario	匹配但零次
+src/core/hubs.js	140	55	<anonymous>	/checkEventPromises/<callback>/<callback>	ArrowFunctionExpression	scenario	无匹配区间
+src/core/claude_ai.js	167	32	<anonymous>	/_updateIntelHistory	ArrowFunctionExpression	economy	匹配但零次
+src/core/claude_ai.js	215	51	<anonymous>	/_buildIntelWarnings	ArrowFunctionExpression	economy	匹配但零次
+src/core/claude_ai.js	216	22	<anonymous>	/_buildIntelWarnings	ArrowFunctionExpression	economy	匹配但零次
+src/core/claude_ai.js	225	32	<anonymous>	/_buildIntelWarnings	ArrowFunctionExpression	economy	匹配但零次
+src/core/claude_ai.js	367	38	<anonymous>	/_buildConstraints/<callback>/<callback>	ArrowFunctionExpression	economy	匹配但零次
+src/core/claude_ai.js	439	1	_recordWarJournal		top-declaration	economy	匹配但零次
+src/core/claude_ai.js	461	28	<anonymous>	/_isStrategicTurn	ArrowFunctionExpression	economy	匹配但零次
+src/core/claude_ai.js	463	48	<anonymous>	/_isStrategicTurn	ArrowFunctionExpression	economy	匹配但零次
+src/core/claude_ai.js	475	1	_buildDeltaSnapshot		top-declaration	economy	匹配但零次
+src/core/claude_ai.js	480	51	<anonymous>	/_buildDeltaSnapshot	ArrowFunctionExpression	economy	无匹配区间
+src/core/claude_ai.js	481	34	<anonymous>	/_buildDeltaSnapshot	ArrowFunctionExpression	economy	无匹配区间
+src/core/claude_ai.js	484	34	<anonymous>	/_buildDeltaSnapshot	ArrowFunctionExpression	economy	无匹配区间
+src/core/claude_ai.js	495	20	<anonymous>	/_buildDeltaSnapshot	ArrowFunctionExpression	economy	无匹配区间
+src/core/claude_ai.js	503	19	<anonymous>	/_buildDeltaSnapshot	ArrowFunctionExpression	economy	无匹配区间
+src/core/claude_ai.js	513	20	<anonymous>	/_buildDeltaSnapshot	ArrowFunctionExpression	economy	无匹配区间
+src/core/claude_ai.js	514	34	<anonymous>	/_buildDeltaSnapshot/<callback>	ArrowFunctionExpression	economy	无匹配区间
+src/core/claude_ai.js	525	47	<anonymous>	/_buildDeltaSnapshot	ArrowFunctionExpression	economy	无匹配区间
+src/core/claude_ai.js	533	29	<anonymous>	/_buildDeltaSnapshot	ArrowFunctionExpression	economy	无匹配区间
+src/core/claude_ai.js	542	42	<anonymous>	/_buildDeltaSnapshot	ArrowFunctionExpression	economy	无匹配区间
+src/core/claude_ai.js	545	49	<anonymous>	/_buildDeltaSnapshot	ArrowFunctionExpression	economy	无匹配区间
+src/core/claude_ai.js	545	79	<anonymous>	/_buildDeltaSnapshot	ArrowFunctionExpression	economy	无匹配区间
+src/core/claude_ai.js	546	53	<anonymous>	/_buildDeltaSnapshot	ArrowFunctionExpression	economy	无匹配区间
+src/core/claude_ai.js	546	84	<anonymous>	/_buildDeltaSnapshot	ArrowFunctionExpression	economy	无匹配区间
+src/core/claude_ai.js	554	21	<anonymous>	/_buildDeltaSnapshot	ArrowFunctionExpression	economy	无匹配区间
+src/core/claude_ai.js	558	61	<anonymous>	/_buildDeltaSnapshot/<callback>	ArrowFunctionExpression	economy	无匹配区间
+src/core/claude_ai.js	558	112	<anonymous>	/_buildDeltaSnapshot/<callback>	ArrowFunctionExpression	economy	无匹配区间
+src/core/claude_ai.js	559	24	<anonymous>	/_buildDeltaSnapshot/<callback>	ArrowFunctionExpression	economy	无匹配区间
+src/core/claude_ai.js	560	41	<anonymous>	/_buildDeltaSnapshot/<callback>/<callback>	ArrowFunctionExpression	economy	无匹配区间
+src/core/claude_ai.js	573	1	_tacticalSystemPrompt		top-declaration	economy	匹配但零次
+src/core/claude_ai.js	676	59	<anonymous>	/getGameState/<callback>	ArrowFunctionExpression	economy	匹配但零次
+src/core/claude_ai.js	677	48	<anonymous>	/getGameState/<callback>	ArrowFunctionExpression	economy	匹配但零次
+src/core/claude_ai.js	686	39	<anonymous>	/getGameState/<callback>/<callback>	ArrowFunctionExpression	economy	匹配但零次
+src/core/claude_ai.js	722	24	<anonymous>	/getGameState/<callback>	ArrowFunctionExpression	economy	匹配但零次
+src/core/claude_ai.js	730	68	<anonymous>	/getGameState/<callback>/<callback>	ArrowFunctionExpression	economy	无匹配区间
+src/core/claude_ai.js	734	22	<anonymous>	/getGameState/<callback>	ArrowFunctionExpression	economy	匹配但零次
+src/core/claude_ai.js	867	66	<anonymous>	/getGameState	ArrowFunctionExpression	economy	匹配但零次
+src/core/claude_ai.js	867	117	<anonymous>	/getGameState	ArrowFunctionExpression	economy	匹配但零次
+src/core/claude_ai.js	884	69	<anonymous>	/getGameState	ArrowFunctionExpression	economy	匹配但零次
+src/core/claude_ai.js	884	103	<anonymous>	/getGameState	ArrowFunctionExpression	economy	匹配但零次
+src/core/claude_ai.js	901	50	<anonymous>	/getGameState	ArrowFunctionExpression	economy	匹配但零次
+src/core/claude_ai.js	901	75	<anonymous>	/getGameState	ArrowFunctionExpression	economy	匹配但零次
+src/core/claude_ai.js	914	54	<anonymous>	/getGameState	ArrowFunctionExpression	economy	匹配但零次
+src/core/claude_ai.js	1332	1	callClaudeArtifact		top-declaration	economy	匹配但零次
+src/core/claude_ai.js	1405	1	testClaudeAI		top-declaration	economy	匹配但零次
+src/core/claude_ai.js	1423	34	<anonymous>	/testClaudeAI	ArrowFunctionExpression	economy	无匹配区间
+src/core/claude_ai.js	1429	1	inspectState		top-declaration	economy	匹配但零次
+src/core/claude_ai.js	1436	1	setClaudeKey		top-declaration	economy	匹配但零次
+src/core/tick.js	199	46	<anonymous>	/runAI/<callback>	ArrowFunctionExpression	events	匹配但零次
+src/core/tick.js	512	49	<anonymous>	/nextTurn	ArrowFunctionExpression	events	匹配但零次
+src/core/tick.js	519	23	<anonymous>	/nextTurn/<callback>	ArrowFunctionExpression	events	无匹配区间
+src/core/tick.js	521	44	<anonymous>	/nextTurn/<callback>/<callback>	ArrowFunctionExpression	events	无匹配区间
+src/core/tick.js	550	61	<anonymous>	/nextTurn	ArrowFunctionExpression	events	匹配但零次
+src/core/tick.js	664	43	<anonymous>	/nextTurn	ArrowFunctionExpression	events	匹配但零次
+src/core/tick.js	709	43	<anonymous>	/nextTurn	ArrowFunctionExpression	events	匹配但零次
+src/core/tick.js	716	48	<anonymous>	/nextTurn	ArrowFunctionExpression	events	匹配但零次
+src/core/tick.js	750	49	<anonymous>	/nextTurn	ArrowFunctionExpression	events	匹配但零次
+src/core/tick.js	751	56	<anonymous>	/nextTurn	ArrowFunctionExpression	events	匹配但零次
+src/core/tick.js	754	80	<anonymous>	/nextTurn	ArrowFunctionExpression	events	匹配但零次
+src/core/tick.js	756	18	<anonymous>	/nextTurn	ArrowFunctionExpression	events	匹配但零次
+src/core/map.js	590	27	<anonymous>	/updateFog	ArrowFunctionExpression	map_ui	匹配但零次
+src/core/map.js	590	82	<anonymous>	/updateFog	ArrowFunctionExpression	map_ui	匹配但零次
+src/core/map.js	865	1	pointInPoly		top-declaration	map_ui	匹配但零次
+src/core/map.js	866	37	<anonymous>	/pointInPoly	ArrowFunctionExpression	map_ui	无匹配区间
+src/core/map.js	919	22	sampleLine	/sampleSvgPathPoints	ArrowFunctionExpression	map_ui	匹配但零次
+src/chains/gentry.js	277	61	<anonymous>	/initCityGentry/<callback>	ArrowFunctionExpression	people	匹配但零次
+src/chains/gentry.js	478	40	<anonymous>	/processGentry/<callback>/<callback>	ArrowFunctionExpression	people	匹配但零次
+src/chains/gentry.js	483	44	<anonymous>	/processGentry/<callback>/<callback>	ArrowFunctionExpression	people	匹配但零次
+src/chains/gentry.js	484	59	<anonymous>	/processGentry/<callback>/<callback>	ArrowFunctionExpression	people	匹配但零次
+src/chains/gentry.js	657	24	<anonymous>	/_triggerGentryBetray/<callback>	ArrowFunctionExpression	people	匹配但零次
+src/chains/politics.js	375	1	getQualifiedStates		top-declaration	people	匹配但零次
+src/chains/politics.js	377	37	<anonymous>	/getQualifiedStates	ArrowFunctionExpression	people	无匹配区间
+src/chains/politics.js	426	47	<anonymous>	/_selectBestAnchor/<callback>	ArrowFunctionExpression	people	匹配但零次
+src/chains/politics.js	427	47	<anonymous>	/_selectBestAnchor/<callback>	ArrowFunctionExpression	people	匹配但零次
+src/chains/politics.js	449	53	<anonymous>	/checkStagePromotion	ArrowFunctionExpression	people	匹配但零次
+src/chains/politics.js	526	35	<anonymous>	/getStageNarrative	ArrowFunctionExpression	people	匹配但零次
+src/chains/politics.js	540	61	<anonymous>	/getStageNarrative	ArrowFunctionExpression	people	匹配但零次
+src/chains/politics.js	1107	51	<anonymous>	/aiConsiderEnthrone	ArrowFunctionExpression	people	匹配但零次
+src/chains/politics.js	1108	61	<anonymous>	/aiConsiderEnthrone	ArrowFunctionExpression	people	匹配但零次
+src/chains/politics.js	1108	77	<anonymous>	/aiConsiderEnthrone	ArrowFunctionExpression	people	匹配但零次
+src/chains/politics.js	1108	111	<anonymous>	/aiConsiderEnthrone/<callback>	ArrowFunctionExpression	people	无匹配区间
+src/chains/politics.js	1117	1	_execEnthrone		top-declaration	people	匹配但零次
+src/chains/politics.js	1131	1	_execAppointPost		top-declaration	people	匹配但零次
+src/chains/politics.js	1136	44	<anonymous>	/_execAppointPost	ArrowFunctionExpression	people	无匹配区间
+src/chains/politics.js	1138	34	<anonymous>	/_execAppointPost	ArrowFunctionExpression	people	无匹配区间
+src/chains/politics.js	1149	65	<anonymous>	/_execAppointPost	ArrowFunctionExpression	people	无匹配区间
+src/chains/politics.js	1150	31	<anonymous>	/_execAppointPost/<callback>	ArrowFunctionExpression	people	无匹配区间
+src/chains/politics.js	1157	1	_execDismissPost		top-declaration	people	匹配但零次
+src/chains/politics.js	1178	25	<anonymous>	/_execResearch	ArrowFunctionExpression	people	匹配但零次
+src/chains/diplomacy.js	354	1	diploAlly		top-declaration	economy	匹配但零次
+src/chains/diplomacy.js	390	1	startClaimPrepUI		top-declaration	economy	匹配但零次
+src/chains/diplomacy.js	411	1	diploBreakAlliance		top-declaration	economy	匹配但零次
+src/chains/diplomacy.js	421	67	<anonymous>	/diploBreakAlliance	ArrowFunctionExpression	economy	无匹配区间
+src/chains/diplomacy.js	473	1	_execDeclareWar		top-declaration	economy	匹配但零次
+src/chains/diplomacy.js	733	40	<anonymous>	/aiDoDiplo/<callback>	ArrowFunctionExpression	economy	匹配但零次
+src/chains/diplomacy.js	996	54	<anonymous>	/stratRumor	ArrowFunctionExpression	economy	匹配但零次
+src/chains/diplomacy.js	1012	1	stratScout		top-declaration	economy	匹配但零次
+src/chains/diplomacy.js	1024	51	<anonymous>	/stratScout	ArrowFunctionExpression	economy	无匹配区间
+src/chains/diplomacy.js	1025	31	<anonymous>	/stratScout	ArrowFunctionExpression	economy	无匹配区间
+src/chains/diplomacy.js	1028	32	<anonymous>	/stratScout	ArrowFunctionExpression	economy	无匹配区间
+src/chains/diplomacy.js	1080	1	_buildEnvoyIntel		top-declaration	economy	匹配但零次
+src/chains/diplomacy.js	1083	50	<anonymous>	/_buildEnvoyIntel	ArrowFunctionExpression	economy	无匹配区间
+src/chains/diplomacy.js	1084	34	<anonymous>	/_buildEnvoyIntel	ArrowFunctionExpression	economy	无匹配区间
+src/chains/diplomacy.js	1085	37	<anonymous>	/_buildEnvoyIntel	ArrowFunctionExpression	economy	无匹配区间
+src/chains/diplomacy.js	1086	35	<anonymous>	/_buildEnvoyIntel	ArrowFunctionExpression	economy	无匹配区间
+src/chains/diplomacy.js	1089	36	<anonymous>	/_buildEnvoyIntel	ArrowFunctionExpression	economy	无匹配区间
+src/chains/diplomacy.js	1094	33	<anonymous>	/_buildEnvoyIntel	ArrowFunctionExpression	economy	无匹配区间
+src/chains/diplomacy.js	1114	35	<anonymous>	/_buildEnvoyIntel	ArrowFunctionExpression	economy	无匹配区间
+src/chains/diplomacy.js	1123	26	<anonymous>	/_buildEnvoyIntel	ArrowFunctionExpression	economy	无匹配区间
+src/chains/diplomacy.js	1137	1	stratEnvoy		top-declaration	economy	匹配但零次
+src/chains/diplomacy.js	1158	36	<anonymous>	/stratEnvoy	ArrowFunctionExpression	economy	无匹配区间
+src/chains/diplomacy.js	1161	31	<anonymous>	/stratEnvoy	ArrowFunctionExpression	economy	无匹配区间
+src/chains/diplomacy.js	1465	1	checkBloodFeud		top-declaration	economy	匹配但零次
+src/chains/diplomacy.js	1478	39	<anonymous>	/processFeudDecay	ArrowFunctionExpression	economy	匹配但零次
+src/chains/diplomacy.js	1603	41	<anonymous>	/checkDiplo/<callback>/<callback>	ArrowFunctionExpression	economy	匹配但零次
+src/chains/diplomacy.js	1854	1	_execDiploGift		top-declaration	economy	匹配但零次
+src/chains/diplomacy.js	1871	1	_execDiploArmistice		top-declaration	economy	匹配但零次
+src/chains/diplomacy.js	1893	1	_execStartClaim		top-declaration	economy	匹配但零次
+src/chains/diplomacy.js	1903	1	_execDemandVassal		top-declaration	economy	匹配但零次
+src/chains/diplomacy.js	1910	1	_execSubmitVassal		top-declaration	economy	匹配但零次
+src/chains/diplomacy.js	1917	1	_execReleaseVassal		top-declaration	economy	匹配但零次
+src/chains/diplomacy.js	1947	1	_execSchemeTwoTigers		top-declaration	economy	匹配但零次
+src/chains/diplomacy.js	1967	1	_execSchemeSpy		top-declaration	economy	匹配但零次
+src/chains/diplomacy.js	1978	52	<anonymous>	/_execSchemeSpy	ArrowFunctionExpression	economy	无匹配区间
+src/chains/diplomacy.js	1979	42	<anonymous>	/_execSchemeSpy	ArrowFunctionExpression	economy	无匹配区间
+src/chains/diplomacy.js	2002	100	<anonymous>	/_execSchemeRumor	ArrowFunctionExpression	economy	匹配但零次
+src/chains/diplomacy.js	2017	1	_execSchemeScout		top-declaration	economy	匹配但零次
+src/chains/diplomacy.js	2027	51	<anonymous>	/_execSchemeScout	ArrowFunctionExpression	economy	无匹配区间
+src/chains/diplomacy.js	2028	31	<anonymous>	/_execSchemeScout	ArrowFunctionExpression	economy	无匹配区间
+src/chains/diplomacy.js	2029	86	<anonymous>	/_execSchemeScout	ArrowFunctionExpression	economy	无匹配区间
+src/chains/diplomacy.js	2030	35	<anonymous>	/_execSchemeScout	ArrowFunctionExpression	economy	无匹配区间
+src/chains/economy.js	718	1	_getDeployedGensForMorale		top-declaration	economy	匹配但零次
+src/chains/economy.js	721	21	<anonymous>	/_getDeployedGensForMorale	ArrowFunctionExpression	economy	无匹配区间
+src/chains/economy.js	721	41	<anonymous>	/_getDeployedGensForMorale/<callback>	ArrowFunctionExpression	economy	无匹配区间
+src/chains/economy.js	1503	29	<anonymous>	/diploTrade	ArrowFunctionExpression	economy	匹配但零次
+src/chains/economy.js	1690	32	<anonymous>	/buildBld	ArrowFunctionExpression	economy	匹配但零次
+src/chains/economy.js	1723	1	setPolicy		top-declaration	economy	匹配但零次
+src/chains/economy.js	1725	58	<anonymous>	/setPolicy	ArrowFunctionExpression	economy	无匹配区间
+src/chains/economy.js	1726	25	<anonymous>	/setPolicy	ArrowFunctionExpression	economy	无匹配区间
+src/chains/economy.js	1738	1	setCorvee		top-declaration	economy	匹配但零次
+src/chains/economy.js	1740	61	<anonymous>	/setCorvee	ArrowFunctionExpression	economy	无匹配区间
+src/chains/economy.js	1741	24	<anonymous>	/setCorvee	ArrowFunctionExpression	economy	无匹配区间
+src/chains/economy.js	1752	1	cancelSupplyLine		top-declaration	economy	匹配但零次
+src/chains/economy.js	1794	1	_execBuild		top-declaration	economy	匹配但零次
+src/chains/economy.js	1803	36	<anonymous>	/_execBuild	ArrowFunctionExpression	economy	无匹配区间
+src/chains/economy.js	1804	50	<anonymous>	/_execBuild	ArrowFunctionExpression	economy	无匹配区间
+src/chains/economy.js	1829	109	<anonymous>	/_execSetTax	ArrowFunctionExpression	economy	匹配但零次
+src/chains/economy.js	1836	1	_execSetCorvee		top-declaration	economy	匹配但零次
+src/chains/economy.js	1838	20	<anonymous>	/_execSetCorvee	ArrowFunctionExpression	economy	无匹配区间
+src/chains/economy.js	1838	124	<anonymous>	/_execSetCorvee	ArrowFunctionExpression	economy	无匹配区间
+src/chains/economy.js	1840	63	<anonymous>	/_execSetCorvee	ArrowFunctionExpression	economy	无匹配区间
+src/chains/economy.js	1861	1	_execToggleResupply		top-declaration	economy	匹配但零次
+src/chains/event.js	269	15	<anonymous>	/_triggerMajorRebellion/<callback>	ArrowFunctionExpression	events	匹配但零次
+src/chains/event.js	270	12	<anonymous>	/_triggerMajorRebellion/<callback>	ArrowFunctionExpression	events	匹配但零次
+src/chains/event.js	272	13	<anonymous>	/_triggerMajorRebellion/<callback>	ArrowFunctionExpression	events	匹配但零次
+src/chains/event.js	394	31	<anonymous>	/rollEventsV2/<callback>	ArrowFunctionExpression	events	匹配但零次
+src/chains/military.js	2134	23	<anonymous>	/aiDefenderDecision/<callback>	ArrowFunctionExpression	army	匹配但零次
+src/chains/military.js	2137	42	<anonymous>	/aiDefenderDecision/<callback>/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	2145	17	<anonymous>	/aiDefenderDecision/<callback>/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	2149	41	<anonymous>	/aiDefenderDecision/<callback>/<callback>/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	2154	15	<anonymous>	/aiDefenderDecision/<callback>/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	2271	23	<anonymous>	/aiDoDisband	ArrowFunctionExpression	army	匹配但零次
+src/chains/military.js	2272	37	<anonymous>	/aiDoDisband/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	2275	43	<anonymous>	/aiDoDisband	ArrowFunctionExpression	army	匹配但零次
+src/chains/military.js	2276	30	<anonymous>	/aiDoDisband	ArrowFunctionExpression	army	匹配但零次
+src/chains/military.js	2622	29	<anonymous>	/aiDoRecruit	ArrowFunctionExpression	army	匹配但零次
+src/chains/military.js	2977	5	effect				匹配但零次
+src/chains/military.js	2988	5	effect				匹配但零次
+src/chains/military.js	2997	5	effect				匹配但零次
+src/chains/military.js	3010	5	effect				匹配但零次
+src/chains/military.js	3021	5	effect				匹配但零次
+src/chains/military.js	3024	5	effect				匹配但零次
+src/chains/military.js	3027	5	effect				匹配但零次
+src/chains/military.js	3030	5	effect				匹配但零次
+src/chains/military.js	3033	5	effect				匹配但零次
+src/chains/military.js	3044	5	effect				匹配但零次
+src/chains/military.js	3047	5	effect				匹配但零次
+src/chains/military.js	3050	5	effect				匹配但零次
+src/chains/military.js	3053	5	effect				匹配但零次
+src/chains/military.js	3056	5	effect				匹配但零次
+src/chains/military.js	3070	35	<anonymous>	/condition	ArrowFunctionExpression	army	匹配但零次
+src/chains/military.js	3072	5	effect				匹配但零次
+src/chains/military.js	3082	5	effect				匹配但零次
+src/chains/military.js	3658	22	<anonymous>	/isUnitSupplied	ArrowFunctionExpression	army	匹配但零次
+src/chains/military.js	3835	38	<anonymous>	/processUnitSalary/<callback>	ArrowFunctionExpression	army	匹配但零次
+src/chains/military.js	3835	62	<anonymous>	/processUnitSalary/<callback>	ArrowFunctionExpression	army	匹配但零次
+src/chains/military.js	4052	1	squadCP		top-declaration	army	匹配但零次
+src/chains/military.js	4111	1	calcCombatPower		top-declaration	army	匹配但零次
+src/chains/military.js	4822	18	calcCP	/resolveBattle	ArrowFunctionExpression	army	匹配但零次
+src/chains/military.js	4823	18	<anonymous>	/resolveBattle/calcCP	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	4888	23	<anonymous>	/resolveBattle	ArrowFunctionExpression	army	匹配但零次
+src/chains/military.js	4888	45	<anonymous>	/resolveBattle/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	4892	23	<anonymous>	/resolveBattle	ArrowFunctionExpression	army	匹配但零次
+src/chains/military.js	4892	45	<anonymous>	/resolveBattle/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	4930	19	<anonymous>	/resolveBattle	ArrowFunctionExpression	army	匹配但零次
+src/chains/military.js	4930	41	<anonymous>	/resolveBattle/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	4936	3	applyPangde	/resolveBattle	FunctionDeclaration	army	匹配但零次
+src/chains/military.js	4937	36	<anonymous>	/resolveBattle/applyPangde	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	4938	39	<anonymous>	/resolveBattle/applyPangde	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	4940	22	<anonymous>	/resolveBattle/applyPangde	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	4940	44	<anonymous>	/resolveBattle/applyPangde/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	4965	3	applyWanglangDebuff	/resolveBattle	FunctionDeclaration	army	匹配但零次
+src/chains/military.js	4967	20	<anonymous>	/resolveBattle/applyWanglangDebuff	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	4967	42	<anonymous>	/resolveBattle/applyWanglangDebuff/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	4999	26	<anonymous>	/resolveBattle/applyChenGong/<callback>	ArrowFunctionExpression	army	匹配但零次
+src/chains/military.js	5212	34	<anonymous>	/resolveBattle	ArrowFunctionExpression	army	匹配但零次
+src/chains/military.js	5438	1	canRetreat		top-declaration	army	匹配但零次
+src/chains/military.js	5564	41	<anonymous>	/doRetreat/<callback>	ArrowFunctionExpression	army	匹配但零次
+src/chains/military.js	5761	38	<anonymous>	/_checkSiegeArrival	ArrowFunctionExpression	army	匹配但零次
+src/chains/military.js	5892	43	<anonymous>	/resolveSiegeBattle	ArrowFunctionExpression	army	匹配但零次
+src/chains/military.js	5892	65	<anonymous>	/resolveSiegeBattle/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	5899	25	<anonymous>	/resolveSiegeBattle	ArrowFunctionExpression	army	匹配但零次
+src/chains/military.js	5899	47	<anonymous>	/resolveSiegeBattle/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	6379	17	<anonymous>	/aiInitiateBattle	ArrowFunctionExpression	army	匹配但零次
+src/chains/military.js	7339	1	cancelSiege		top-declaration	army	匹配但零次
+src/chains/military.js	7340	29	<anonymous>	/cancelSiege	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	7354	1	startMoveFromPanel		top-declaration	army	匹配但零次
+src/chains/military.js	7355	24	<anonymous>	/startMoveFromPanel	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	7387	1	sortieFromCity		top-declaration	army	匹配但零次
+src/chains/military.js	7391	34	<anonymous>	/sortieFromCity	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	7397	42	<anonymous>	/sortieFromCity	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	7403	27	<anonymous>	/sortieFromCity	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	7403	49	<anonymous>	/sortieFromCity/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	7409	19	<anonymous>	/sortieFromCity	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	7413	29	<anonymous>	/sortieFromCity	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	7413	51	<anonymous>	/sortieFromCity/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	7418	29	<anonymous>	/sortieFromCity	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	7419	24	<anonymous>	/sortieFromCity/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	7420	24	<anonymous>	/sortieFromCity/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	7491	1	cancelSpecialStatus		top-declaration	army	匹配但零次
+src/chains/military.js	7492	24	<anonymous>	/cancelSpecialStatus	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	7514	1	disbandUnit		top-declaration	army	匹配但零次
+src/chains/military.js	7514	48	<anonymous>	/disbandUnit	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	7514	129	<anonymous>	/disbandUnit	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	7514	165	<anonymous>	/disbandUnit	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	7514	400	<anonymous>	/disbandUnit	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	7514	455	<anonymous>	/disbandUnit	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	7533	118	<anonymous>	/_execMove	ArrowFunctionExpression	army	匹配但零次
+src/chains/military.js	7533	138	<anonymous>	/_execMove	ArrowFunctionExpression	army	匹配但零次
+src/chains/military.js	7533	154	<anonymous>	/_execMove/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	7554	1	_execRecruit		top-declaration	army	匹配但零次
+src/chains/military.js	7560	22	<anonymous>	/_execRecruit	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	7564	49	<anonymous>	/_execRecruit	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	7567	40	<anonymous>	/_execRecruit/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	7571	13	<anonymous>	/_execRecruit	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	7577	36	<anonymous>	/_execRecruit	ArrowFunctionExpression	army	无匹配区间
+src/chains/military.js	7622	1	_execSetCamp		top-declaration	army	匹配但零次
+src/chains/military.js	7642	1	_execSetAmbush		top-declaration	army	匹配但零次
+src/chains/military.js	7686	1	_execSetReinforcePolicy		top-declaration	army	匹配但零次
+src/chains/general.js	1179	37	<anonymous>	/_aiDoPoach	ArrowFunctionExpression	people	匹配但零次
+src/chains/general.js	1484	35	<anonymous>	/_removeGeneralToWild	ArrowFunctionExpression	people	匹配但零次
+src/chains/general.js	1603	1	poachGen		top-declaration	people	匹配但零次
+src/chains/general.js	1638	21	<anonymous>	/poachGen	ArrowFunctionExpression	people	无匹配区间
+src/chains/general.js	1638	76	<anonymous>	/poachGen/<callback>	ArrowFunctionExpression	people	无匹配区间
+src/chains/general.js	1639	30	<anonymous>	/poachGen	ArrowFunctionExpression	people	无匹配区间
+src/chains/general.js	1639	72	<anonymous>	/poachGen/<callback>	ArrowFunctionExpression	people	无匹配区间
+src/chains/general.js	1640	52	<anonymous>	/poachGen	ArrowFunctionExpression	people	无匹配区间
+src/chains/general.js	2102	35	<anonymous>	/killGen	ArrowFunctionExpression	people	匹配但零次
+src/chains/general.js	2115	36	<anonymous>	/killGen	ArrowFunctionExpression	people	匹配但零次
+src/chains/general.js	2131	35	<anonymous>	/killGen	ArrowFunctionExpression	people	匹配但零次
+src/chains/general.js	2132	35	<anonymous>	/killGen/<callback>	ArrowFunctionExpression	people	无匹配区间
+src/chains/general.js	2238	65	<anonymous>	/surrenderGen	ArrowFunctionExpression	people	匹配但零次
+src/chains/general.js	2338	60	<anonymous>	/resolvePrisoners/<callback>	ArrowFunctionExpression	people	匹配但零次
+src/chains/general.js	2386	1	_execSetStrategist		top-declaration	people	匹配但零次
+src/chains/general.js	2390	46	<anonymous>	/_execSetStrategist	ArrowFunctionExpression	people	无匹配区间
+src/chains/general.js	2408	1	_execPoach		top-declaration	people	匹配但零次
+src/render/notifications.js	217	1	renderAlertStack		top-declaration	economy	匹配但零次
+src/render/notifications.js	221	31	<anonymous>	/renderAlertStack	ArrowFunctionExpression	economy	无匹配区间
+src/render/notifications.js	233	1	confirmCard		top-declaration	economy	匹配但零次
+src/render/notifications.js	239	1	dismissCard		top-declaration	economy	匹配但零次
+src/render/notifications.js	341	1	showStackPicker		top-declaration	economy	匹配但零次
+src/render/notifications.js	346	16	facCol	/showStackPicker	ArrowFunctionExpression	economy	无匹配区间
+src/render/notifications.js	347	17	facName	/showStackPicker	ArrowFunctionExpression	economy	无匹配区间
+src/render/notifications.js	348	21	statusLabel	/showStackPicker	ArrowFunctionExpression	economy	无匹配区间
+src/render/notifications.js	350	33	<anonymous>	/showStackPicker	ArrowFunctionExpression	economy	无匹配区间
+src/render/notifications.js	355	30	<anonymous>	/showStackPicker/<callback>	ArrowFunctionExpression	economy	无匹配区间
+src/render/notifications.js	379	1	onStackPickerSelect		top-declaration	economy	匹配但零次
+src/render/notifications.js	382	27	<anonymous>	/onStackPickerSelect	ArrowFunctionExpression	economy	无匹配区间
+src/render/notifications.js	387	33	<anonymous>	/onStackPickerSelect	ArrowFunctionExpression	economy	无匹配区间
+src/render/modals.js	85	46	<anonymous>	/_escapeInlineText	ArrowFunctionExpression	events	匹配但零次
+src/render/modals.js	362	1	_showEnvoyIntelModal		top-declaration	events	匹配但零次
+src/render/ui_panels.js	148	17	<anonymous>	/renderLeft	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/ui_panels.js	229	50	<anonymous>	/_renderCityDetail	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/ui_panels.js	233	58	<anonymous>	/_renderCityDetail	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/ui_panels.js	242	66	<anonymous>	/_renderCityDetail	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/ui_panels.js	557	42	<anonymous>	/_renderCityDetail/<callback>	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/ui_panels.js	563	40	<anonymous>	/_renderCityDetail/<callback>	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/ui_panels.js	575	8	<anonymous>	/_renderCityDetail/<callback>	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/ui_panels.js	680	15	<anonymous>	/renderGenTab/<callback>	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/ui_panels.js	683	34	<anonymous>	/renderGenTab/<callback>	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/ui_panels.js	711	141	<anonymous>	/renderGenTab/<callback>/<callback>	ArrowFunctionExpression	map_ui	无匹配区间
+src/render/tooltips.js	387	35	<anonymous>	/showBreakdown	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/tooltips.js	436	36	<anonymous>	/showBreakdown	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/tooltips.js	481	1	showUnitBreakdown		top-declaration	map_ui	匹配但零次
+src/render/tooltips.js	484	29	<anonymous>	/showUnitBreakdown	ArrowFunctionExpression	map_ui	无匹配区间
+src/render/tooltips.js	486	27	<anonymous>	/showUnitBreakdown	ArrowFunctionExpression	map_ui	无匹配区间
+src/render/tooltips.js	495	25	<anonymous>	/showUnitBreakdown	ArrowFunctionExpression	map_ui	无匹配区间
+src/render/tooltips.js	516	47	<anonymous>	/showUnitBreakdown	ArrowFunctionExpression	map_ui	无匹配区间
+src/render/tooltips.js	517	50	<anonymous>	/showUnitBreakdown	ArrowFunctionExpression	map_ui	无匹配区间
+src/render/tooltips.js	521	30	<anonymous>	/showUnitBreakdown	ArrowFunctionExpression	map_ui	无匹配区间
+src/render/tooltips.js	537	28	<anonymous>	/showUnitBreakdown	ArrowFunctionExpression	map_ui	无匹配区间
+src/render/tooltips.js	550	28	<anonymous>	/showUnitBreakdown	ArrowFunctionExpression	map_ui	无匹配区间
+src/render/tooltips.js	576	57	<anonymous>	/showUnitBreakdown	ArrowFunctionExpression	map_ui	无匹配区间
+src/render/tooltips.js	576	85	<anonymous>	/showUnitBreakdown	ArrowFunctionExpression	map_ui	无匹配区间
+src/render/tooltips.js	598	27	<anonymous>	/showUnitBreakdown	ArrowFunctionExpression	map_ui	无匹配区间
+src/render/tooltips.js	641	1	showFacModBreakdown		top-declaration	map_ui	匹配但零次
+src/render/tooltips.js	649	33	<anonymous>	/showFacModBreakdown	ArrowFunctionExpression	map_ui	无匹配区间
+src/render/tooltips.js	649	56	<anonymous>	/showFacModBreakdown/<callback>	ArrowFunctionExpression	map_ui	无匹配区间
+src/render/tooltips.js	670	36	<anonymous>	/showFacModBreakdown	ArrowFunctionExpression	map_ui	无匹配区间
+src/render/tooltips.js	682	22	<anonymous>	/showFacModBreakdown	ArrowFunctionExpression	map_ui	无匹配区间
+src/render/tooltips.js	791	36	<anonymous>	/showFacBreakdown	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/tooltips.js	799	20	<anonymous>	/showFacBreakdown	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/tooltips.js	801	38	<anonymous>	/showFacBreakdown/<callback>	ArrowFunctionExpression	map_ui	无匹配区间
+src/render/tooltips.js	806	36	<anonymous>	/showFacBreakdown	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/tooltips.js	814	20	<anonymous>	/showFacBreakdown	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/tooltips.js	821	33	<anonymous>	/showFacBreakdown	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/tooltips.js	825	20	<anonymous>	/showFacBreakdown	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/tooltips.js	832	33	<anonymous>	/showFacBreakdown	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/tooltips.js	836	20	<anonymous>	/showFacBreakdown	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/tooltips.js	1031	19	<anonymous>	/showCountyTip/<callback>	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/tooltips.js	1079	53	<anonymous>	/showCountyTip	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/tooltips.js	1120	26	<anonymous>	/showCountyTip	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/tooltips.js	1256	32	<anonymous>	/showUnitTip	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/tooltips.js	1310	24	<anonymous>	/showUnitTip	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/overlay.js	452	1	renderOverlayFoodFlow		top-declaration	map_ui	匹配但零次
+src/render/overlay.js	456	22	<anonymous>	/renderOverlayFoodFlow	ArrowFunctionExpression	map_ui	无匹配区间
+src/render/overlay.js	464	32	<anonymous>	/renderOverlayFoodFlow	ArrowFunctionExpression	map_ui	无匹配区间
+src/render/map_render.js	568	35	<anonymous>	/renderUnitDetail	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/map_render.js	578	60	<anonymous>	/renderUnitDetail/<callback>	ArrowFunctionExpression	map_ui	无匹配区间
+src/render/map_render.js	586	35	<anonymous>	/renderUnitDetail	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/gen_profile.js	38	46	<anonymous>	/_postPreviewEscape	ArrowFunctionExpression	people	匹配但零次
+src/render/gen_profile.js	176	35	<anonymous>	/openGenProfile	ArrowFunctionExpression	people	匹配但零次
+src/render/gen_profile.js	176	63	<anonymous>	/openGenProfile/<callback>	ArrowFunctionExpression	people	无匹配区间
+src/render/gen_profile.js	177	66	<anonymous>	/openGenProfile	ArrowFunctionExpression	people	匹配但零次
+src/render/gen_profile.js	267	37	<anonymous>	/openGenProfile	ArrowFunctionExpression	people	匹配但零次
+src/render/gen_profile.js	371	71	<anonymous>	/openGenProfile	ArrowFunctionExpression	people	匹配但零次
+src/render/boot_screens.js	90	1	_exitGame		top-declaration	events	匹配但零次
+src/render/boot_screens.js	94	16	<anonymous>	/_exitGame	ArrowFunctionExpression	events	无匹配区间
+src/render/boot_screens.js	603	1	showTabHelp		top-declaration	events	匹配但零次
+src/render/boot_screens.js	611	16	<anonymous>	/showTabHelp	FunctionExpression	events	无匹配区间
+src/render/boot_screens.js	613	40	<anonymous>	/showTabHelp	ArrowFunctionExpression	events	无匹配区间
+src/render/boot_screens.js	629	1	closeTabHelp		top-declaration	events	匹配但零次
+src/render/boot_screens.js	783	27	<anonymous>	/_clearTutHighlight	ArrowFunctionExpression	events	匹配但零次
+src/render/boot_screens.js	830	26	<anonymous>	/_renderTutPage	ArrowFunctionExpression	events	匹配但零次
+src/render/boot_screens.js	1109	1	_onSlotDelete		top-declaration	events	匹配但零次
+src/render/boot_screens.js	1283	46	<anonymous>	/_resolveCityId	ArrowFunctionExpression	events	匹配但零次
+src/render/boot_screens.js	1288	55	<anonymous>	/_resolveFacId	ArrowFunctionExpression	events	匹配但零次
+src/render/boot_screens.js	1322	1	toggleClaudeAI		top-declaration	events	匹配但零次
+src/render/boot_screens.js	1338	1	_showApiKeyModal		top-declaration	events	匹配但零次
+src/render/boot_screens.js	1344	15	<anonymous>	/_showApiKeyModal	ArrowFunctionExpression	events	无匹配区间
+src/render/boot_screens.js	1387	1	_populateApiModal		top-declaration	events	匹配但零次
+src/render/boot_screens.js	1397	39	<anonymous>	/_populateApiModal	ArrowFunctionExpression	events	无匹配区间
+src/render/boot_screens.js	1408	1	_onModelSelectChange		top-declaration	events	匹配但零次
+src/render/boot_screens.js	1415	1	_onApiFormatChange		top-declaration	events	匹配但零次
+src/render/boot_screens.js	1428	1	_confirmApiKey		top-declaration	events	匹配但零次
+src/render/boot_screens.js	1449	1	_updateAIToggleBtn		top-declaration	events	匹配但零次
+src/render/boot_screens.js	1460	1	enableClaudeAI		top-declaration	events	匹配但零次
+src/render/boot_screens.js	1465	1	disableClaudeAI		top-declaration	events	匹配但零次
+src/render/boot_screens.js	1472	1	pingClaudeAPI		top-declaration	events	匹配但零次
+src/render/boot_screens.js	1540	40	<anonymous>	/pingClaudeAPI	ArrowFunctionExpression	events	无匹配区间
+src/render/boot_screens.js	1553	51	<anonymous>	/pingClaudeAPI	ArrowFunctionExpression	events	无匹配区间
+src/render/boot_screens.js	1554	38	<anonymous>	/pingClaudeAPI	ArrowFunctionExpression	events	无匹配区间
+src/render/boot_screens.js	1554	61	<anonymous>	/pingClaudeAPI/<callback>	ArrowFunctionExpression	events	无匹配区间
+src/render/boot_screens.js	1555	44	<anonymous>	/pingClaudeAPI	ArrowFunctionExpression	events	无匹配区间
+src/render/boot_screens.js	1556	46	<anonymous>	/pingClaudeAPI	ArrowFunctionExpression	events	无匹配区间
+src/render/recruit_modals.js	332	1	rmEditSlot		top-declaration	army	匹配但零次
+src/render/recruit_modals.js	390	1	_rmSetClass		top-declaration	army	匹配但零次
+src/render/recruit_modals.js	447	34	<anonymous>	/confirmRecruit	ArrowFunctionExpression	army	匹配但零次
+src/render/recruit_modals.js	447	66	<anonymous>	/confirmRecruit	ArrowFunctionExpression	army	匹配但零次
+src/render/recruit_modals.js	447	86	<anonymous>	/confirmRecruit	ArrowFunctionExpression	army	匹配但零次
+src/render/recruit_modals.js	448	39	<anonymous>	/confirmRecruit	ArrowFunctionExpression	army	匹配但零次
+src/render/recruit_modals.js	699	40	<anonymous>	/_renderRedeployModal	ArrowFunctionExpression	army	匹配但零次
+src/render/recruit_modals.js	741	1	_rdpEditSlot		top-declaration	army	匹配但零次
+src/render/recruit_modals.js	746	1	_rdpToggleSub		top-declaration	army	匹配但零次
+src/render/recruit_modals.js	752	1	_rdpPickAux		top-declaration	army	匹配但零次
+src/render/recruit_modals.js	756	1	_rdpPickGen		top-declaration	army	匹配但零次
+src/render/recruit_modals.js	765	24	<anonymous>	/_rdpPickGen	ArrowFunctionExpression	army	无匹配区间
+src/render/recruit_modals.js	771	33	<anonymous>	/_rdpPickGen	ArrowFunctionExpression	army	无匹配区间
+src/render/recruit_modals.js	809	55	<anonymous>	/_confirmRedeploy	ArrowFunctionExpression	army	匹配但零次
+src/render/recruit_modals.js	957	1	exAdj		top-declaration	army	匹配但零次
+src/render/recruit_modals.js	958	27	<anonymous>	/exAdj	ArrowFunctionExpression	army	无匹配区间
+src/render/recruit_modals.js	963	47	<anonymous>	/exAdj	ArrowFunctionExpression	army	无匹配区间
+src/render/recruit_modals.js	969	1	exSet		top-declaration	army	匹配但零次
+src/render/recruit_modals.js	970	27	<anonymous>	/exSet	ArrowFunctionExpression	army	无匹配区间
+src/render/recruit_modals.js	975	47	<anonymous>	/exSet	ArrowFunctionExpression	army	无匹配区间
+src/render/recruit_modals.js	1217	1	asPickType		top-declaration	army	匹配但零次
+src/render/recruit_modals.js	1230	1	asAdjTroops		top-declaration	army	匹配但零次
+src/render/recruit_modals.js	1231	29	<anonymous>	/asAdjTroops	ArrowFunctionExpression	army	无匹配区间
+src/render/recruit_modals.js	1233	49	<anonymous>	/asAdjTroops	ArrowFunctionExpression	army	无匹配区间
+src/render/recruit_modals.js	1238	1	asSetTroops		top-declaration	army	匹配但零次
+src/render/recruit_modals.js	1239	29	<anonymous>	/asSetTroops	ArrowFunctionExpression	army	无匹配区间
+src/render/recruit_modals.js	1241	49	<anonymous>	/asSetTroops	ArrowFunctionExpression	army	无匹配区间
+src/render/recruit_modals.js	1263	32	<anonymous>	/confirmAddSquad	ArrowFunctionExpression	army	匹配但零次
+src/render/recruit_modals.js	1263	68	<anonymous>	/confirmAddSquad	ArrowFunctionExpression	army	匹配但零次
+src/render/recruit_modals.js	1263	90	<anonymous>	/confirmAddSquad	ArrowFunctionExpression	army	匹配但零次
+src/render/tabs.js	180	96	<anonymous>	/openTechResearchPicker	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/tabs.js	708	47	<anonymous>	/_buildCourtNarrative	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/tabs.js	867	53	<anonymous>	/renderFactionTab	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/tabs.js	869	25	<anonymous>	/renderFactionTab	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/tabs.js	1325	52	<anonymous>	/renderSchemeTab/<callback>/<callback>	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/tabs.js	1492	1	selFac		top-declaration	map_ui	匹配但零次
+src/render/battle_modals.js	75	19	<anonymous>	/_battleSideHtml	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	77	37	<anonymous>	/_battleSideHtml/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/render/battle_modals.js	124	17	<anonymous>	/_battleSideHtml	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	128	29	<anonymous>	/_battleSideHtml/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/render/battle_modals.js	133	29	<anonymous>	/_battleSideHtml/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/render/battle_modals.js	259	138	<anonymous>	/confirmAmbush	FunctionExpression	army	匹配但零次
+src/render/battle_modals.js	261	90	<anonymous>	/confirmAmbush	FunctionExpression	army	匹配但零次
+src/render/battle_modals.js	270	24	<anonymous>	/confirmAmbush	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	293	24	<anonymous>	/confirmAmbush	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	319	106	<anonymous>	/confirmAmbushAbort	FunctionExpression	army	匹配但零次
+src/render/battle_modals.js	321	90	<anonymous>	/confirmAmbushAbort	FunctionExpression	army	匹配但零次
+src/render/battle_modals.js	334	26	<anonymous>	/confirmAmbushAbort	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	334	48	<anonymous>	/confirmAmbushAbort/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/render/battle_modals.js	345	39	<anonymous>	/confirmAmbushAbort	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	346	40	<anonymous>	/confirmAmbushAbort	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	354	35	<anonymous>	/confirmAmbushAbort	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	354	53	<anonymous>	/confirmAmbushAbort/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/render/battle_modals.js	355	21	<anonymous>	/confirmAmbushAbort	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	356	34	<anonymous>	/confirmAmbushAbort/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/render/battle_modals.js	359	39	<anonymous>	/confirmAmbushAbort	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	359	56	<anonymous>	/confirmAmbushAbort/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/render/battle_modals.js	360	25	<anonymous>	/confirmAmbushAbort	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	370	24	<anonymous>	/confirmAmbushAbort	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	391	19	facName	/_showCampBattleConfirm	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	525	62	<anonymous>	/confirmCampBattle	FunctionExpression	army	匹配但零次
+src/render/battle_modals.js	527	67	<anonymous>	/confirmCampBattle	FunctionExpression	army	匹配但零次
+src/render/battle_modals.js	543	25	<anonymous>	/confirmCampBattle	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	543	90	<anonymous>	/confirmCampBattle	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	553	30	<anonymous>	/confirmCampBattle	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	553	52	<anonymous>	/confirmCampBattle/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/render/battle_modals.js	554	29	<anonymous>	/confirmCampBattle	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	554	51	<anonymous>	/confirmCampBattle/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/render/battle_modals.js	670	20	<anonymous>	/_showSiegeBattleConfirm	FunctionExpression	army	匹配但零次
+src/render/battle_modals.js	763	22	<anonymous>	/_showSiegeDefendConfirm	FunctionExpression	army	匹配但零次
+src/render/battle_modals.js	764	26	<anonymous>	/_showSiegeDefendConfirm	FunctionExpression	army	匹配但零次
+src/render/battle_modals.js	765	25	<anonymous>	/_showSiegeDefendConfirm	FunctionExpression	army	匹配但零次
+src/render/battle_modals.js	780	62	<anonymous>	/confirmSiegeDefend	FunctionExpression	army	匹配但零次
+src/render/battle_modals.js	782	67	<anonymous>	/confirmSiegeDefend	FunctionExpression	army	匹配但零次
+src/render/battle_modals.js	809	43	<anonymous>	/confirmSiegeDefend	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	828	26	<anonymous>	/confirmSiegeDefend	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	829	26	<anonymous>	/confirmSiegeDefend/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/render/battle_modals.js	837	23	<anonymous>	/confirmSiegeDefend	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	871	62	<anonymous>	/confirmSiegeBattle	FunctionExpression	army	匹配但零次
+src/render/battle_modals.js	873	67	<anonymous>	/confirmSiegeBattle	FunctionExpression	army	匹配但零次
+src/render/battle_modals.js	897	30	<anonymous>	/confirmSiegeBattle	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	897	52	<anonymous>	/confirmSiegeBattle/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/render/battle_modals.js	898	29	<anonymous>	/confirmSiegeBattle	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	898	51	<anonymous>	/confirmSiegeBattle/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/render/battle_modals.js	907	14	<anonymous>	/confirmSiegeBattle	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	908	15	<anonymous>	/confirmSiegeBattle	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	917	30	<anonymous>	/confirmSiegeBattle	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	917	50	<anonymous>	/confirmSiegeBattle/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/render/battle_modals.js	918	29	<anonymous>	/confirmSiegeBattle	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	918	49	<anonymous>	/confirmSiegeBattle/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/render/battle_modals.js	942	24	<anonymous>	/confirmSiegeBattle	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	1211	44	<anonymous>	/selectDuelChallenger	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	1272	14	<anonymous>	/confirmBattle	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	1273	15	<anonymous>	/confirmBattle	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	1287	30	<anonymous>	/confirmBattle	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	1287	50	<anonymous>	/confirmBattle/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/render/battle_modals.js	1288	29	<anonymous>	/confirmBattle	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	1288	49	<anonymous>	/confirmBattle/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/render/battle_modals.js	1349	51	<anonymous>	/confirmBattle/<callback>	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	1383	23	<anonymous>	/confirmBattle/<callback>	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	1386	33	<anonymous>	/confirmBattle/<callback>/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/render/battle_modals.js	1389	21	<anonymous>	/confirmBattle/<callback>	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	1421	28	<anonymous>	/showNextBattleReport	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	1815	32	<anonymous>	/showNextBattleReport/genEventRows	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_modals.js	1975	56	<anonymous>	/playerDisposePrisoner	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_anim.js	195	55	<anonymous>	/<callback>/ensureAnimLayer	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_anim.js	424	93	<anonymous>	/<callback>/makePhantom	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_anim.js	476	93	<anonymous>	/<callback>/makeShipPhantom	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_anim.js	548	55	<anonymous>	/<callback>/cleanupAnimLayers/<callback>	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_anim.js	553	79	<anonymous>	/<callback>/cleanupAnimLayers	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_anim.js	616	61	<anonymous>	/_playDuelPreludeAnim	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_anim.js	898	65	<anonymous>	/_playDuelPreludeAnim	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_anim.js	962	60	<anonymous>	/_playBattleCollisionAnim	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_anim.js	993	31	_registerUnitAnim	/_playBattleCollisionAnim	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_anim.js	1011	20	facCol	/_playBattleCollisionAnim	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_anim.js	1316	64	<anonymous>	/_playBattleCollisionAnim	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_anim.js	1319	76	<anonymous>	/_playBattleCollisionAnim	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_anim.js	1906	41	<anonymous>	/_playAmbushBattleAnim	ArrowFunctionExpression	army	匹配但零次
+src/render/battle_anim.js	1906	68	<anonymous>	/_playAmbushBattleAnim/<callback>	ArrowFunctionExpression	army	无匹配区间
+src/render/map_interaction.js	16	56	<anonymous>	/_animateFogReveal	ArrowFunctionExpression	map_ui	匹配但零次
+src/render/map_interaction.js	52	1	_checkInstantBattleTrigger		top-declaration	map_ui	匹配但零次
+src/render/map_interaction.js	61	33	<anonymous>	/_checkInstantBattleTrigger	ArrowFunctionExpression	map_ui	无匹配区间
+src/render/map_interaction.js	64	50	<anonymous>	/_checkInstantBattleTrigger	ArrowFunctionExpression	map_ui	无匹配区间
+src/render/map_interaction.js	142	1	onUnitRightClick		top-declaration	map_ui	匹配但零次
+src/render/map_interaction.js	147	1	onMapRightClick		top-declaration	map_ui	匹配但零次
+src/core/persist.js	159	46	<anonymous>	/_deserializeG	ArrowFunctionExpression	events	匹配但零次
+src/core/persist.js	278	53	<anonymous>	/_deserializeG/<callback>	ArrowFunctionExpression	events	匹配但零次
+src/core/persist.js	312	45	<anonymous>	/_deserializeG	ArrowFunctionExpression	events	匹配但零次
+src/core/persist.js	312	72	<anonymous>	/_deserializeG/<callback>	ArrowFunctionExpression	events	无匹配区间
+project_romance_v181.html	1277	43	<anonymous>	/_execInstantMarch	ArrowFunctionExpression	events	匹配但零次
+project_romance_v181.html	1377	32	<anonymous>	/_execInstantMarch	ArrowFunctionExpression	events	匹配但零次
+project_romance_v181.html	1521	3	delete				匹配但零次
+project_romance_v181.html	1604	1	deleteSlot		top-declaration	events	匹配但零次
+src/dev/debug.js	114	26	<anonymous>	/<callback>/<callback>/<callback>	FunctionExpression	map_ui	匹配但零次
+src/dev/debug.js	115	33	<anonymous>	/<callback>/<callback>/<callback>/<callback>	FunctionExpression	map_ui	无匹配区间
+src/dev/debug.js	589	3	_dbgTeleportClickHandler	/<callback>	FunctionDeclaration	map_ui	匹配但零次
+src/dev/debug.js	598	34	<anonymous>	/<callback>/_dbgTeleportClickHandler	FunctionExpression	map_ui	无匹配区间
+src/dev/debug.js	600	14	<anonymous>	/<callback>/_dbgTeleportClickHandler	FunctionExpression	map_ui	无匹配区间
+src/dev/debug.js	612	3	_dbgPickHexFromEvent	/<callback>	FunctionDeclaration	map_ui	匹配但零次
+src/dev/debug.js	651	80	<anonymous>	/<callback>/_dbgForceBattleFromDropdowns	FunctionExpression	map_ui	匹配但零次
+src/dev/debug.js	675	3	_dbgFindNearbyRiverHex	/<callback>	FunctionDeclaration	map_ui	匹配但零次
+src/dev/debug.js	803	40	<anonymous>	/<callback>/_dbgRunForceBattle	FunctionExpression	map_ui	匹配但零次
+src/dev/debug.js	804	40	<anonymous>	/<callback>/_dbgRunForceBattle	FunctionExpression	map_ui	匹配但零次
+src/dev/debug.js	832	40	<anonymous>	/<callback>/_dbgRunForceBattle	FunctionExpression	map_ui	匹配但零次
+src/dev/debug.js	833	40	<anonymous>	/<callback>/_dbgRunForceBattle	FunctionExpression	map_ui	匹配但零次
+src/dev/debug.js	914	3	_dbgGuessCityForUnit	/<callback>	FunctionDeclaration	map_ui	匹配但零次
+src/dev/debug.js	984	21	<anonymous>	/<callback>/_dbgProbeCondition	FunctionExpression	map_ui	匹配但零次
+src/dev/debug.js	1008	38	<anonymous>	/<callback>/_dbgBindEvent/<callback>	FunctionExpression	map_ui	匹配但零次
+src/dev/debug.js	1028	62	<anonymous>	/<callback>/_dbgBindEvent/<callback>/<callback>	FunctionExpression	map_ui	匹配但零次
+src/dev/debug.js	1247	3	_dbgExportClipboard	/<callback>	FunctionDeclaration	map_ui	匹配但零次
+src/dev/debug.js	1265	3	_dbgImportClipboard	/<callback>	FunctionDeclaration	map_ui	匹配但零次
