@@ -152,17 +152,76 @@ async function startWei(page) {
   if (await page.locator('.tut-skip').isVisible()) await page.locator('.tut-skip').click();
 }
 
+async function resolveNaturalDecisions(page, decisions) {
+  for (let count = 0; count < 16; count++) {
+    const pending = await page.evaluate(() => {
+      if (G._pendingCeremony) return 'ceremony';
+      if (_currentBattleConfirm || _pendingBattleConfirms.length) return 'battle confirmation';
+      if (_currentBattleReport || _battleReports.length) return 'battle report';
+      if (_activeCourtCouncil) return 'court council';
+      if (G._pendingPrisoners?.length) return 'prisoner';
+      if (_activePeaceOffer) return 'peace offer';
+      if (_activeVassalOffer) return 'vassal offer';
+      return null;
+    });
+    if (!pending) return;
+    const turn = await page.evaluate(() => G.turn);
+    if (pending === 'ceremony') {
+      for (let i = 0; i < 5; i++) await page.locator('#ceremonyModal .crm-cb').nth(i).check();
+      await page.locator('#crm-confirm').click();
+      await page.waitForFunction(() => !G._pendingCeremony);
+    } else if (pending === 'battle confirmation') {
+      await page.locator('#bcBtnFight:visible').click();
+      await page.waitForFunction(() => !_currentBattleConfirm);
+    } else if (pending === 'battle report') {
+      await page.locator('#battleModal [onclick="closeBattleModal()"]:visible').click();
+    } else if (pending === 'court council') {
+      // The active council can block progression before its delayed render.
+      const cards = page.locator('#courtModal .court-card');
+      await cards.first().waitFor({ state: 'visible' });
+      const required = await cards.count() >= 3 ? 2 : 1;
+      for (let i = 0; i < required; i++) await cards.nth(i).click();
+      await page.locator('#_courtBtnOk').click();
+      await page.waitForFunction(() => !_activeCourtCouncil);
+    } else if (pending === 'prisoner') {
+      await page.locator(`#prisonerModal [onclick="playerDisposePrisoner('release')"]:visible`).click();
+    } else if (pending === 'peace offer') {
+      await page.locator('#genericModal [onclick^="rejectPeaceOffer"]:visible').click();
+    } else {
+      await page.locator('#genericModal button[value="reject"]:visible').click();
+    }
+    decisions.push({ turn, kind: pending });
+  }
+  assert.fail(`同一旬待办未清空 ${JSON.stringify(decisions)}`);
+}
+
 async function naturalTurn(page) {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await startWei(page);
   const rolls = [];
+  const decisions = [];
+  const advanced = [];
   for (let turn = 0; turn < 18; turn++) {
-    if (await page.locator('#ceremonyModal').isVisible()) {
-      for (let i = 0; i < 5; i++) await page.locator('#ceremonyModal .crm-cb').nth(i).check();
-      await page.locator('#crm-confirm').click();
-    }
+    await resolveNaturalDecisions(page, decisions);
+    const before = await page.evaluate(() => G.turn);
     await page.locator('#btnTurn').click({ timeout: 5000 });
-    await page.waitForFunction(() => !document.getElementById('btnTurn').disabled, null, { timeout: 10000 });
+    try {
+      await page.waitForFunction(previous =>
+        G.turn === previous + 1 && !document.getElementById('btnTurn').disabled,
+      before, { timeout: 10000 });
+    } catch (error) {
+      const state = await page.evaluate(() => ({
+        turn: G.turn, ceremony: !!G._pendingCeremony, court: !!_activeCourtCouncil,
+        pendingCourt: !!window._pendingCourtCouncil,
+        prisoner: G._pendingPrisoners?.length ?? 0,
+        confirms: [!!_currentBattleConfirm, _pendingBattleConfirms.length],
+        aftermath: G._pendingSiegeAftermath?.length ?? 0,
+        peace: !!_activePeaceOffer, vassal: !!_activeVassalOffer,
+        visible: Array.from(document.querySelectorAll('[id$="Modal"]')).filter(el => el.getClientRects().length).map(el => el.id),
+      }));
+      throw new Error(`第 ${before} 旬点击后未推进 ${JSON.stringify(state)}`, { cause: error });
+    }
+    advanced.push(before + 1);
     for (let count = 0; count < 12; count++) {
       const pending = await page.evaluate(() => G._pendingEvent && {
         id: G._pendingEvent.def.id, turn: G.turn,
@@ -179,7 +238,8 @@ async function naturalTurn(page) {
       await enabled.click();
       rolls.push({ ...pending, label });
       if (Object.hasOwn(expected, pending.id)) {
-        console.log(JSON.stringify({ natural: rolls }));
+        assert.ok(await page.evaluate(id => G._eventCooldown[id] > 0 && G._pendingEvent?.def.id !== id, pending.id));
+        console.log(JSON.stringify({ advanced, decisions, natural: rolls }));
         return;
       }
     }
@@ -202,6 +262,11 @@ async function main() {
     }
   };
   try {
+    if (process.argv[2] === 'natural') {
+      await check('unmodified player turns', () => naturalTurn(page));
+      assert.deepEqual(pageErrors, []);
+      return;
+    }
     await startWei(page);
     for (const [id, cases] of Object.entries(expected)) {
       for (const [index, values] of cases.entries()) {
