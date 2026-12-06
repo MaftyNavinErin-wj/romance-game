@@ -1619,10 +1619,9 @@ function diploTradeAgreement(target){
   if(!G._tradeAgreements) G._tradeAgreements = [];
   G._tradeAgreements.push({ factions: [fid, target], since: G.turn });
   addDiplo(fid, target, 5); // 缔结通商增进好感
-  const myIncome = calcTradeAgrIncome(fid);
-  const otherCities = Object.values(G.cities).filter(c => c.fac === target).length;
-  const thisCities = Object.values(G.cities).filter(c => c.fac === fid).length;
-  log(`🤝 与${getFactionDef(target)?.name}缔结通商协定！花费${TRADE_AGR_COST}金，预计每旬互利：我方+${Math.floor(otherCities * TRADE_AGR_PER_CITY)}金，对方+${Math.floor(thisCities * TRADE_AGR_PER_CITY)}金`, 'diplo');
+  const myIncome = calcTradeAgrPartnerIncome(fid, target);
+  const otherIncome = calcTradeAgrPartnerIncome(target, fid);
+  log(`🤝 与${getFactionDef(target)?.name}缔结通商协定！花费${TRADE_AGR_COST}金，预计每旬互利：我方+${myIncome}金，对方+${otherIncome}金`, 'diplo');
   invalidateLeftCache(); renderAllLight(); // ★ v167fix #36
 }
 
