@@ -300,6 +300,7 @@ function _deserializeG(jsonStr){
       G.genNaturalDeathTurn[g.name] = rawDeathTurn > _curT ? rawDeathTurn : (_curT + 1 + Math.floor(Math.random()*36));
     }));
   }
+  _renderCeremonyPicker();
   G._eventQueue = (G._eventQueue || []).map(_restoreSavedEvent).filter(Boolean);
   G._pendingEvent = _restoreSavedEvent(G._pendingEvent);
   if(G._pendingEvent){

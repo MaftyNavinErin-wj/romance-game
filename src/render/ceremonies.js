@@ -28,6 +28,18 @@
 
 // _applyCeremony (原 L31-L45) 已搬到 src/chains/general.js GEN15 段 (Session 3.12 / phase 2 carry-over closed). _confirmCeremony 调用关系不变 (跨 script hoisted function 全局可见).
 function _showCeremonyPicker(allCands, fid, title){
+  G._pendingCeremony = {allCands, fid, title, picked: []};
+  _renderCeremonyPicker();
+}
+
+function _renderCeremonyPicker(){
+  const ceremony = G._pendingCeremony;
+  if(!ceremony || ceremony.fid !== G.playerFac || G._eventFired?.general_ceremony){
+    delete G._pendingCeremony;
+    document.getElementById('ceremonyModal')?.remove();
+    return;
+  }
+  const {allCands, fid, title, picked} = ceremony;
   let m = document.getElementById('ceremonyModal');
   if(!m){
     m = document.createElement('div');
@@ -39,7 +51,7 @@ function _showCeremonyPicker(allCands, fid, title){
     const gm = GEN_MAP[name];
     const total = gm ? gm.com+gm.war : 0;
     return `<label style="display:flex;align-items:center;gap:8px;padding:5px 8px;cursor:pointer;border-bottom:1px solid rgba(80,65,40,.07);transition:background .15s" onmouseover="this.style.background='rgba(80,65,40,.06)'" onmouseout="this.style.background=''">
-      <input type="checkbox" class="crm-cb" value="${name}" onchange="_updateCeremonyBtn()" style="accent-color:#8b6914">
+      <input type="checkbox" class="crm-cb" value="${name}" ${picked.includes(name) ? 'checked' : ''} onchange="_updateCeremonyBtn()" style="accent-color:#8b6914">
       <span style="font-size:12px;font-family:'Noto Serif SC',serif;color:var(--ink-l)">${name}</span>
       <span style="font-size:9px;color:rgba(92,74,50,.45)">统${gm?.com||0}+武${gm?.war||0}=${total}</span>
     </label>`;
@@ -54,10 +66,14 @@ function _showCeremonyPicker(allCands, fid, title){
     </div>
   </div>`;
   m.style.display='flex';
+  _updateCeremonyBtn();
 }
 function _updateCeremonyBtn(){
-  const cbs = document.querySelectorAll('.crm-cb');
+  const ceremony = G._pendingCeremony;
+  if(!ceremony) return;
+  const cbs = document.querySelectorAll('#ceremonyModal .crm-cb');
   const checked = [...cbs].filter(cb=>cb.checked);
+  ceremony.picked = checked.map(cb=>cb.value);
   const countEl = document.getElementById('crm-count');
   const btn = document.getElementById('crm-confirm');
   if(countEl) countEl.textContent = `已选 ${checked.length}/5`;
@@ -71,11 +87,10 @@ function _updateCeremonyBtn(){
   });
 }
 function _confirmCeremony(fid){
-  const cbs = document.querySelectorAll('.crm-cb:checked');
-  const picked = [...cbs].map(cb=>cb.value);
-  if(picked.length !== 5) return;
-  _applyCeremony(picked, fid);
-  const m = document.getElementById('ceremonyModal');
-  if(m) m.style.display='none';
+  const ceremony = G._pendingCeremony;
+  if(!ceremony || ceremony.fid !== fid || ceremony.picked.length !== 5 || G._eventFired?.general_ceremony) return;
+  _applyCeremony(ceremony.picked, fid);
+  delete G._pendingCeremony;
+  document.getElementById('ceremonyModal')?.remove();
   renderAllLight();
 }

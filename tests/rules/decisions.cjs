@@ -89,19 +89,50 @@ test('190 曹操：未确认册封时键盘推进停在原旬', async () => {
 
 test('190 曹操：册封过程中允许存档时读回仍有已勾选人选', async () => {
   await withGame('190', 'caocao', async page => {
+    const normalSlot = await trySave(page, 2);
+    assert.ok(normalSlot, 'The ordinary save must be written');
+    assert.equal(normalSlot._pendingCeremony, undefined);
+
     await openCeremony(page);
-    const candidate = page.locator('.crm-cb').first();
-    await candidate.check();
-    const name = await candidate.inputValue();
+    const candidates = page.locator('.crm-cb');
+    const names = (await candidates.evaluateAll(inputs => inputs.map(input => input.value))).slice(0, 5);
+    await candidates.first().check();
+    await candidates.nth(1).check();
+    await candidates.nth(1).uncheck();
     const slot = await trySave(page, 1);
-    if (!slot) return; // 拒绝保存未完成的册封同样能避免丢失选择。
+    assert.ok(slot, 'An open ceremony must still allow saving');
+    assert.deepEqual(slot._pendingCeremony.picked, [names[0]]);
     const loaded = await reopenSlot(page, 1);
     const observed = {
       turn: await readTurn(loaded),
       picker: await loaded.locator('#ceremonyModal').isVisible(),
       selected: await loaded.locator('.crm-cb:checked').evaluateAll(inputs => inputs.map(input => input.value)),
     };
-    assert.deepEqual(observed, { turn: 2, picker: true, selected: [name] });
+    assert.deepEqual(observed, { turn: 2, picker: true, selected: [names[0]] });
+    const confirm = loaded.locator('#crm-confirm');
+    assert.equal(await confirm.isDisabled(), true);
+    const before = await loaded.evaluate(names => names.map(name => G.genLoyalty[name]), names);
+    for (let i = 1; i < names.length; i++) await loaded.locator('.crm-cb').nth(i).check();
+    assert.equal(await confirm.isEnabled(), true);
+    await confirm.click();
+    assert.equal(await loaded.locator('#ceremonyModal').isVisible(), false);
+    const readCeremonyResult = page => page.evaluate(names => ({
+      loyalty: names.map(name => G.genLoyalty[name]),
+      fired: G._eventFired.general_ceremony,
+      records: G.logs.filter(({ msg }) => msg.includes('受封，全军振奋')).length,
+    }), names);
+    const result = { loyalty: before.map(value => Math.min(100, value + 10)), fired: 2, records: 1 };
+    assert.deepEqual(await readCeremonyResult(loaded), result);
+    const finished = await trySave(loaded, 3);
+    assert.ok(finished);
+    assert.equal(finished._pendingCeremony, undefined);
+    const reopened = await reopenSlot(loaded, 3);
+    assert.equal(await reopened.locator('#ceremonyModal').isVisible(), false);
+    assert.deepEqual(await readCeremonyResult(reopened), result);
+
+    const oldGame = await reopenSlot(reopened, 2);
+    assert.equal(await readTurn(oldGame), 1);
+    assert.equal(await oldGame.locator('#ceremonyModal').isVisible(), false);
   });
 });
 
