@@ -182,7 +182,7 @@ function checkEventPromises(){
         projectCityGentryChange(city, () => 0).apply();
         log(`🔥 ${city.name}豪族暴动！城防清零、民心骤降、人口流失！`,'event');
         if(fid===G.playerFac && !_fastForward){
-          _showEventToPlayer(_makeRiotNotice(fid, city));
+          (G._eventQueue ||= []).push(_makeRiotNotice(fid, city));
         }
       }
       return;
@@ -211,7 +211,10 @@ function checkEventPromises(){
   }
 
   const reminders = G._eventPromises.filter(p=>p._remindNeeded);
-  if(!reminders.length || (_fastForward && G._pendingEvent)) return;
+  if(!reminders.length || (_fastForward && G._pendingEvent)){
+    if(!_fastForward) _popEventQueue();
+    return;
+  }
   // 同类、同期限合并。豪族暴动的提醒对应一座城，分别入队。
   const groups = _groupPromiseReminders(reminders, p=>
     JSON.stringify([p.type, p.deadline, p._c4data?.cityId])

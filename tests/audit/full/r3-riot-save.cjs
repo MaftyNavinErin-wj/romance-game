@@ -125,7 +125,7 @@ async function run(mixed) {
 }
 
 (async () => {
-  for (const mixed of [false]) {
+  for (const mixed of [false, true]) {
     try { await run(mixed); }
     catch (error) { console.error(error); process.exitCode = 1; }
   }
