@@ -195,6 +195,7 @@ function cases() {
     make('browser', 'tests/player_event_matrix.js', [], 'browserMatrix'),
     make('browser', 'tests/audit/full/event-options.cjs', [], 'browserOptions'),
     ...legacyNames.map(name => make('legacy', 'tests/' + name + '.js')),
+    make('active', 'tests/peace_court_save.js', ['--with-envoy']),
     ...activeNames.map(name => make('active', 'tests/' + name + '.js')),
     ...[24, 26, 27, 29, 30, 33, 60].map(issue => make('active', 'tests/economy_audit.js', [String(issue)])),
     ...rules,

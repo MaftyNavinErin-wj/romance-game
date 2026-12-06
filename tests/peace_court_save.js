@@ -13,8 +13,8 @@ async function peaceState(page) {
   }));
 }
 
-async function saveBeforePeaceOpens(page, natural) {
-  return page.evaluate(async natural => {
+async function saveBeforePeaceOpens(page, natural, withEnvoy) {
+  return page.evaluate(async ({ natural, withEnvoy }) => {
     let offer;
     const normalAI = runAI;
     const normalProposals = _generateCourtProposals;
@@ -27,6 +27,7 @@ async function saveBeforePeaceOpens(page, natural) {
     } else {
       // Reproduce the same quarterly popup order while controlling why Wu attempts peace.
       G.turn = 9;
+      if (withEnvoy) G._pendingEnvoyIntel = [{ targetFid: 'shu', turn: 9 }];
       G.diplo['wei-wu'].status = 'enemy';
       G.diplo['wu-wei'].status = 'enemy';
       // Keep the cross-chain save focused on the peace and court popup pair.
@@ -77,7 +78,7 @@ async function saveBeforePeaceOpens(page, natural) {
       _generateCourtProposals = normalProposals;
       rollEventsV2 = normalEvents;
     }
-  }, natural);
+  }, { natural, withEnvoy });
 }
 
 async function main() {
@@ -92,7 +93,8 @@ async function main() {
       await page.locator('[onclick="startAs(\'wei\',\'214\')"]').click();
       await page.evaluate(() => { if (document.getElementById('tutOverlay')) closeTutorial(); });
     }
-    const scheduled = await saveBeforePeaceOpens(page, natural);
+    const withEnvoy = !natural && process.argv.includes('--with-envoy');
+    const scheduled = await saveBeforePeaceOpens(page, natural, withEnvoy);
     const offer = { from: 'wu', to: 'wei' };
     if (!natural) assert.deepEqual(scheduled.offer, { spent: 1000, queued: offer });
     assert.equal(scheduled.saved, true);
@@ -129,8 +131,22 @@ async function main() {
     assert.equal(await page.locator(court).isVisible(), false);
     assert.deepEqual(await page.evaluate(() => G.courtDecrees
       .filter(d => d.fid === 'wei' && d.expiresAt === 13).map(d => d.name)), ['军防工程', '充员令']);
+    if (withEnvoy) {
+      assert.deepEqual(await page.evaluate(() => G._pendingEnvoyIntel), [{ targetFid: 'shu', turn: 9 }]);
+      assert.equal(await page.locator('#_envoyModal').count(), 0);
+      // The next turn has no competing decision. A delayed report is now due.
+      await page.evaluate(() => { runAI = async () => {}; rollEventsV2 = () => {}; });
+    }
     await page.locator('#btnTurn').click();
     await page.waitForFunction(() => G.turn === 11);
+    if (withEnvoy) {
+      const report = page.locator('#_envoyModal');
+      await report.waitFor({ timeout: 4000 });
+      assert.match(await report.innerText(), /蜀.*情报/);
+      await report.getByRole('button', { name: '知悉' }).click();
+      assert.equal(await page.evaluate(() => G.logs.filter(row => row.msg.includes('的使者归来')).length), 1);
+      console.log('PASS peace and council resolved on turn 10; Shu envoy delivered once on turn 11');
+    }
     console.log(`拒绝求和：吴金 ${before.wuGold} → ${rejected.wuGold}，友好度 ${before.rel.toFixed(2)} → ${rejected.rel.toFixed(2)}；朝议恢复已选 1/2，批准两项后推进至第 11 旬。`);
 
     page = await reopenSlot(page, 2);
