@@ -99,6 +99,7 @@ function prepare({ id, choiceIndex }) {
         return local && (influence.factions[local]?.influence ?? 0) / influence.total < 0.1;
       });
       check(affected, 'no owned city with low local influence');
+      affected.counties?.forEach(county => { county.loyalty = 20; });
       affected.gentry = 20;
       affected.prefect = null;
       break;

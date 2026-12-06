@@ -49,6 +49,7 @@ async function setFixture(page, id, { route = 'player', gold = 2000, clinic = 0,
     G.seasonIdx = SEASONS.indexOf(season);
     const previousCity = { ...city, buildings: city.buildings };
     Object.assign(city, { storage: 1000, pop: 10000, morale: 70, gentry: 60,
+      counties: city.counties?.map(county => ({ ...county, loyalty: 60 })),
       popQuality: 80, siegeDecay: 0.1, _plague: undefined,
       buildings: { ...city.buildings, clinic } });
     const prevFac = {};
