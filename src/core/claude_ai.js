@@ -106,6 +106,23 @@ let _claudeAI = {
 // ★ v159: Phase 5 — AI情报推理层 + 决策节奏
 // ═══════════════════════════════════════
 
+// 存档只保存影响后续决策的局内状态。
+const _CLAUDE_AI_SAVE_FIELDS = [
+  '_intelHistory', '_strategyMemory', '_lastStrategicTurn', '_lastSnapshot',
+];
+
+function _getClaudeAISaveState() {
+  return Object.fromEntries(_CLAUDE_AI_SAVE_FIELDS.map(field => [field, _claudeAI[field]]));
+}
+
+function _restoreClaudeAISaveState(saved) {
+  for (const field of _CLAUDE_AI_SAVE_FIELDS) {
+    _claudeAI[field] = saved?.[field] ?? {};
+  }
+  _claudeAI._lastThinking = {};
+  _claudeAI._lastActions = {};
+}
+
 /** ── A: 情报历史更新（每旬runAI前调用） ── */
 function _updateIntelHistory(fid) {
   if (!_claudeAI._intelHistory[fid]) {
