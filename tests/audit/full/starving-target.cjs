@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const { launchGame } = require('../../visual_common');
 
-async function check(distance, withSecondEnemy = false) {
+async function check(distance, withSecondEnemy = false, decline = false) {
   const {browser, page} = await launchGame('full-audit-starving-target');
   try {
     await page.locator('#titleScreen .primary').click();
@@ -48,6 +48,19 @@ async function check(distance, withSecondEnemy = false) {
       return setup;
     }
     assert.equal(setup.named, setup.target);
+    if (decline) {
+      const snapshot = () => page.evaluate(() => ({
+        units: G.units.map(u => ({ id: u.id, q: u.hq, r: u.hr, status: u.status,
+          troops: getUnitTroops(u), watch: u._starvWatch ?? null })),
+        battles: _pendingBattleConfirms.length + Number(!!_currentBattleConfirm),
+        reports: _battleReports.length + Number(!!_currentBattleReport),
+      }));
+      const before = await snapshot();
+      await page.locator('#eventModal [onclick="resolveEventChoice(2)"]').click();
+      assert.deepEqual(await snapshot(), before);
+      assert.equal(await page.evaluate(() => G._eventCooldown.enemy_starving), 8);
+      return setup;
+    }
     const choice = page.locator('#eventModal [onclick="resolveEventChoice(1)"]');
     assert.ok((await page.locator('#eventModal').innerText()).includes(setup.targetGeneral));
     const preview = await choice.innerText();
@@ -67,6 +80,12 @@ async function check(distance, withSecondEnemy = false) {
   } finally { await browser.close(); }
 }
 (async () => {
+  if (process.argv.includes('--decline')) {
+    await check(1, false, true);
+    await check(3, true, true);
+    console.log('PASS declining holds troops, positions, and battle queue at distances 1 and 3');
+    return;
+  }
   const results = [];
   for (const distance of [1, 3, 7]) results.push(await check(distance));
   results.push(await check(3, true));
