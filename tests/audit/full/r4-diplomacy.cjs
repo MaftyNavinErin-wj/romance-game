@@ -36,6 +36,15 @@ async function fixture(page, { status = 'neutral', suzerain, roll = 0, playerGol
   await page.locator('.tab[onclick="switchTab(\'dip\')"]').click();
 }
 
+async function expectActionBlocked(page, name, reason) {
+  const button = page.getByRole('button', { name });
+  const blocked = page.locator('.dip-tip-wrap').filter({ has: button }).first();
+  assert.ok(await blocked.getByRole('button').isDisabled());
+  assert.equal(await blocked.locator('.dip-tip').textContent(), reason);
+  const box = await blocked.getByRole('button').boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
+
 function expectPair(state, status, rel, suzerain = null) {
   assert.deepEqual(state.links.map(edge => [edge.status, edge.rel, edge.suzerain]),
     Array(2).fill([status, rel, suzerain]));
@@ -63,6 +72,12 @@ async function main() {
     assert.equal(demandRejected.usedVassalAction, true);
     const repeatDemandVisible = await demand.isVisible();
     if (repeatDemandVisible) await demand.click();
+    else {
+      await expectActionBlocked(page, /要求称臣/, '本旬已行动');
+      await expectActionBlocked(page, /请求称臣/, '本旬已行动');
+      await page.evaluate(() => diploDemandVassal('wei', 'shu'));
+      assert.ok(await action(page, "diploGift('shu',1)").isEnabled());
+    }
     assert.deepEqual(await read(page), demandRejected);
 
     await fixture(page, { playerGold: 80_000_000 });
@@ -89,6 +104,8 @@ async function main() {
       await independence.click();
       expectPair(await read(page), 'neutral', 60);
     } else {
+      await expectActionBlocked(page, /请求解除附庸/, '本旬已行动');
+      await page.evaluate(() => requestVassalIndependence('shu'));
       assert.deepEqual(await read(page), submitted);
     }
     await fixture(page, { status: 'vassal', suzerain: SHU, roll: 0.9999 });
@@ -99,11 +116,7 @@ async function main() {
     assert.equal(refused.gold, independenceBefore.gold);
     assert.equal(refused.independenceCooldown, independenceBefore.turn + 12);
     assert.equal(refused.usedVassalAction, true);
-    const blocked = page.locator('.dip-tip-wrap').filter({ has: page.getByRole('button', { name: /请求解除附庸/ }) });
-    assert.ok(await blocked.getByRole('button').isDisabled());
-    assert.equal(await blocked.locator('.dip-tip').textContent(), '冷却中（12旬）');
-    const blockedBox = await blocked.getByRole('button').boundingBox();
-    await page.mouse.click(blockedBox.x + blockedBox.width / 2, blockedBox.y + blockedBox.height / 2);
+    await expectActionBlocked(page, /请求解除附庸/, '冷却中（12旬）');
     assert.deepEqual(await read(page), refused);
 
     await fixture(page, { status: 'vassal', suzerain: SHU });

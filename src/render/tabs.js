@@ -997,6 +997,7 @@ function renderFactionTab(c){
 function renderDipTab(c){
   // 外交面板始终显示玩家自己势力，不跟随 selFac
   const fid = G.playerFac;
+  const vassalActed = !!G[`_diploActed_${fid}`];
   const others = getScenarioFactions().filter(f=>f!==fid);
   const sm  = {ally:'同盟', neutral:'中立', enemy:'敌对', vassal:'附庸'};
   const sc  = {ally:'#1a7a3a', neutral:'#6b5530', enemy:'#c03030', vassal:'#8060c0'};
@@ -1104,12 +1105,12 @@ function renderDipTab(c){
         const _otherIsVassal = !!getSuzerain(other);
         const _iAmVassal = !!getSuzerain(fid);
         // 要求称臣：我方实力≥对方2.5倍，双方都非附庸
-        const _canDemand = _powRatio >= 2.5 && !_otherIsVassal && !_iAmVassal;
-        const _demandReason = _iAmVassal ? '我方是附庸' : _otherIsVassal ? '对方已有宗主' : '实力差距不够大';
+        const _canDemand = !vassalActed && _powRatio >= 2.5 && !_otherIsVassal && !_iAmVassal;
+        const _demandReason = vassalActed ? '本旬已行动' : _iAmVassal ? '我方是附庸' : _otherIsVassal ? '对方已有宗主' : '实力差距不够大';
         actionBtns += dipBtn('👑 要求称臣', '', `diploDemandVassal('${fid}', '${other}')`, _canDemand, _canDemand?'':_demandReason);
         // 请求称臣：对方实力≥我方1.5倍，我方无宗主，对方非附庸
-        const _canSubmit = _powRatio <= 0.67 && !_iAmVassal && !_otherIsVassal;
-        const _submitReason = _iAmVassal ? '已有宗主' : _otherIsVassal ? '对方是附庸' : '实力差距不够大';
+        const _canSubmit = !vassalActed && _powRatio <= 0.67 && !_iAmVassal && !_otherIsVassal;
+        const _submitReason = vassalActed ? '本旬已行动' : _iAmVassal ? '已有宗主' : _otherIsVassal ? '对方是附庸' : '实力差距不够大';
         actionBtns += dipBtn('🏳 请求称臣', '', `diploSubmitVassal('${fid}', '${other}')`, _canSubmit, _canSubmit?'':_submitReason);
         } // end !playerIsVassal
       } else if(d.status === 'ally'){
@@ -1123,8 +1124,8 @@ function renderDipTab(c){
           const relToSuz = G.diplo[`${fid}-${other}`]?.rel ?? 50;
           const cdKey = `_vassalIndepCD_${fid}`;
           const cdLeft = (G[cdKey] && G[cdKey] > G.turn) ? G[cdKey] - G.turn : 0;
-          const canRequest = relToSuz >= 30 && cdLeft === 0;
-          const reason = cdLeft > 0 ? `冷却中（${cdLeft}旬）` : '交情不够';
+          const canRequest = !vassalActed && relToSuz >= 30 && cdLeft === 0;
+          const reason = cdLeft > 0 ? `冷却中（${cdLeft}旬）` : vassalActed ? '本旬已行动' : '交情不够';
           actionBtns = dipBtn(`📜 请求解除附庸${cdLeft>0?' ('+cdLeft+'旬)':''}`, 'dip-btn-warn', `requestVassalIndependence('${other}')`, canRequest, canRequest?'':reason);
         }
       }
