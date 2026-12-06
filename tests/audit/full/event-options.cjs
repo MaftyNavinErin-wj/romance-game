@@ -404,13 +404,60 @@ async function assertColdRead(page, cities, slot, expectCountyAggregate) {
   }
 }
 
+async function compareSupportControl(context, url, id, fid, baseline, index, fixedSupport, actual) {
+  const control = await inFixture(context, url, id, fid, baseline, async page => {
+    const cities = await page.evaluate(prepareEffects, { id, index, fixedSupport });
+    await page.locator(`#eventModal [onclick="resolveEventChoice(${index})"]`).click();
+    // Keep the chosen option's population, food and morale effects. Revert only
+    // the support intervention before advancing the otherwise identical fixture.
+    const turn = await page.evaluate(cities => {
+      for (const { id, initialSupport } of cities) {
+        G.cities[id].gentry = initialSupport;
+        G.cities[id].counties.forEach(county => { county.loyalty = initialSupport; });
+      }
+      return G.turn;
+    }, cities);
+    return assertNextTurnSupport(page, cities, turn, true);
+  });
+  const difference = id === 'harvest_bounty' ? 5 : -5;
+  return Object.fromEntries(Object.entries(actual).map(([cityId, observed]) => {
+    const testSupport = observed.afterAggregate.support;
+    const controlSupport = control[cityId].afterAggregate.support;
+    const resultingDifference = Number((testSupport - controlSupport).toFixed(1));
+    assert.equal(resultingDifference, fixedSupport ? difference : 0, id + ' / ' + cityId);
+    return [cityId, { testSupport, controlSupport, resultingDifference }];
+  }));
+}
+
+async function assertCappedPreview(context, url, fid, baseline, otherCounties, expected) {
+  return inFixture(context, url, 'harvest_bounty', fid, baseline, async page => {
+    const prior = await page.evaluate(otherCounties => {
+      const evt = G._pendingEvent;
+      const { city } = evt.ctx;
+      city.counties.forEach((county, index) => { county.loyalty = index === 0 ? 100 : otherCounties; });
+      city.gentry = _aggregateGentry(city);
+      _showEventToPlayer(evt);
+      return { id: city.id, support: city.gentry };
+    }, otherCounties);
+    const option = page.locator('#eventModal [onclick="resolveEventChoice(2)"]');
+    const display = await option.innerText();
+    assert.ok(display.includes(`豪族+${expected}`), display);
+    await option.click();
+    const after = await page.evaluate(id => G.cities[id].gentry, prior.id);
+    assert.equal(after, 100);
+    const actualDifference = Number((after - prior.support).toFixed(1));
+    assert.equal(actualDifference, expected);
+    return { city: prior.id, display, previous: prior.support, after, actualDifference };
+  });
+}
+
 async function main() {
   const { browser, context, page: title } = await launchGame('../../audit/full/event-options-browser');
   const url = title.url();
   const selected = process.env.PR_EVENT_OPTION_ID ? CASES.filter(([id]) => id === process.env.PR_EVENT_OPTION_ID) : CASES;
   assert.ok(selected.length, 'No matching event definitions');
   const fixedSupport = process.env.PR_EVENT_SUPPORT_FIXED !== '0';
-  const report = { fixedSupport, definitions: selected.length, shown: 0, original: 0, clicked: 0, blocked: [], failures: [], options: [], variants: 0, immediateAlternativeEffects: 0, immediateBaselineEffects: 0, immediateVariantEffects: 0, nextTurnSupportCases: 0, coldReads: 0 };
+  const report = { fixedSupport, definitions: selected.length, shown: 0, original: 0, clicked: 0, blocked: [], failures: [], options: [], variants: 0, immediateAlternativeEffects: 0, immediateBaselineEffects: 0, immediateVariantEffects: 0, nextTurnSupportCases: 0, coldReads: 0, pairedControls: 0 };
   try {
     const playerOnlyIds = await title.evaluate(() => EVENT_DEFS.filter(def => def.playerOnly).map(def => def.id));
     assert.deepEqual(CASES.map(([id]) => id).sort(), playerOnlyIds.sort());
@@ -487,6 +534,11 @@ async function main() {
           if (result.reason) {
             report.blocked.push(result);
           } else {
+            if (result.nextTurnSupport && index === 2 && ['harvest_bounty', 'refugee_influx'].includes(id)) {
+              result.supportControl = await compareSupportControl(
+                context, url, id, fid, baseline, index, fixedSupport, result.nextTurnSupport);
+              report.pairedControls++;
+            }
             report.options.push(result);
             if (officeVariant) report.variants++;
             else if (!option.original) report.clicked++;
@@ -504,6 +556,13 @@ async function main() {
         }
       }
     }
+    const harvest = selected.find(([id]) => id === 'harvest_bounty');
+    if (fixedSupport && harvest) {
+      report.cappedHarvestPreviews = [
+        await assertCappedPreview(context, url, harvest[1], harvest[3], 98, 1.4),
+        await assertCappedPreview(context, url, harvest[1], harvest[3], 100, 0),
+      ];
+    }
     console.log(JSON.stringify(report, null, 2));
     assert.deepEqual(report.failures, []);
     const counts = [report.blocked, report.failures];
@@ -513,8 +572,8 @@ async function main() {
       assert.deepEqual([report.shown, report.original, report.clicked, report.variants], [73, 27, 46, 1]);
       assert.deepEqual([
         report.immediateAlternativeEffects, report.immediateBaselineEffects, report.immediateVariantEffects,
-        report.nextTurnSupportCases, report.coldReads,
-      ], [29, 3, 1, 8, 9]);
+        report.nextTurnSupportCases, report.coldReads, report.pairedControls,
+      ], [29, 3, 1, 8, 9, 2]);
     }
 
   } finally {
