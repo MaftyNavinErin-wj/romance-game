@@ -730,9 +730,11 @@ function showFacBreakdown(e, type, fid){
     const postSalaryFac = calcPostSalary(fid); // ★ v92: 官职俸禄
     const corruptLossFac = cities.reduce((s,c) => s + Math.floor(getCityProd(c).gold * calcCityCorruption(c, cities.length)), 0); // ★ v148: 腐败损失（实时计算）
     const { tax, goldIncome, goldWithBuff: buffedGrossGold } = getFactionGoldIncome(fid, grossGold - corruptLossFac);
-    const tributeFac = G.factions[fid]?._tributePaid || 0;
+    const tribute = getGoldTributeForecast();
+    const tributePaid = tribute.paid[fid] || 0;
+    const tributeReceived = tribute.received[fid] || 0;
     const _tradeAgrIncomeFac = calcTradeAgrIncome(fid); // ★ v165
-    const net = buffedGrossGold + _tradeAgrIncomeFac - salary - postSalaryFac - tributeFac;
+    const net = buffedGrossGold + _tradeAgrIncomeFac - salary - postSalaryFac + tributeReceived - tributePaid;
     html = `<div class="bd-title">💰 势力金钱 · 各城贡献</div>`;
     html += `<div class="bd-row"><span class="bd-label">全势力金产</span><span class="bd-val pos">+${fmt(Math.floor(grossGold))}/旬</span></div>`;
     if(corruptLossFac > 0){
@@ -751,7 +753,8 @@ function showFacBreakdown(e, type, fid){
         if(pd.salary>0) html += `<div class="bd-row" style="padding-left:12px"><span class="bd-label" style="color:rgba(92,74,50,.40)">${gn}（${pd.name}）</span><span class="bd-val" style="color:rgba(92,74,50,.40)">-${pd.salary}/旬</span></div>`;
       });
     }
-    if(tributeFac>0) html += `<div class="bd-row"><span class="bd-label">📦 附庸纳贡</span><span class="bd-val neg">-${fmt(tributeFac)}/旬</span></div>`;
+    if(tributePaid>0) html += `<div class="bd-row"><span class="bd-label">📦 附庸纳贡</span><span class="bd-val neg">-${fmt(tributePaid)}/旬</span></div>`;
+    if(tributeReceived>0) html += `<div class="bd-row"><span class="bd-label">📦 贡金收入</span><span class="bd-val pos">+${fmt(tributeReceived)}/旬</span></div>`;
     if(_tradeAgrIncomeFac>0) html += `<div class="bd-row"><span class="bd-label">🤝 通商收入</span><span class="bd-val pos">+${fmt(_tradeAgrIncomeFac)}/旬</span></div>`;
     html += `<div class="bd-row"><span class="bd-total">净金产</span><span class="bd-total ${net>=0?'pos':'neg'}">${fmtSigned(net)}/旬</span></div>`;
     // ★ v136 P2: 势力级buff汇总

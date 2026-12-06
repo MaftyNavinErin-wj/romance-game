@@ -126,26 +126,50 @@ async function checkFieldSalary(page) {
 async function checkGoldTaxes(page) {
   const outcomes = await page.evaluate(() => {
     startAs('shu', '214');
-    return ['low', 'norm', 'heavy'].map(taxId => {
-      const fac = G.factions.shu;
-      fac._postBuffs = calcPostBuffs('shu');
-      fac.taxId = taxId;
-      invalidateLeftCache();
-      renderLeft();
-      const card = document.querySelector(".fc.shu [onclick*=\"'gold','shu'\"][class*='clickable-val'][style*='font-size']").textContent;
-      showFacBreakdown(new MouseEvent('click'), 'gold', 'shu');
-      const totals = document.querySelectorAll('#bdTip .bd-total');
-      const total = [...totals].find(node => node.textContent === '净金产').nextElementSibling.textContent;
+    const fac = G.factions.shu;
+    fac._postBuffs = calcPostBuffs('shu');
+    const breakdown = fid => {
+      showFacBreakdown(new MouseEvent('click'), 'gold', fid);
+      const tip = document.getElementById('bdTip');
+      const totals = [...tip.querySelectorAll('.bd-total')];
+      const net = totals.find(node => node.textContent === '净金产').nextElementSibling.textContent;
+      const tribute = [...tip.querySelectorAll('.bd-row')]
+        .find(row => /贡金收入|附庸纳贡/.test(row.querySelector('.bd-label')?.textContent || ''))
+        ?.querySelector('.bd-val').textContent ?? null;
+      return { net, tribute };
+    };
+    const cardValue = () =>
+      document.querySelector('.fc.shu .fc-netitem [onclick*=gold]').textContent;
+    const taxes = () => ['low', 'norm', 'heavy'].map(taxId => {
+      document.querySelector(`#taxRow [onclick="setTax('${taxId}')"]`).click();
+      const card = cardValue();
+      const details = breakdown('shu');
+      const payer = breakdown('nanman');
       const before = fac.res.gold;
       processFacEconomy();
+      const paid = G.factions.nanman._tributePaid;
       processUnitSalary();
-      return { taxId, card, total, actual: fac.res.gold - before };
+      return { taxId, card, details, payer, paid, actual: fac.res.gold - before };
     });
+    const attached = taxes();
+    playerReleaseVassal('shu', 'nanman');
+    const releasedCard = cardValue();
+    return { attached, neutral: taxes(), releasedCard };
   });
   console.log('#29', outcomes);
-  assert.deepEqual(outcomes.map(outcome => outcome.actual), [-1, 122, 293]);
-  assert.deepEqual(outcomes.map(outcome => outcome.total), ['-1/旬', '+122/旬', '+293/旬']);
-  assert.deepEqual(outcomes.map(outcome => outcome.card), outcomes.map(outcome => outcome.total));
+  const cases = [
+    [outcomes.attached, 1, [0, 123, 294], ['+0/旬', '+123/旬', '+294/旬']],
+    [outcomes.neutral, 0, [-1, 122, 293], ['-1/旬', '+122/旬', '+293/旬']],
+  ];
+  for (const [outcome, tribute, actual, totals] of cases) {
+    assert.deepEqual(outcome.map(row => row.actual), actual);
+    assert.deepEqual(outcome.map(row => row.card), totals);
+    assert.deepEqual(outcome.map(row => row.details.net), totals);
+    assert.ok(outcome.every(row => row.paid === tribute &&
+      row.details.tribute === (tribute ? '+1/旬' : null) &&
+      row.payer.tribute === (tribute ? '-1/旬' : null)));
+  }
+  assert.equal(outcomes.releasedCard, '+293/旬');
 }
 
 async function checkUnitSupply(page) {

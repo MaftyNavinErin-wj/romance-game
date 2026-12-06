@@ -835,6 +835,33 @@ function getFactionGoldIncome(fid, preTaxGold, postBuffs = G.factions[fid]?._pos
   return { tax, goldIncome, goldWithBuff };
 }
 
+function getGoldTributeDue(suzerainFid, goldIncome){
+  return Math.floor(goldIncome * getTributeRates(suzerainFid).gold);
+}
+
+/** 按势力金钱结算顺序估算贡金，计入先到账的贡金和国库支付上限。 */
+function getGoldTributeForecast(){
+  const paid = {};
+  const received = {};
+  for(const fid of Object.keys(G.factions)){
+    if(fid === 'rebel') continue;
+    const suzerain = getSuzerain(fid);
+    if(!suzerain || !G.factions[suzerain]) continue;
+    const cities = Object.values(G.cities).filter(city => city.fac === fid);
+    const preTaxGold = cities.reduce((sum, city) => {
+      const gross = getCityProd(city).gold;
+      return sum + (gross - Math.floor(gross * calcCityCorruption(city, cities.length)));
+    }, 0);
+    const { goldIncome, goldWithBuff } = getFactionGoldIncome(fid, preTaxGold);
+    const garrison = cities.reduce((sum, city) => sum + city.garrison, 0);
+    const balance = G.factions[fid].res.gold + (received[fid] || 0) + goldWithBuff
+      + calcTradeAgrIncome(fid) - Math.floor(garrison * GAR_SALARY_RATE) - calcPostSalary(fid);
+    paid[fid] = Math.min(getGoldTributeDue(suzerain, goldIncome), Math.max(0, balance));
+    received[suzerain] = (received[suzerain] || 0) + paid[fid];
+  }
+  return { paid, received };
+}
+
 function processFacEconomy(){
   Object.keys(G.factions).forEach(fid=>{
     if(fid === 'rebel') return; // 叛乱势力不参与经济结算
@@ -881,7 +908,7 @@ function processFacEconomy(){
     const suzerainFid = getSuzerain(fid);
     if(suzerainFid && G.factions[suzerainFid]){
       const _tr = getTributeRates(suzerainFid);
-      const tributeGold = Math.floor(goldIncome * _tr.gold); // 对本旬收入而非存量
+      const tributeGold = getGoldTributeDue(suzerainFid, goldIncome); // 对本旬收入而非存量
       const actualTribute = Math.min(tributeGold, Math.max(0, fac.res.gold)); // ★ v149fix: 不超过现有金
       fac.res.gold = Math.max(0, fac.res.gold - actualTribute);
       G.factions[suzerainFid].res.gold += actualTribute;

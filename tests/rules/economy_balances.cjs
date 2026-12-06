@@ -6,7 +6,7 @@ const { boot } = require('./economy_harness.cjs');
 function taxes(window, state) {
   const faction = state.factions.shu;
   const initial = faction.res.gold;
-  const changes = ['low', 'norm', 'heavy'].map(tax => {
+  const settleTaxes = () => ['low', 'norm', 'heavy'].map(tax => {
     faction.res.gold = initial;
     window.setTax(tax);
     window.processFacEconomy();
@@ -14,7 +14,11 @@ function taxes(window, state) {
     window.processUnitSalary();
     return [afterEconomy - initial, afterEconomy - faction.res.gold, faction.res.gold - initial];
   });
-  assert.deepEqual(changes, [[74, 75, -1], [197, 75, 122], [368, 75, 293]]);
+  const withTribute = settleTaxes();
+  assert.deepEqual(withTribute, [[75, 75, 0], [198, 75, 123], [369, 75, 294]]);
+  window.playerReleaseVassal('shu', 'nanman');
+  const withoutTribute = settleTaxes();
+  assert.deepEqual(withoutTribute, [[74, 75, -1], [197, 75, 122], [368, 75, 293]]);
 
   faction.res.gold = 25;
   window.processUnitSalary();
@@ -24,7 +28,7 @@ function taxes(window, state) {
   faction.res.gold = 75;
   window.processUnitSalary();
   assert.deepEqual([faction.res.gold, faction._salaryDebt, faction._salaryDebtTurns], [0, 0, 0]);
-  return { changes, shortPay: 25, fullPay: 75 };
+  return { withTribute, withoutTribute, shortPay: 25, fullPay: 75 };
 }
 
 function tribute(window, state) {
