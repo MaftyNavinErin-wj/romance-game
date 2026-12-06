@@ -977,6 +977,13 @@ function stratSpy(target, genName){
   renderRight();
 }
 
+function _applyCityRumor(city){
+  const previousMorale = city.morale ?? 50;
+  city.morale = Math.max(0, previousMorale - 20);
+  const loss = previousMorale - city.morale;
+  return loss ? `民心 -${Math.round(loss)}` : '民心不变';
+}
+
 // ── 计谋：散布谣言（目标城市民心-20）── target: 势力fid；cityId: 指定城市id
 function stratRumor(target, cityId){
   const fid = G.playerFac;
@@ -991,8 +998,8 @@ function stratRumor(target, cityId){
   safeSub(fac.res, 'gold', 600);
   const rate = _useStrategyRate(fid, 0.45);
   if(Math.random()<rate){
-    city.morale = Math.max(0, (city.morale||50) - 20);
-    log(`📢 谣言四起！${getFactionDef(target)?.name} ${city.name} 民心 -20（现${Math.round(city.morale)}）`,'diplo');
+    const moraleText = _applyCityRumor(city);
+    log(`📢 谣言四起！${getFactionDef(target)?.name} ${city.name} ${moraleText}（现${Math.round(city.morale)}）`,'diplo');
   } else {
     fac.res.gold += 300;
     log(`❌ 谣言失败，退300金`,'diplo');
@@ -1996,8 +2003,8 @@ function _execSchemeRumor(fid, act) {
   safeSub(fac.res, 'gold', 600);
   const rate = _useStrategyRate(fid, 0.45);
   if (Math.random() < rate) {
-    city.morale = Math.max(0, (city.morale || 50) - 20);
-    log(`📢 [AI] ${getFactionDef(fid)?.name}散布谣言！${city.name}民心-20`, 'diplo');
+    const moraleText = _applyCityRumor(city);
+    log(`📢 [AI] ${getFactionDef(fid)?.name}散布谣言！${city.name}${moraleText}`, 'diplo');
   } else {
     fac.res.gold += 300;
     log(`❌ [AI] ${getFactionDef(fid)?.name}散布谣言失败`, 'diplo');

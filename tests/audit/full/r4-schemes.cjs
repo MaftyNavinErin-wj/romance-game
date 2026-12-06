@@ -56,6 +56,38 @@ async function main() {
     assert.deepEqual(keptSquads, fixture.otherSquads);
     assert.match(log, /愤而下野/);
     console.log('PASS 反间计下野清算', JSON.stringify(state));
+
+    for (const [before, expected] of [[0, 0], [10, 0], [60, 40]]) {
+      const previousGold = await page.evaluate(({ city, morale }) => {
+        G.cities[city].morale = morale;
+        G.strategyCD.wei.rumor = 0;
+        renderRight();
+        return G.factions.wei.res.gold;
+      }, { city: fixture.city, morale: before });
+      await page.locator('#rum-city-shu').selectOption(fixture.city);
+      await page.locator('button[onclick^="stratRumor(\'shu\'"]').click();
+      const rumor = await page.evaluate(city => ({
+        morale: G.cities[city].morale,
+        gold: G.factions.wei.res.gold,
+        cooldown: G.strategyCD.wei.rumor,
+        log: G.logs[0]?.msg,
+      }), fixture.city);
+      assert.equal(rumor.morale, expected);
+      assert.equal(rumor.gold, previousGold - 600);
+      assert.equal(rumor.cooldown, 6);
+      const expectedLog = before === 0 ? '民心不变' : `民心 -${before - expected}`;
+      assert.ok(rumor.log.includes(expectedLog));
+    }
+
+    const ai = await page.evaluate(city => {
+      G.cities[city].morale = 0;
+      G.strategyCD.wu.rumor = 0;
+      G.factions.wu.res.gold = 600;
+      const applied = _execSchemeRumor('wu', { target: 'shu', city });
+      return { applied, morale: G.cities[city].morale, gold: G.factions.wu.res.gold, cooldown: G.strategyCD.wu.rumor };
+    }, fixture.city);
+    assert.deepEqual(ai, { applied: true, morale: 0, gold: 0, cooldown: 6 });
+    console.log('PASS 散布谣言保留零民心并正确下限结算');
   } finally {
     await browser.close();
   }
