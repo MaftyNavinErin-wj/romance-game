@@ -566,6 +566,9 @@ function openRedeployModal(cityId, firstPoolIdx){
   if(entry.readyTurn && entry.readyTurn > G.turn){
     showNotif(`兵员行军中，还需${entry.readyTurn - G.turn}旬抵达`,'warn'); return;
   }
+  if(entry.genName && getDeployedGens(G.playerFac).has(entry.genName)){
+    showNotif(`${entry.genName}已有任务，暂不可重编`,'warn'); return;
+  }
   // 根据点击的条目类型预填
   const s0 = {gen:null, retPoolIdx:-1, auxPoolIdx:-1};
   if(entry.genName){
@@ -784,12 +787,16 @@ function _confirmRedeploy(){
 
   const squads=[];
   const removeIndices=[];
+  const deployed=getDeployedGens(G.playerFac);
   for(let i=0;i<3;i++){
     const s=_rdp.slots[i];
     if(i>0&&!s.active) continue;
     if(!s.gen) continue;
     const info=_rdpSlotInfo(s,pool);
     if(info.troops<=0) continue;
+    if(deployed.has(s.gen)){
+      showNotif(`${s.gen}已有任务，暂不可重编`,'warn'); return;
+    }
     if(s.retPoolIdx>=0 && pool[s.retPoolIdx]?.genName && pool[s.retPoolIdx].genName !== s.gen){
       showNotif(`${pool[s.retPoolIdx].genName}的部曲不可交给${s.gen}指挥`,'warn'); return;
     }
