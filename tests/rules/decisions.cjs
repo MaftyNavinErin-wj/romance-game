@@ -35,7 +35,7 @@ async function pressTurnViaTabs(page) {
     }
     await page.keyboard.press('Shift+Tab');
   }
-  console.log(`键盘焦点从 ${before} 出发，150 次 Shift+Tab 内未抵达推进一旬`);
+  assert.fail(`键盘焦点从 ${before} 出发，150 次 Shift+Tab 内未抵达推进一旬`);
 }
 
 async function trySave(page, slot) {
@@ -152,6 +152,46 @@ test('214 魏：俘虏处置期间键盘推进停在原旬', async () => {
     await page.locator('#prisonerModal').waitFor();
     await pressTurnViaTabs(page);
     assert.equal(await readTurn(page), 1);
+    await page.locator('#prisonerModal button[onclick*="release"]').click();
+    await page.locator('#prisonerModal').waitFor({ state: 'hidden' });
+    await page.locator('#btnTurn').click();
+    await page.waitForFunction(() => G.turn === 2);
+  });
+});
+
+test('214 魏：俘虏待处置时不能启动快进，处置后可快进', async () => {
+  await withGame('214', 'wei', async page => {
+    await schedulePrisoner(page);
+    await page.locator('#prisonerModal').waitFor();
+    await page.evaluate(() => fastForwardTurns(1));
+    assert.equal(await readTurn(page), 1);
+    await page.locator('#prisonerModal button[onclick*="release"]').click();
+    const result = await page.evaluate(async () => {
+      const originalRunAI = runAI;
+      const originalResolve = autoResolvePendingBattle;
+      let queued = false;
+      let resolved = 0;
+      runAI = async () => {
+        await originalRunAI();
+        if (queued) return;
+        const player = G.units.find(unit => unit.fac === 'wei');
+        const enemy = G.units.find(unit => unit.fac === 'shu');
+        _pendingBattleConfirms.push({ playerSide: [player], enemySide: [enemy], nodeLabel: '快进回归测试' });
+        queued = true;
+      };
+      autoResolvePendingBattle = confirmation => {
+        if (confirmation.nodeLabel === '快进回归测试') resolved++;
+        return originalResolve(confirmation);
+      };
+      try {
+        await fastForwardTurns(2);
+        return { turn: G.turn, resolved, pending: _pendingBattleConfirms.length };
+      } finally {
+        runAI = originalRunAI;
+        autoResolvePendingBattle = originalResolve;
+      }
+    });
+    assert.deepEqual(result, { turn: 3, resolved: 1, pending: 0 });
   });
 });
 
@@ -160,12 +200,17 @@ test('214 魏：战前确认期间键盘推进停在原旬', async () => {
     await page.evaluate(() => {
       const player = G.units.find(unit => unit.fac === 'wei');
       const enemy = G.units.find(unit => unit.fac === 'shu');
+      player.squads.forEach(squad => { squad.troops = 20; });
       _pendingBattleConfirms.push({ playerSide: [player], enemySide: [enemy], nodeLabel: '回归测试' });
       _showNextBattleConfirm();
     });
     await page.locator('#battleConfirmModal').waitFor();
     await pressTurnViaTabs(page);
     assert.equal(await readTurn(page), 1);
+    await page.locator('#battleConfirmModal').getByRole('button', { name: /撤退/ }).click();
+    await page.locator('#battleConfirmModal').waitFor({ state: 'hidden' });
+    await page.locator('#btnTurn').click();
+    await page.waitForFunction(() => G.turn === 2);
   });
 });
 
