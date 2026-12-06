@@ -7,6 +7,13 @@ const arrival = '#siegeArrivalModal';
 const labels = ['⚔ 直接攻城', '🏰 围而不攻'];
 const aftermath = '#genericModal button[onclick^="_onSiegeAftermath"]';
 
+async function startWei(page) {
+  await page.locator('#titleScreen .primary').click();
+  await page.locator('[onclick="onScenarioSelect(\'214\')"]').click();
+  await page.locator('[onclick="startAs(\'wei\',\'214\')"]').click();
+  if (await page.locator('.tut-skip').isVisible()) await page.locator('.tut-skip').click();
+}
+
 async function showChoices(page) {
   await page.locator(arrival).waitFor();
   assert.deepEqual((await page.locator(`${arrival} button`).allTextContents()).map(s => s.trim()), labels);
@@ -33,10 +40,7 @@ async function run({ deferred, attack }) {
   const { browser, page: first } = await launchGame('../../audit/full/siege-arrival-browser');
   let page = first;
   try {
-    await page.locator('#titleScreen .primary').click();
-    await page.locator('[onclick="onScenarioSelect(\'214\')"]').click();
-    await page.locator('[onclick="startAs(\'wei\',\'214\')"]').click();
-    if (await page.locator('.tut-skip').isVisible()) await page.locator('.tut-skip').click();
+    await startWei(page);
     await saveSlot(page, 1);
     await page.evaluate(async () => {
       const key = SAVE_KEY_PREFIX + 1;
@@ -76,6 +80,13 @@ async function run({ deferred, attack }) {
     assert.deepEqual(await snapshot(page, unitId), before);
     await page.locator('#btnTurn').press('Enter');
     assert.deepEqual(await snapshot(page, unitId), before);
+    if (!deferred) {
+      await page.evaluate(() => switchTab('stats'));
+      await page.locator('#btnFastForward').press('Enter');
+      await page.waitForFunction(() => !_fastForward && !document.getElementById('btnTurn').disabled);
+      await showChoices(page);
+      assert.deepEqual(await snapshot(page, unitId), before);
+    }
 
     const stale = await page.locator(`${arrival} button`).first().elementHandle();
     await page.locator(`${arrival} button`).nth(attack ? 0 : 1).click();
@@ -116,7 +127,50 @@ async function run({ deferred, attack }) {
   }
 }
 
+async function fastForwardArrival() {
+  const { browser, page } = await launchGame('../../audit/full/siege-arrival-browser');
+  try {
+    await startWei(page);
+    await page.locator('.tab[onclick*="stats"]').click();
+    await page.locator('#ffSelect').selectOption('5');
+    await page.evaluate(() => {
+      const unit = G.units.find(u => u.fac === 'wei');
+      const { q, r } = CITY_MAP.shangyong;
+      const adjacent = hexNeighbors(q, r).find(({ col, row }) => !isWaterHex(col, row));
+      Object.assign(unit, {
+        hq: adjacent.col, hr: adjacent.row, status: 'march', mobilizingTurns: 0,
+        hexPath: [{ col: q, row: r }],
+      });
+      G.diplo['wei-shu'].status = G.diplo['shu-wei'].status = 'enemy';
+      window.siegeFastForwardTrace = [];
+      const move = processUnitMovement;
+      processUnitMovement = function () {
+        move();
+        window.siegeFastForwardTrace.push({
+          turn: G.turn, fastForward: _fastForward, status: unit.status,
+          target: unit.siegeTarget ?? null, pending: _pendingSiegeArrival,
+          modal: !!document.getElementById('siegeArrivalModal'),
+        });
+      };
+    });
+    await page.locator('#btnFastForward').click();
+    await page.waitForFunction(() => !_fastForward && !document.getElementById('btnTurn').disabled);
+    const { turn, trace } = await page.evaluate(() => ({ turn: G.turn, trace: window.siegeFastForwardTrace }));
+    assert.equal(turn, 6);
+    assert.deepEqual(trace.map(step => step.turn), [2, 3, 4, 5, 6]);
+    assert.deepEqual(trace[0], {
+      turn: 2, fastForward: true, status: 'siege', target: 'shangyong', pending: null, modal: false,
+    });
+    assert.ok(trace.every(step => step.fastForward && !step.pending && !step.modal));
+    assert.equal(await page.locator(arrival).count(), 0);
+    console.log(JSON.stringify({ fastForwardArrival: trace }));
+  } finally {
+    await browser.close();
+  }
+}
+
 (async () => {
   await run({ deferred: false, attack: false });
   await run({ deferred: true, attack: true });
+  await fastForwardArrival();
 })().catch(error => { console.error(error); process.exitCode = 1; });
