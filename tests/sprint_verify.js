@@ -261,10 +261,10 @@ const VERIFIES = [
       // 调 rejectPeaceOffer 应退 700 → gold = 1700
       G.diplo[fid+'-'+from].rel = 30;
       G.diplo[from+'-'+fid].rel = 30;
-      // rejectPeaceOffer 内会触发 closeModal/_checkPendingCourtAfterPopup 但不应 throw
-      try {
-        win.rejectPeaceOffer(from);
-      } catch(e){ /* DOM modal closeModal 在 jsdom 可能 no-op, 不阻断 */ }
+      win.showDiploSueForPeace({ from, to: fid });
+      const reject = win.document.querySelector(`#genericModalBody [onclick="rejectPeaceOffer('${from}')"]`);
+      if(!reject) return { passed: false, detail: 'missing peace offer reject button' };
+      reject.click();
       const goldA = G.factions[from].res.gold;
       return goldA === 1700
         ? { passed: true }
@@ -1961,34 +1961,24 @@ const VERIFIES = [
   },
   {
     id: 'scenario-1c-d-getWildGenDef-used',
-    name: '1c-d: getWildGenDef() 实际 call sites = 9 (1c-d migration; 排除注释 + accessor 自身定义)',
-    fn(G, win){
-      const fsM = require('fs'), pathM = require('path');
-      function walkSrc(dir, acc){
-        for(const ent of fsM.readdirSync(dir, { withFileTypes: true })){
-          const full = pathM.join(dir, ent.name);
-          if(ent.isDirectory()) walkSrc(full, acc);
-          else if(ent.name.endsWith('.js')) acc.push(full);
-        }
-        return acc;
+    name: '1c-d: 原迁移调用仍用 getWildGenDef，读档另恢复事件武将引用',
+    fn(){
+      const consumers = {
+        'src/chains/general.js': 5,
+        'src/data/events.js': 2,
+        'src/dev/audit.js': 1,
+        'src/render/ui_panels.js': 1,
+      };
+      const readCode = rel => fs.readFileSync(path.resolve(__dirname, '..', rel), 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+      for(const [rel, expected] of Object.entries(consumers)){
+        const calls = readCode(rel).match(/\bgetWildGenDef\s*\(/g) || [];
+        if(calls.length < expected) return { passed: false, detail: rel + ': expected at least ' + expected + ' calls' };
       }
-      // codex trial 1 P2/P3 fix: strip comments + exclude accessor self-def
-      const ALLOWLIST = new Set([
-        'src/core/scenario_accessors.js',  // accessor 定义本身, getWildGenDef 内 1 用 ≠ migration
-      ]);
-      const files = walkSrc(pathM.resolve(__dirname, '..', 'src'), []);
-      let total = 0;
-      for(const f of files){
-        const rel = pathM.relative(pathM.resolve(__dirname, '..'), f).replace(/\\/g, '/');
-        if(ALLOWLIST.has(rel)) continue;
-        const src = fsM.readFileSync(f, 'utf8');
-        // strip /* ... */ + // line comments
-        const codeOnly = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
-        const m = codeOnly.match(/\bgetWildGenDef\s*\(/g) || [];
-        total += m.length;
-      }
-      if(total !== 9) return { passed: false, detail: `getWildGenDef call sites=${total} (expected 9 1c-d migration sites)` };
-      return { passed: true, detail: `${total} call sites (strict count)` };
+      const restoresEventGeneral = /ctx\.wildGen\s*=\s*getWildGenDef\(ctx\.wildName\)/.test(readCode('src/core/persist.js'));
+      return restoresEventGeneral
+        ? { passed: true }
+        : { passed: false, detail: 'saved event wild general reference not restored' };
     },
   },
   // ── 阶段 1c-c FAC[ + Object.<*>(FAC) migration ───────────────────────
@@ -2082,10 +2072,10 @@ const VERIFIES = [
     id: 'scenario-1a3-validator-tool-pass',
     name: 'tests/verify_scenario_214.js validator 在当前 SCENARIO_214 上 0 errors (warnings 允许)',
     fn(G, win){
-      const { execSync } = require('child_process');
+      const { execFileSync } = require('child_process');
       const pathM = require('path');
       try {
-        const out = execSync('node ' + pathM.resolve(__dirname, 'verify_scenario_214.js'), {
+        const out = execFileSync(process.execPath, [pathM.resolve(__dirname, 'verify_scenario_214.js')], {
           cwd: pathM.resolve(__dirname, '..'),
           encoding: 'utf8',
           stdio: ['ignore','pipe','pipe'],
@@ -2094,7 +2084,7 @@ const VERIFIES = [
         if(out.indexOf('PASS') < 0) return { passed: false, detail: 'no PASS marker in output' };
         return { passed: true };
       } catch(e){
-        return { passed: false, detail: 'validator FAIL: ' + (e.stdout || '').slice(-400) };
+        return { passed: false, detail: 'validator FAIL: ' + (e.stderr || e.stdout || e.message).slice(-400) };
       }
     },
   },
@@ -2150,7 +2140,7 @@ async function main(){
   });
 
   const win = dom.window;
-  await waitFor(() => typeof win.initGame === 'function', 10000);
+  await waitFor(() => win.document.readyState === 'complete' && typeof win.initGame === 'function', 10000);
 
   // expose helpers (跟 smoke.js 同模式) — 把 sprint 内 src/chains 的全局 function
   // 都通过 window.<name> 暴露出来。模板假设它们都是 hoisted top-level function
