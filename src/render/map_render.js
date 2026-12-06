@@ -205,7 +205,7 @@ function renderMap(){
   }
 
   let h = `<defs>
-    ${mapRegionView?.id==='qinling'?qinlingUnitDefs():''}
+    ${mapRegionView?qinlingUnitDefs():''}
     <filter id="glow"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     <filter id="glow2"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     <marker id="arrowhead" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto">
@@ -333,10 +333,10 @@ function renderUnitsOnMap(mode = 'all'){
   let h='';
   const pFog = G.fog?.[G.playerFac];
   const byPos = {};
-  const qinling=mapRegionView?.id==='qinling'&&renderIcons;
-  const svg=qinling?document.getElementById('mapSvg'):null;
-  const figureScale=qinling?Math.max(1,650/Math.max(1,svg.clientWidth))/_mapScale:0;
-  const frameTime=qinling?svg.getCurrentTime():0;
+  const regionalUnits=mapRegionView&&renderIcons;
+  const svg=regionalUnits?document.getElementById('mapSvg'):null;
+  const figureScale=regionalUnits?Math.max(1,650/Math.max(1,svg.clientWidth))/_mapScale:0;
+  const frameTime=regionalUnits?svg.getCurrentTime():0;
   G.units.forEach(u => {
     // C4: 隐藏迷雾中的非己方部队
     if (pFog && u.fac !== G.playerFac && !canSeeFactionData(G.playerFac, u.fac)) {
@@ -364,7 +364,7 @@ function renderUnitsOnMap(mode = 'all'){
 
     const fanSpacing = 14;
     const invS = 1/_mapScale;
-    const offsetX = (stackIdx-(stackCount-1)/2)*(qinling?30*figureScale:fanSpacing*invS);
+    const offsetX = (stackIdx-(stackCount-1)/2)*(regionalUnits?30*figureScale:fanSpacing*invS);
     let px = pos.x + offsetX;
     let py = pos.y;
 
@@ -391,7 +391,7 @@ function renderUnitsOnMap(mode = 'all'){
     const _scoutInt = isEnemy ? getScoutINT(unit) : 99;
     const dispName = isEnemy && _scoutInt < 60 ? '？？' : (gname.length>2?gname.slice(0,2):gname);
     const troopStr = isEnemy ? fuzzyTroopDisplay(total, _scoutInt) : (total>=10000?(total/10000).toFixed(1)+'万':fmt(total));
-    if(qinling){
+    if(regionalUnits){
       const flagColor=unit.fac==='dongzhuo'?'#913b31':'color-mix(in srgb,'+col+' 72%,#453625)';
       h+=`<g class="unit-g" transform="translate(${px.toFixed(2)},${py.toFixed(1)})"
         onclick="onUnitLeftClick('${unit.id}',event)" oncontextmenu="onUnitRightClick('${unit.id}',event)"

@@ -3,8 +3,10 @@
 let mapRegionView = null;
 let showOriginalQinling = false;
 const MAP_REGIONS = {
-  jianghan: {name:'江汉',image:'prototypes/corridor/jianghan.webp',aspect:1536/1024,
+  jianghan: {name:'江汉',image:'prototypes/corridor/jianghan-plain.webp',aspect:1536/1024,
     cityIds:['xiangyang','jingzhou','wuchang'],rect:jianghanRect},
+  hanvalley: {name:'汉水谷地',image:'prototypes/atlas/han-valley.webp',aspect:208/82,
+    rect:()=>({x:232,y:310,width:208,height:82})},
   qinling: {name:'秦岭',image:'prototypes/atlas/qinling-muted.webp',originalImage:'prototypes/atlas/qinling.webp',aspect:187/154,
     rect:()=>({x:193,y:193,width:187,height:154})}
 };

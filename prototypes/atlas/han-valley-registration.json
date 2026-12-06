@@ -1,0 +1,24 @@
+{
+  "image": "han-valley.webp",
+  "sha256": "d94eb1d9d50324d737f8917850c3a8585caace4ea69e13ed6342c694855d7b55",
+  "worldRect": { "x": 232, "y": 310, "width": 208, "height": 82 },
+  "imageSize": [1664, 656],
+  "pixelsPerWorldUnit": 8,
+  "anchorMethod": "World centers from atlas-data. Art centers estimated from the middle of the exterior city walls in the decoded WebP, within approximately 4 image pixels.",
+  "cities": [
+    { "id": "hanzhong", "world": [248, 331.358], "artPixel": [124, 170] },
+    { "id": "shangyong", "world": [320, 362.535], "artPixel": [702, 417] },
+    { "id": "nanyang", "world": [410, 331.358], "artPixel": [1423, 167] },
+    { "id": "xiangyang", "world": [419, 357.338], "artPixel": [1494, 373] }
+  ],
+  "eastRoad": {
+    "from": "shangyong", "to": "xiangyang",
+    "registeredJianghanWestEdgeWorld": [361.36, 359.44],
+    "paintedCenterAtWestEdgeWorldApprox": [361.36, 359.375],
+    "measurement": "Decoded WebP, image column 1035. The earth track center peaks at row 395 between the two darker shoulders, averaged over columns 1033-1037. Registered row is 395.52; one image pixel equals 0.125 world unit.",
+    "registeredRiverHexesOnRoad": [[43, 33], [44, 34]],
+    "paintedWaterCrossingWorldApprox": [405.2, 360.6]
+  },
+  "sourcePlates": ["qinling-muted.webp", "../corridor/jianghan-plain.webp"],
+  "composite": "Keep the west edge of Jianghan under this image while displaying the Han valley. The transition crosses terraced fields inside the Jianghan rectangle; the east approach to Xiangyang continues through the transition."
+}
