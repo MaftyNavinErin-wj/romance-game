@@ -353,6 +353,17 @@ function projectCityGentryChange(city, change, bounds = {min: 0, max: 100}){
   };
 }
 
+function formatCityGentryChange(city, projectedSupport){
+  const change = Number((projectedSupport - (city.gentry ?? 50)).toFixed(1));
+  return `豪族${change >= 0 ? '+' : ''}${change}`;
+}
+
+function describeCityGentryChange(city, delta){
+  if(!city) return '豪族+0';
+  const {support} = projectCityGentryChange(city, loyalty => loyalty + delta);
+  return formatCityGentryChange(city, support);
+}
+
 function changeCityGentry(city, delta){
   projectCityGentryChange(city, loyalty => loyalty + delta).apply();
 }

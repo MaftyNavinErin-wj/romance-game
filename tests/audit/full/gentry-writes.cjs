@@ -10,7 +10,7 @@ const cases = [
   ['214', 'wei', 'gentry_offer', 0],
 ];
 
-async function runCase(scenario, fid, eventId, option, untreated = false) {
+async function runCase(scenario, fid, eventId, option, { untreated = false, nearFloor = false } = {}) {
   const { browser, page } = await launchGame('bottom_up_county_evidence');
   try {
     await page.locator('#titleScreen .primary').click();
@@ -18,7 +18,7 @@ async function runCase(scenario, fid, eventId, option, untreated = false) {
     await page.locator(`[onclick="startAs('${fid}','${scenario}')"]`).click();
     if (await page.locator('.tut-skip').isVisible()) await page.locator('.tut-skip').click();
 
-    const cityId = await page.evaluate(({ eventId, untreated }) => {
+    const cityId = await page.evaluate(({ eventId, untreated, nearFloor }) => {
       const fid = G.playerFac;
       if (eventId === 'aftermath') {
         const cityId = 'shangyong';
@@ -32,6 +32,10 @@ async function runCase(scenario, fid, eventId, option, untreated = false) {
       Math.random = () => 0;
       const ctx = def.condition(fid);
       if (!ctx?.city) throw Error('No eligible city: ' + eventId);
+      if (nearFloor) {
+        ctx.city.counties.forEach((county, index) => { county.loyalty = index === 0 ? 0 : 2; });
+        ctx.city.gentry = _aggregateGentry(ctx.city);
+      }
       const displayed = untreated ? {
         ...def,
         choices(context) {
@@ -41,7 +45,7 @@ async function runCase(scenario, fid, eventId, option, untreated = false) {
       G._eventQueue.push({ def: displayed, fid, ctx: { ...ctx, fid }, forPlayer: true });
       _popEventQueue();
       return ctx.city.id;
-    }, { eventId, untreated });
+    }, { eventId, untreated, nearFloor });
 
     const read = p => p.evaluate(id => {
       const c = G.cities[id];
@@ -66,7 +70,7 @@ async function runCase(scenario, fid, eventId, option, untreated = false) {
     }
     const loaded = await reopenSlot(page, 1);
     const restored = await read(loaded);
-    const record = { scenario, fid, eventId, option, untreated, preview, before, after, restored, nextTurnSupport };
+    const record = { scenario, fid, eventId, option, untreated, nearFloor, preview, before, after, restored, nextTurnSupport };
     console.log(JSON.stringify(record));
     assert.equal(before.turn, restored.turn);
     assert.equal(before.weighted, before.support);
@@ -85,7 +89,16 @@ async function runCase(scenario, fid, eventId, option, untreated = false) {
     assert.equal(after.support, after.weighted);
     assert.equal(restored.support, after.support);
     assert.deepEqual(restored.counties, after.counties);
-    if (eventId === 'drought') assert.ok(Math.abs(nextTurnSupport - after.support) < 2);
+    if (eventId === 'drought') {
+      assert.ok(Math.abs(nextTurnSupport - after.support) < 2);
+      if (nearFloor) {
+        assert.equal(before.support, 1.4);
+        assert.equal(after.support, 0);
+        assert.ok(preview.includes('豪族-1.4'));
+      } else {
+        assert.ok(preview.includes(option === 0 ? '豪族+5' : '豪族-15'));
+      }
+    }
     return record;
   } finally {
     await browser.close();
@@ -150,7 +163,7 @@ async function runBoundaries() {
   for (const args of cases) {
     const treated = await runCase(...args);
     if (treated.eventId !== 'plague') continue;
-    const control = await runCase(...args, true);
+    const control = await runCase(...args, { untreated: true });
     assert.equal(treated.before.city, '陈留');
     assert.equal(treated.before.support, control.before.support);
     assert.equal(treated.after.support, control.after.support + 3);

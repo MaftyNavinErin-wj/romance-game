@@ -35,9 +35,9 @@ const EVENT_DEFS = [
     choices(ctx){
       const c = ctx.city;
       return [
-        { label:'① 开仓赈济', desc:`存粮×0.6（大量消耗），民心仅-2，豪族+5｜文治→仁政`,
+        { label:'① 开仓赈济', desc:`存粮×0.6（大量消耗），民心仅-2，${describeCityGentryChange(c, 5)}｜文治→仁政`,
           effect(){ c.storage=Math.max(0,Math.floor(c.storage*0.6)); c.morale=Math.max(0,c.morale-2); changeCityGentry(c, 5); applyEthosShock(ctx.fid,'civil',-3,'赈灾开仓'); }},
-        { label:'② 强征余粮', desc:`存粮×0.85，豪族-15，民心-12｜文治→暴政 权柄→集权`,
+        { label:'② 强征余粮', desc:`存粮×0.85，${describeCityGentryChange(c, -15)}，民心-12｜文治→暴政 权柄→集权`,
           effect(){ c.storage=Math.max(0,Math.floor(c.storage*0.85)); changeCityGentry(c, -15); c.morale=Math.max(0,c.morale-12); applyEthosShock(ctx.fid,'civil',4,'强征余粮'); applyEthosShock(ctx.fid,'power',2,'强征余粮'); }},
         { label:'③ 听天由命', desc:`人口×0.95，民心-8，存粮×0.8｜文治→暴政`,
           effect(){ c.pop=Math.floor(c.pop*0.95); c.morale=Math.max(0,c.morale-8); c.storage=Math.max(0,Math.floor(c.storage*0.8)); applyEthosShock(ctx.fid,'civil',2,'坐视灾民'); }},
@@ -71,7 +71,7 @@ const EVENT_DEFS = [
       const fid = ctx.fid;
       const gold = G.factions[fid]?.res?.gold ?? 0;
       return [
-        { label:'① 派医赈疫', desc:`金-300，人口×0.96，民心-5，兵源质量-5，豪族+3，不扩散｜文治→仁政${gold<300?' ⚠金不足':''}`,
+        { label:'① 派医赈疫', desc:`金-300，人口×0.96，民心-5，兵源质量-5，${describeCityGentryChange(c, 3)}，不扩散｜文治→仁政${gold<300?' ⚠金不足':''}`,
           disabled: gold<300,
           effect(){
             safeSub(G.factions[fid].res, 'gold', 300);
@@ -126,7 +126,7 @@ const EVENT_DEFS = [
       const fid = ctx.fid;
       const gold = G.factions[fid]?.res?.gold ?? 0;
       return [
-        { label:'① 征民修堤', desc:`金-200，存粮仅×0.95，民心-3，豪族-5｜文治→仁政${gold<200?' ⚠金不足':''}`,
+        { label:'① 征民修堤', desc:`金-200，存粮仅×0.95，民心-3，${describeCityGentryChange(c, -5)}｜文治→仁政${gold<200?' ⚠金不足':''}`,
           disabled: gold<200,
           effect(){
             safeSub(G.factions[fid].res, 'gold', 200);
@@ -523,11 +523,9 @@ const EVENT_DEFS = [
       const currentPrefect = c.prefect;
       const isLocalPrefect = currentPrefect && _isLocalGentryForCity(currentPrefect, c.id);
       const bounds = STAGE_GENTRY_BOUNDS[getStage(fid)] || STAGE_GENTRY_BOUNDS.regime;
-      const currentSupport = c.gentry ?? 50;
       const projectSupport = delta => {
         const {support, apply} = projectCityGentryChange(c, loyalty => loyalty + delta, bounds);
-        const change = Number((support - currentSupport).toFixed(1));
-        return {desc: `豪族${change >= 0 ? '+' : ''}${change}`, apply};
+        return {desc: formatCityGentryChange(c, support), apply};
       };
       const accept = projectSupport(8);
       const replacePrefect = projectSupport(3);
@@ -676,7 +674,7 @@ const EVENT_DEFS = [
               G._eventPromises.push({genName:singleName,fid,type:'C2_office',promisedAt:G.turn,deadline:G.turn+3,penalty:-5});
             }
           }},
-        { label:'③ 以能力论官', desc:`该派系全体忠-5，相关城市豪族各-5，寒门忠+3`,
+        { label:'③ 以能力论官', desc:`该派系全体忠-5，相关城市各县豪族-5（限0–100），寒门忠+3`,
           effect(){
             const inf = calcFactionInfluence(fid);
             const facGens = inf.factions[ctx.facId]?.gens || [];
@@ -749,8 +747,8 @@ const EVENT_DEFS = [
       const canPromote = avail.length > 0 && !hasChangedDutyThisTurn(ctx.complainerName);
       return [
         { label:'① 破格提拔', desc:canPromote
-            ? `${ctx.complainerName}封官忠+15，全体寒门忠+3，相关城市豪族-3`
-            : `${ctx.complainerName}忠+15，全体寒门忠+3，豪族-3，3旬内须为其封官（否则忠-10）`,
+            ? `${ctx.complainerName}封官忠+15，全体寒门忠+3，治下各县豪族-3（限0–100）`
+            : `${ctx.complainerName}忠+15，全体寒门忠+3，治下各县豪族-3（限0–100），3旬内须为其封官（否则忠-10）`,
           effect(){
             if(G.genLoyalty[ctx.complainerName]!==undefined) G.genLoyalty[ctx.complainerName]=Math.min(100,G.genLoyalty[ctx.complainerName]+15);
             if(G.loyaltyAccum) G.loyaltyAccum[ctx.complainerName]=G.genLoyalty[ctx.complainerName];
@@ -836,14 +834,14 @@ const EVENT_DEFS = [
         .sort((a,b)=>b.pol-a.pol)[0];
       const canReplace = best && !hasChangedDutyThisTurn(c.prefect);
       return [
-        { label:'① 拨款安抚', desc:`金-400，豪族+15，民心+5${gold<400?' ⚠金不足':''}`,
+        { label:'① 拨款安抚', desc:`金-400，${describeCityGentryChange(c, 15)}，民心+5${gold<400?' ⚠金不足':''}`,
           disabled: gold<400,
           effect(){
             safeSub(G.factions[fid].res, 'gold', 400);
             changeCityGentry(c, 15);
             c.morale = Math.min(100, c.morale+5);
           }},
-        { label:'② 换本地士族太守', desc:`豪族+12${canReplace?'':' ⚠本旬无可任免人选'}`,
+        { label:'② 换本地士族太守', desc:`${describeCityGentryChange(c, 12)}${canReplace?'':' ⚠本旬无可任免人选'}`,
           disabled: !canReplace,
           effect(){
             if(!setPrefect(c.id, best.name)) return;
@@ -1573,7 +1571,7 @@ const EVENT_DEFS = [
       const c = ctx.city;
       const cap = garrisonCap(c);
       return [
-        { label:'① 接纳安置', desc:`人口+8%，豪族-3，民心-3｜文治→仁政 方略→扩张`,
+        { label:'① 接纳安置', desc:`人口+8%，${describeCityGentryChange(c, -3)}，民心-3｜文治→仁政 方略→扩张`,
           effect(){
             c.pop = Math.floor(c.pop * 1.08);
             changeCityGentry(c, -3);
@@ -1588,7 +1586,7 @@ const EVENT_DEFS = [
             G.reputation[fid] = Math.max(0, (G.reputation[fid] ?? REPUTATION_DEFAULT) - 2);
             applyEthosShock(fid,'civil',2,'拒绝流民');
           }},
-        { label:'③ 择壮编军', desc:`人口+3%，城防+${Math.min(500,cap-(c.garrison||0))}，豪族-5，民心-5｜武略→铁血`,
+        { label:'③ 择壮编军', desc:`人口+3%，城防+${Math.min(500,cap-(c.garrison||0))}，${describeCityGentryChange(c, -5)}，民心-5｜武略→铁血`,
           effect(){
             c.pop = Math.floor(c.pop * 1.03);
             c.garrison = Math.min(cap, (c.garrison||0) + 500);
@@ -1644,7 +1642,7 @@ const EVENT_DEFS = [
           effect(){
             applyBase();
           }},
-        { label:'③ 开市惠民', desc:`存粮-10%，民心+5，豪族+5，粮产永久+15%`,
+        { label:'③ 开市惠民', desc:`存粮-10%，民心+5，${describeCityGentryChange(c, 5)}，粮产永久+15%`,
           effect(){
             applyBase();
             c.storage = Math.max(0, Math.floor(c.storage * 0.90));
@@ -1988,9 +1986,10 @@ const EVENT_DEFS = [
             showNotif(`${name}被严惩赔偿 金-200 民心+3`,'warn');
             applyEthosShock(fid,'civil',-2,'依法严惩');
           }},
-        { label:'② 包庇压下', desc:`${ctx.cityName}民心-3，${name}忠诚+5，豪族支持-5`,
+        { label:'② 包庇压下', desc:`${ctx.cityName}民心-3，${name}忠诚+5，${describeCityGentryChange(G.cities[cid], -5)}`,
           effect(){
             const city = G.cities[cid];
+            const gentryChange = describeCityGentryChange(city, -5);
             if(city){
               city.morale = Math.max(0, (city.morale||50) - 3);
               changeCityGentry(city, -5);
@@ -1999,7 +1998,7 @@ const EVENT_DEFS = [
             if(G.loyaltyAccum) G.loyaltyAccum[name] = G.genLoyalty[name];
             addGenChronicle(name, `在${ctx.cityName}酒后伤人，主公包庇压下，士绅不满。`);
             log(`🍺 ${name}在${ctx.cityName}闯祸，主公包庇压下，士绅不满。`,'event');
-            showNotif(`包庇${name} 忠诚+5 但民心-3 豪族-5`,'warn');
+            showNotif(`包庇${name} 忠诚+5 但民心-3 ${gentryChange}`,'warn');
             applyEthosShock(fid,'power',2,'包庇武将'); applyEthosShock(fid,'civil',2,'包庇武将');
           }},
       ];
