@@ -84,6 +84,7 @@ function _serializeG(){
 function _restoreSavedEvent(evt){
   if(!evt?.ctx) return null;
   if(evt.def?.id === '_promise_reminder') return _restorePromiseReminder(evt);
+  if(evt.def?.id === '_c4_riot') return _restoreRiotNotice(evt);
   if(evt.fid !== G.playerFac) return null;
   const def = EVENT_DEFS.find(d => d.id === evt.def?.id);
   if(!def) return null;

@@ -48,6 +48,28 @@ const PROMISE_REMINDER_DEF = {
   choices(){ return [{ label:'知道了', desc:'请尽快履约', effect(){} }]; },
 };
 
+const C4_RIOT_DEF = {
+  id:'_c4_riot', category:'_sys', priority:1, cooldown:0, icon:'🔥', name:'豪族暴动',
+  narrative(ctx){ return `${ctx.genName}士族揭竿而起！城防军哗变，城中大乱。城防清零，民心骤降，百姓四散逃亡。`; },
+  choices(){ return [{label:'知道了',desc:'局势已不可挽回',effect(){}}]; },
+};
+
+function _makeRiotNotice(fid, city){
+  return { fid, def: C4_RIOT_DEF, ctx: { fid, cityId: city.id, genName: city.name } };
+}
+
+function _restoreRiotNotice(evt){
+  const {ctx} = evt;
+  if(ctx.fid !== G.playerFac || (evt.fid != null && evt.fid !== G.playerFac)) return null;
+  if(ctx.cityId != null){
+    const city = G.cities[ctx.cityId];
+    return city ? _makeRiotNotice(ctx.fid, city) : null;
+  }
+  // 旧档只有城名。只有唯一对应的城才可重建通知。
+  const matches = Object.values(G.cities).filter(city=>city.name === ctx.genName);
+  return matches.length === 1 ? _makeRiotNotice(ctx.fid, matches[0]) : null;
+}
+
 function _groupPromiseReminders(promises, groupKey){
   const grouped = new Map();
   for(const promise of promises){
@@ -160,13 +182,7 @@ function checkEventPromises(){
         projectCityGentryChange(city, () => 0).apply();
         log(`🔥 ${city.name}豪族暴动！城防清零、民心骤降、人口流失！`,'event');
         if(fid===G.playerFac && !_fastForward){
-          _showEventToPlayer({
-            def:{id:'_c4_riot',category:'_sys',priority:1,cooldown:0,icon:'🔥',name:'豪族暴动',
-              narrative(){ return `${city.name}士族揭竿而起！城防军哗变，城中大乱。城防清零，民心骤降，百姓四散逃亡。`; },
-              choices(){ return [{label:'知道了',desc:'局势已不可挽回',effect(){}}]; },
-            },
-            ctx:{fid,genName:city.name},
-          });
+          _showEventToPlayer(_makeRiotNotice(fid, city));
         }
       }
       return;
