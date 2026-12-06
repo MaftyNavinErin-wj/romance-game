@@ -7455,7 +7455,7 @@ function setCamp(uid){
   
   const name=u.squads[0]?.genName||'?';
   const loc=G.cities[curNode]?.name||'野外';
-  log(`🏕 ${name}部 于${loc}立寨扎营（耗金${CAMP_COST.gold} 木${CAMP_COST.wood}），粮耗降低`,'economy');
+  log(`🏕 ${name}部 于${loc}立寨扎营（耗金${_cc.gold} 木${_cc.wood}），粮耗降低`,'economy');
   renderAllLight();
 }
 
