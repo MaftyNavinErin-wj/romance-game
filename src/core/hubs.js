@@ -48,12 +48,14 @@ const PROMISE_REMINDER_DEF = {
   choices(){ return [{ label:'知道了', desc:'请尽快履约', effect(){} }]; },
 };
 
-function _groupPromiseReminders(promises){
-  const grouped = {};
+function _groupPromiseReminders(promises, groupKey){
+  const grouped = new Map();
   for(const promise of promises){
-    (grouped[promise.type] ||= []).push(promise);
+    const key = groupKey(promise);
+    if(!grouped.has(key)) grouped.set(key, []);
+    grouped.get(key).push(promise);
   }
-  return Object.values(grouped);
+  return [...grouped.values()];
 }
 
 function _makePromiseReminder(group){
@@ -83,7 +85,7 @@ function _restorePromiseReminder(evt){
   const promises = (G._eventPromises || []).filter(p=>
     (p.fid || G.playerFac) === G.playerFac && p.deadline >= G.turn && p.deadline <= G.turn + 1
   );
-  const matches = _groupPromiseReminders(promises).map(_makePromiseReminder)
+  const matches = _groupPromiseReminders(promises, p=>p.type).map(_makePromiseReminder)
     .filter(reminder=>reminder.ctx.genName === ctx.genName);
   return matches.length === 1 ? matches[0] : null;
 }
@@ -136,15 +138,6 @@ function checkEventPromises(){
     if((p.fid||G.playerFac) !== G.playerFac) return;
     if(G.turn === p.deadline - 1) p._remindNeeded = true;
   });
-  // 合并同类同deadline的提醒为一个弹窗
-  if(!G._pendingEvent){
-    const reminders = G._eventPromises.filter(p=>p._remindNeeded);
-    if(reminders.length){
-      _showEventToPlayer(_makePromiseReminder(_groupPromiseReminders(reminders)[0]));
-    }
-    // 清除标记
-    G._eventPromises.forEach(p=>delete p._remindNeeded);
-  }
   // 检查到期未履约
   const expired=[];
   G._eventPromises = G._eventPromises.filter(p=>{
@@ -200,4 +193,18 @@ function checkEventPromises(){
       log(`⚠ 承诺未兑现：${names.join('、')}忠诚${pen}`,'event');
     });
   }
+
+  const reminders = G._eventPromises.filter(p=>p._remindNeeded);
+  if(!reminders.length || (_fastForward && G._pendingEvent)) return;
+  // 同类、同期限合并。豪族暴动的提醒对应一座城，分别入队。
+  const groups = _groupPromiseReminders(reminders, p=>
+    JSON.stringify([p.type, p.deadline, p._c4data?.cityId])
+  );
+  reminders.forEach(p=>delete p._remindNeeded);
+  if(_fastForward){
+    _showEventToPlayer(_makePromiseReminder(groups[0]));
+    return;
+  }
+  (G._eventQueue ||= []).push(...groups.map(_makePromiseReminder));
+  _popEventQueue();
 }

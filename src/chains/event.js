@@ -438,6 +438,8 @@ function _autoResolvePlayerEvent(evt){
 function _isQueuedEventStillValid(evt){
   if(!evt || !evt.def || !evt.ctx) return false;
   if(evt.fid !== G.playerFac) return false;
+  // 承诺提醒的显示名称可能是多名武将或城名。
+  if(evt.def === PROMISE_REMINDER_DEF) return true;
   const ctx = evt.ctx;
   if(ctx.city && (!G.cities[ctx.city.id] || G.cities[ctx.city.id].fac !== G.playerFac)) return false;
   if(ctx.cityId && !G.cities[ctx.cityId]) return false;
