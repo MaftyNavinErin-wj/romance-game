@@ -1055,7 +1055,7 @@ function aiDoBuild(fid){
       // ★ v124: base加值模型 — 计算增产量=新base vs旧base经过popMult/tags后的差值
       const FARM_FLAT=[0,100,190,270];
       const ts2 = getCityStats(city.tags||[]);
-      const pm = (city.pop*(city.popQuality||80)/100)/250000;
+      const pm = (city.pop*(city.popQuality??80)/100)/250000;
       const incr = (FARM_FLAT[curLv+1] - FARM_FLAT[curLv]) * pm * ts2.foodM * 0.50;
       let s = (incr / effGoldCost) * 600;
       if(needFood) s *= 2.0;
@@ -1085,7 +1085,7 @@ function aiDoBuild(fid){
       // ★ v124: base加值模型 + 市集权重×1.3
       const MKT_FLAT=[0,40,75,105];
       const ts2 = getCityStats(city.tags||[]);
-      const pm = (city.pop*(city.popQuality||80)/100)/250000;
+      const pm = (city.pop*(city.popQuality??80)/100)/250000;
       const incr = (MKT_FLAT[curLv+1] - MKT_FLAT[curLv]) * pm * ts2.goldM;
       let s = (incr / effGoldCost) * 600 * 1.3; // ★ v124: 市集权重×1.3
       if(needGold) s *= 1.5;

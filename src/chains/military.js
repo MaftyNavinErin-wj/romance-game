@@ -301,6 +301,10 @@ const BATTLE_EXP = {
   siege_def_win: 10, siege_atk_lose: 4,
 };
 
+function calcRecruitPopQuality(city, recruitRatio){
+  return Math.max(20, (city.popQuality ?? 80) - recruitRatio * 100);
+}
+
 /**
  * 根据城市popQuality计算新兵初始等级
  * popQuality >= 80 → 5级（基准）
@@ -2386,7 +2390,7 @@ function aiDoExpand(fid){
 
       // ★ v136: 征兵惩罚大幅加重——质量×100，民心×120
       const rcRatio = expandAmt / atCity.pop;
-      atCity.popQuality = Math.max(20, (atCity.popQuality||80) - rcRatio * 100);
+      atCity.popQuality = calcRecruitPopQuality(atCity, rcRatio);
       atCity.morale = Math.max(0, (atCity.morale||50) - rcRatio * 120);
 
       // 等级加权（★ v121fix: 基于部队总兵力而非单分队）
@@ -2496,7 +2500,7 @@ function aiDoAddSquad(fid){
 
     // ★ v136: 征兵惩罚大幅加重——质量×100，民心×120
     const rcRatio = amt / atCity.pop;
-    atCity.popQuality = Math.max(20, (atCity.popQuality||80) - rcRatio * 100);
+    atCity.popQuality = calcRecruitPopQuality(atCity, rcRatio);
     atCity.morale = Math.max(0, (atCity.morale||50) - rcRatio * 120);
 
     // 等级加权（基于部队总兵力）
@@ -2784,7 +2788,7 @@ function aiDoRecruit(fid){
   city.recruitedThisTurn = true;
   // ★ v136: 征兵惩罚大幅加重——质量×100，民心×120（AI同等适用）
   const _aiRcRatio = totalNew / city.pop;
-  city.popQuality = Math.max(20, (city.popQuality||80) - _aiRcRatio * 100);
+  city.popQuality = calcRecruitPopQuality(city, _aiRcRatio);
   city.morale     = Math.max(0,  (city.morale||50)     - _aiRcRatio * 120);
 
   // ★ v114: AI征兵——当旬立即集结第一批兵

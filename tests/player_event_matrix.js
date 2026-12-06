@@ -280,7 +280,7 @@ function prepare({ id, choiceIndex }) {
       case 'envoy_visit': return [before[0] - 300, before[1] + 20];
       case 'distant_alliance': return [before[0] - 200, before[1] + 50];
       case 'three_kingdoms_settled': return 29;
-      case 'scholar_visit': return [before[0] - 100, Math.min(100, (before[1] || 80) + 3)];
+      case 'scholar_visit': return [before[0] - 100, Math.min(100, (before[1] ?? 80) + 3)];
       case 'refugee_influx': return [Math.floor(before[0] * 1.08), Math.max(0, before[1] - 3)];
       case 'harvest_bounty': return before + 0.15;
       case 'warrior_rivalry': return before + 25;

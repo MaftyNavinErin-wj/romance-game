@@ -1518,14 +1518,14 @@ const EVENT_DEFS = [
             ctx.nearbyGens.forEach(gn=>{
               ['com','war','int','pol'].forEach(s=>addStatExp(gn, s, 12.5));
             });
-            ctx.city.popQuality = Math.min(100, (ctx.city.popQuality||80)+3);
+            ctx.city.popQuality = Math.min(100, (ctx.city.popQuality??80)+3);
             applyEthosShock(fid,'civil',-2,'礼贤名士'); applyEthosShock(fid,'power',-1,'礼贤名士');
           }},
         { label:'② 请其著书', desc:`金-200，人口质量+8｜文治→仁政${gold<200?' ⚠金不足':''}`,
           disabled: gold<200,
           effect(){
             safeSub(G.factions[fid].res, 'gold', 200);
-            ctx.city.popQuality = Math.min(100, (ctx.city.popQuality||80)+8);
+            ctx.city.popQuality = Math.min(100, (ctx.city.popQuality??80)+8);
             applyEthosShock(fid,'civil',-2,'礼贤名士');
           }},
         { label:'③ 赠礼送行', desc:`金-50，信誉+3${gold<50?' ⚠金不足':''}`,
