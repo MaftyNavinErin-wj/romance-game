@@ -60,6 +60,7 @@ function initGame(scenarioId){
   // 原位替换字段，已经持有 G 的调用方继续看到当前局。
   Object.keys(G).forEach(k => delete G[k]);
   Object.assign(G, initial);
+  _restoreClaudeAISaveState();
 
   // 1b-1: scenario materialize + sync top-level FAC/getScenarioFactions()/PLAYABLE_FACS/FAC_IDENTITY/ETHOS_INIT/DIPLO_INIT
   // (src/core/scenario_loader.js); 守底 invariant: sync 后值 ≡ 原 src/data/factions.js literal

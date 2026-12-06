@@ -73,6 +73,7 @@ function _serializeG(){
     _pendingVassalOffer: _pendingVassalOffer,
     _activeVassalOffer: _activeVassalOffer,
     _statsHistory: _statsHistory,
+    claudeAIState: _getClaudeAISaveState(),
     tutorialDone: G.tutorialDone || false,
     // 1d-c: facIdentity 字段删 — G.facIdentity 现 runtime mutable on G, 已随 snap 自动序列化.
     // 旧存档 (v172-v181 格式) 仍带 meta.facIdentity, _deserializeG 兼容 overlay (见下).
@@ -119,6 +120,7 @@ function _deserializeG(jsonStr){
   // 恢复G的所有字段
   Object.keys(G).forEach(k => delete G[k]);
   Object.assign(G, snap);
+  _restoreClaudeAISaveState(meta.claudeAIState);
   // 早期版本在两份战报之间暂存单个城市 ID。
   if(typeof G._pendingSiegeAftermath === 'string'){
     G._pendingSiegeAftermath = [G._pendingSiegeAftermath];
