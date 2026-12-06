@@ -359,14 +359,37 @@ function openStrategistModal(){
 }
 
 // ── 外交弹窗 ──
+function _resumeEnvoyIntel(delay = 0){
+  const report = G._activeEnvoyIntel;
+  if(!report) return;
+  if(delay){
+    const epoch = _claudeAIGameEpoch;
+    setTimeout(() => {
+      if(epoch !== _claudeAIGameEpoch || G._activeEnvoyIntel !== report) return;
+      try { _resumeEnvoyIntel(); }
+      catch(e) { console.error('弹窗链异常:envoy', e); }
+    }, delay);
+    return;
+  }
+  if(_fastForward || G._pendingEvent || G._eventQueue?.length || _hasUnresolvedPlayerDecision()
+    || _pendingSiegeArrival || _currentBattleReport || _battleReports.length || G._pendingSiegeAftermath?.length
+    || _activePeaceOffer || _activeVassalOffer || _activeCourtCouncil || document.getElementById('_envoyModal')) return;
+  _showEnvoyIntelModal(report.targetFid, report.text);
+}
+
+function _closeEnvoyIntelModal(){
+  G._activeEnvoyIntel = null;
+  document.getElementById('_envoyModal')?.remove();
+}
+
 function _showEnvoyIntelModal(targetFid, intelText){
   const col = getFactionDef(targetFid)?.color || '#6b5530';
-  const html = `<div style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(20,16,10,.55);z-index:500;display:flex;align-items:center;justify-content:center" id="_envoyModal" onclick="if(event.target===this)this.remove()">
+  const html = `<div style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(20,16,10,.55);z-index:500;display:flex;align-items:center;justify-content:center" id="_envoyModal" onclick="if(event.target===this)_closeEnvoyIntelModal()">
     <div style="background:rgba(245,238,225,.97);border:2px solid ${col};border-radius:5px;padding:20px 24px;max-width:420px;width:90%;box-shadow:0 4px 20px rgba(0,0,0,.25)">
       <div style="font-family:'Noto Serif SC',serif;font-size:13px;color:${col};font-weight:600;margin-bottom:12px;border-bottom:1px solid rgba(80,65,40,.15);padding-bottom:8px">🏛 通使·${getFactionDef(targetFid)?.full}情报</div>
       <div style="font-size:11px;color:rgba(92,74,50,.80);line-height:1.9;white-space:pre-line">${intelText}</div>
       <div style="text-align:center;margin-top:16px">
-        <button onclick="document.getElementById('_envoyModal').remove()" style="padding:5px 24px;font-size:11px;background:rgba(80,65,40,.12);color:rgba(92,74,50,.8);border:1px solid rgba(80,65,40,.2);border-radius:3px;cursor:pointer">知悉</button>
+        <button onclick="_closeEnvoyIntelModal()" style="padding:5px 24px;font-size:11px;background:rgba(80,65,40,.12);color:rgba(92,74,50,.8);border:1px solid rgba(80,65,40,.2);border-radius:3px;cursor:pointer">知悉</button>
       </div>
     </div>
   </div>`;

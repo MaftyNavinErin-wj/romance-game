@@ -149,7 +149,10 @@ function _checkPendingCourtAfterPopup(delay = 400){
     showNextPrisonerModal();
     if(G._pendingPrisoners.length) return;
   }
-  if(!window._pendingCourtCouncil) return;
+  if(!window._pendingCourtCouncil){
+    _resumeEnvoyIntel();
+    return;
+  }
   const council = {proposals: window._pendingCourtCouncil, selected: []};
   window._pendingCourtCouncil = null;
   _activeCourtCouncil = council;

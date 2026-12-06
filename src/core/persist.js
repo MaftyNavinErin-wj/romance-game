@@ -334,5 +334,7 @@ function _deserializeG(jsonStr){
     document.getElementById('eventModal').style.display = 'none';
     _popEventQueue(); // 两个事件之间存档时，直接展示队首。
   }
+  document.getElementById('_envoyModal')?.remove();
   _restoreDiplomacyDecisions();
+  _resumeEnvoyIntel();
 }

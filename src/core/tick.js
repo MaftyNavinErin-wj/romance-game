@@ -327,6 +327,10 @@ async function nextTurn(){
     if(!_currentBattleReport && !_battleReports.length) _showPendingSiegeAftermath();
     return;
   }
+  if(!_fastForward && G._activeEnvoyIntel){
+    _resumeEnvoyIntel();
+    return;
+  }
   // ★ v119: 胜利/失败后阻止推进（快进模式除外，允许继续观战）
   if(!_fastForward && G._victoryShown) return;
   // ★ perf: 旬切换只失效动态缓存，保留地图SVG骨架；renderMap增量刷新迷雾/城市/部队层。
@@ -693,7 +697,9 @@ async function nextTurn(){
       const chosen = _aiCourtSelect(G.playerFac, p);
       _applyCourtDecisions(G.playerFac, p, chosen);
     }
-    if(G._pendingEnvoyIntel) G._pendingEnvoyIntel = []; // ★ v164: 快进时清空通使情报
+    G._pendingEnvoyIntel = []; // ★ v164: 快进时清空通使情报
+    G._activeEnvoyIntel = null;
+    document.getElementById('_envoyModal')?.remove();
     ov.classList.remove('show');
     return;  // 不 renderAll，不弹弹窗，由 fastForwardTurns 最后统一 render
   }
@@ -746,16 +752,14 @@ async function nextTurn(){
     _hasPopupQueued = true;
   }
   // ★ v164: 通使情报弹窗（使者上旬派出，本旬归来报告）
-  if(G._pendingEnvoyIntel && G._pendingEnvoyIntel.length && !_hasPopupQueued){
-    const pending = G._pendingEnvoyIntel.filter(p=>p.turn < G.turn); // 上旬派出的
-    G._pendingEnvoyIntel = G._pendingEnvoyIntel.filter(p=>p.turn >= G.turn);
-    if(pending.length){
-      const p = pending[0]; // 一次弹一个
-      if(pending.length > 1) G._pendingEnvoyIntel.push(...pending.slice(1).map(x=>({...x,turn:x.turn}))); // 剩余下旬继续弹
-      const intel = _buildEnvoyIntel(G.playerFac, p.targetFid);
-      setTimeout(()=>{ try{_showEnvoyIntelModal(p.targetFid, intel);}catch(e){console.error('弹窗链异常:envoy',e);} }, 800);
-      log(`📜 通使${getFactionDef(p.targetFid)?.full}的使者归来，带回情报。`,'diplo');
-    }
+  if(_hasPopupQueued || _pendingPeaceOffer || _pendingVassalOffer || window._pendingCourtCouncil) return;
+  const index = G._pendingEnvoyIntel?.findIndex(report => report.turn < G.turn);
+  if(index >= 0){
+    const {targetFid} = G._pendingEnvoyIntel[index];
+    G._activeEnvoyIntel = {targetFid, text: _buildEnvoyIntel(G.playerFac, targetFid)};
+    G._pendingEnvoyIntel.splice(index, 1); // 每旬只排一份
+    log(`📜 通使${getFactionDef(targetFid)?.full}的使者归来，带回情报。`,'diplo');
+    _resumeEnvoyIntel(800);
   }
 }
 
