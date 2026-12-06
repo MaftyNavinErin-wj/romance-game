@@ -1,10 +1,11 @@
 // The regional plate and the national map share world coordinates and the current game.
 // Only the camera is saved when switching views.
 let mapRegionView = null;
+let showOriginalQinling = false;
 const MAP_REGIONS = {
   jianghan: {name:'江汉',image:'prototypes/corridor/jianghan.webp',aspect:1536/1024,
     cityIds:['xiangyang','jingzhou','wuchang'],rect:jianghanRect},
-  qinling: {name:'秦岭',image:'prototypes/atlas/qinling.webp',aspect:187/154,
+  qinling: {name:'秦岭',image:'prototypes/atlas/qinling-muted.webp',originalImage:'prototypes/atlas/qinling.webp',aspect:187/154,
     rect:()=>({x:193,y:193,width:187,height:154})}
 };
 
@@ -40,6 +41,7 @@ function setMapRegion(id) {
     svg.style.setProperty('--region-fit-height', 100/region.aspect + 'cqw');
   }
   document.body.classList.toggle('map-region-open', !!mapRegionView);
+  document.getElementById('qinling-palette').hidden = id !== 'qinling';
   for (const [key,region] of Object.entries(MAP_REGIONS)) {
     const button = document.getElementById('region-'+key);
     button.textContent = id === key ? '全国图' : region.name;
@@ -54,7 +56,19 @@ function setMapRegion(id) {
 
 function regionTerrainLayer() {
   const {id,rect:{x,y,width,height}} = mapRegionView;
-  return `<image id="${id}-ground" href="${MAP_REGIONS[id].image}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="none" pointer-events="none"/>`;
+  return `<image id="${id}-ground" href="${regionImage(id)}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="none" pointer-events="none"/>`;
+}
+
+function regionImage(id) {
+  const region = MAP_REGIONS[id];
+  return id === 'qinling' && showOriginalQinling ? region.originalImage : region.image;
+}
+
+function compareQinlingPalette(button) {
+  if (mapRegionView?.id !== 'qinling') return;
+  showOriginalQinling = !showOriginalQinling;
+  document.getElementById('qinling-ground').setAttribute('href', regionImage('qinling'));
+  button.textContent = showOriginalQinling ? '看新版底色' : '看原版底色';
 }
 
 function regionCityLabels() {
@@ -70,9 +84,11 @@ function regionCityLabels() {
     const style = _cityRenderStyle(def,city,level);
     const click = style.fogKind === 'unexplored' ? 'pointer-events="none"' :
       `onclick="event.stopPropagation();handleCityClick('${id}')" style="cursor:pointer"`;
+    // Leave Chang'an's south gate free for the marching column.
+    const labelX = regionId === 'qinling' && id === 'changan' ? -9 : 0;
     return `<g class="city-g" data-city="${id}" transform="translate(${x},${y})" opacity="${style.opacity}" ${click}>
       <rect x="-6" y="-4" width="12" height="10" fill="transparent"/>
-      <text y="5.8" text-anchor="middle" font-size="2.75" font-weight="700" stroke="#342e22" stroke-width=".55" paint-order="stroke" fill="${G.selCity===id?'#ffe19b':'#fff2d3'}">${city.name}</text></g>`;
+      <text x="${labelX}" y="5.8" text-anchor="middle" font-size="2.75" font-weight="700" stroke="#342e22" stroke-width=".55" paint-order="stroke" fill="${G.selCity===id?'#ffe19b':'#fff2d3'}">${city.name}</text></g>`;
   }).join('');
 }
 
