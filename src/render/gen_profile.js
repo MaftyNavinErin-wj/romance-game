@@ -55,6 +55,8 @@ function _postFactionLabel(genName, fid){
 
 function getPostAppointmentPreview(genName, postName, fid){
   if(hasChangedDutyThisTurn(genName)) return [`${genName}本旬已任免，下一旬可再调整`];
+  const currentLoyalty = G.genLoyalty[genName];
+  const loyaltyGain = currentLoyalty === undefined ? 0 : getLoyaltyAfterPostAppointment(currentLoyalty) - currentLoyalty;
   const postDef = ALL_POSTS.find(p=>p.name===postName);
   const facLabel = _postFactionLabel(genName, fid);
   const isPrefect = Object.values(G.cities).some(c => c.fac === fid && c.prefect === genName);
@@ -68,7 +70,7 @@ function getPostAppointmentPreview(genName, postName, fid){
       : `官职提高${facLabel}话语权`;
   const lines = [
     officeLine,
-    `本人忠诚 +8，${facLabel}满意度 +2`,
+    `本人忠诚 +${loyaltyGain}，${facLabel}满意度 +2`,
     influenceLine,
     _postPreviewLeanLine(genName)
   ];

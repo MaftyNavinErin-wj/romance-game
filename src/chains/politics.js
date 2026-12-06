@@ -673,6 +673,10 @@ function reserveDutyChange(fid, ...names){
 
 const POST_APPOINTMENT_LOYALTY = 8;
 
+function getLoyaltyAfterPostAppointment(loyalty){
+  return Math.min(100, loyalty + POST_APPOINTMENT_LOYALTY);
+}
+
 /** 任命官职 */
 function appointGenPost(genName, postName, fid){
   const postDef = ALL_POSTS.find(p=>p.name===postName);
@@ -683,8 +687,8 @@ function appointGenPost(genName, postName, fid){
   delete _facInfluenceCache[fid];
   refreshPostBuffs(fid);
   // 忠诚+8
-  if(G.genLoyalty[genName]!==undefined) G.genLoyalty[genName]=Math.min(100,G.genLoyalty[genName]+POST_APPOINTMENT_LOYALTY);
-  if(G.loyaltyAccum[genName]!==undefined) G.loyaltyAccum[genName]=Math.min(100,G.loyaltyAccum[genName]+POST_APPOINTMENT_LOYALTY);
+  if(G.genLoyalty[genName]!==undefined) G.genLoyalty[genName]=getLoyaltyAfterPostAppointment(G.genLoyalty[genName]);
+  if(G.loyaltyAccum[genName]!==undefined) G.loyaltyAccum[genName]=getLoyaltyAfterPostAppointment(G.loyaltyAccum[genName]);
   // 派系事件
   const apFac = getGenFaction(genName, fid);
   if(apFac) triggerFactionEvent('appointPost', fid, {appointedFaction:apFac});
