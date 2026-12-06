@@ -12,6 +12,7 @@ async function start(page, scenario, faction) {
 
 async function arrangeLastTurn(page, defeat) {
   await page.evaluate(defeat => {
+    Math.random = () => 0.9999;
     for (const city of Object.values(G.cities)) {
       if (defeat && city.fac === 'shu') city.fac = 'wei';
       if (!defeat) city.fac = 'shu';
