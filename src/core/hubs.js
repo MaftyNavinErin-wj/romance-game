@@ -33,6 +33,61 @@
 //     - `log` / `_showEventToPlayer` / `showNotif` — 已抽通知通道(合理副作用)
 //   同 phase 2 render → mechanism 反向调用模式,(c) 已 approve。
 
+const PROMISE_DESC = {
+  'B1_deploy': '编入部队', 'B1_office': '任命官职或太守', 'B3_office': '任命官职',
+  'C2_office': '任命官职', 'C3_office': '任命官职',
+  'C4_unrest': '安抚豪族（豪族支持度≥30）',
+  'G7_deploy': '编入部队（降将试心）',
+  'G7_office': '任命官职或太守（降将试心）',
+};
+
+const PROMISE_REMINDER_DEF = {
+  id:'_promise_reminder', category:'_sys', priority:1, cooldown:0,
+  icon:'⚠', name:'承诺到期提醒',
+  narrative(ctx){ return ctx.reminderText; },
+  choices(){ return [{ label:'知道了', desc:'请尽快履约', effect(){} }]; },
+};
+
+function _groupPromiseReminders(promises){
+  const grouped = {};
+  for(const promise of promises){
+    (grouped[promise.type] ||= []).push(promise);
+  }
+  return Object.values(grouped);
+}
+
+function _makePromiseReminder(group){
+  const {type, penalty, _c4data} = group[0];
+  const what = PROMISE_DESC[type] || '履行承诺';
+  const isC4 = type === 'C4_unrest';
+  const genName = isC4
+    ? (G.cities[_c4data?.cityId]?.name || '某城')
+    : group.map(p=>p.genName).join('、');
+  const penaltyDesc = penalty ? `忠诚${penalty}` : '';
+  const reminderText = isC4
+    ? `${genName}豪族不满日益加剧，期限还剩1旬。若不${what}，将爆发豪族暴动（城防清零、民心-25、人口-5%）。`
+    : `您曾允诺为${genName}${what}，期限还剩1旬。若不履约，${genName}${penaltyDesc}。`;
+  return {
+    fid: G.playerFac,
+    def: PROMISE_REMINDER_DEF,
+    ctx: { fid: G.playerFac, genName, reminderText },
+  };
+}
+
+function _restorePromiseReminder(evt){
+  const {ctx} = evt;
+  if(ctx.fid !== G.playerFac || (evt.fid != null && evt.fid !== G.playerFac)) return null;
+  if(typeof ctx.reminderText === 'string') return {...evt, def: PROMISE_REMINDER_DEF};
+
+  // 旧档只保留了显示名称，且没有事件顶层 fid。仅从仍可核对的承诺复原。
+  const promises = (G._eventPromises || []).filter(p=>
+    (p.fid || G.playerFac) === G.playerFac && p.deadline >= G.turn && p.deadline <= G.turn + 1
+  );
+  const matches = _groupPromiseReminders(promises).map(_makePromiseReminder)
+    .filter(reminder=>reminder.ctx.genName === ctx.genName);
+  return matches.length === 1 ? matches[0] : null;
+}
+
 /** 承诺追踪检查（每旬nextTurn中调用） */
 function checkEventPromises(){
   if(!G._eventPromises) G._eventPromises=[];
@@ -77,13 +132,6 @@ function checkEventPromises(){
     });
   }
   // ★ v130: deadline前1旬提醒弹窗（仅玩家势力）
-  const PROMISE_DESC = {
-    'B1_deploy': '编入部队', 'B1_office': '任命官职或太守', 'B3_office': '任命官职',
-    'C2_office': '任命官职', 'C3_office': '任命官职',
-    'C4_unrest': '安抚豪族（豪族支持度≥30）',
-    'G7_deploy': '编入部队（降将试心）',
-    'G7_office': '任命官职或太守（降将试心）',
-  };
   G._eventPromises.forEach(p=>{
     if((p.fid||G.playerFac) !== G.playerFac) return;
     if(G.turn === p.deadline - 1) p._remindNeeded = true;
@@ -92,38 +140,7 @@ function checkEventPromises(){
   if(!G._pendingEvent){
     const reminders = G._eventPromises.filter(p=>p._remindNeeded);
     if(reminders.length){
-      // 按type分组
-      const grouped = {};
-      reminders.forEach(p=>{
-        const key = p.type;
-        if(!grouped[key]) grouped[key] = [];
-        grouped[key].push(p);
-      });
-      // 取第一组弹窗
-      const firstKey = Object.keys(grouped)[0];
-      const group = grouped[firstKey];
-      const what = PROMISE_DESC[firstKey] || '履行承诺';
-      const isC4 = firstKey==='C4_unrest';
-      const names = isC4
-        ? (G.cities[group[0]._c4data?.cityId]?.name||'某城')
-        : group.map(p=>p.genName).join('、');
-      const penaltyVal = group[0].penalty;
-      const penaltyDesc = isC4
-        ? '将爆发豪族暴动（城防清零、民心-25、人口-5%）'
-        : (penaltyVal ? `忠诚${penaltyVal}` : '');
-      _showEventToPlayer({
-        def: {
-          id:'_promise_reminder', category:'_sys', priority:1, cooldown:0,
-          icon:'⚠', name:'承诺到期提醒',
-          narrative(){ return isC4
-            ? `${names}豪族不满日益加剧，期限还剩1旬。若不${what}，${penaltyDesc}。`
-            : `您曾允诺为${names}${what}，期限还剩1旬。若不履约，${names}${penaltyDesc}。`; },
-          choices(){ return [
-            { label:'知道了', desc:'请尽快履约', effect(){} },
-          ]; },
-        },
-        ctx: { fid: G.playerFac, genName: names },
-      });
+      _showEventToPlayer(_makePromiseReminder(_groupPromiseReminders(reminders)[0]));
     }
     // 清除标记
     G._eventPromises.forEach(p=>delete p._remindNeeded);

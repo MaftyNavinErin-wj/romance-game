@@ -134,38 +134,90 @@ async function promiseReminder() {
       loyalty: 65,
       promise: { genName: '乐进', fid: 'wei', type: 'B1_office', promisedAt: 7, deadline: 10, penalty: -10 },
     });
-    const state = p => p.evaluate(() => ({
+    const secondName = await page.evaluate(() => {
+      const second = G.generals.wei.find(g => g.role !== 'ruler' && g.name !== '乐进' &&
+        !getGenPostDef(g.name) && !Object.values(G.cities).some(c => c.fac === 'wei' && c.prefect === g.name));
+      G._eventPromises.push({ ...G._eventPromises.at(-1), genName: second.name });
+      return second.name;
+    });
+    const names = ['乐进', secondName];
+    const state = p => p.evaluate(names => ({
       turn: G.turn,
-      promise: G._eventPromises.find(p => p.genName === '乐进') ?? null,
+      promises: G._eventPromises.filter(p => names.includes(p.genName)),
       reminder: document.getElementById('eventModal').style.display === 'flex'
         ? document.getElementById('eventModalBody').innerText.trim().replace(/\s+/g, ' ') : null,
       pendingId: G._pendingEvent?.def.id ?? null,
-      button: document.getElementById('btnTurn').disabled,
-    }));
-    for (const turn of [8, 9]) {
-      await page.locator('#btnTurn').click();
-      await page.waitForFunction(n => G.turn === n && !document.getElementById('btnTurn').disabled, turn);
-    }
+      confirmations: G.logs.filter(entry => entry.msg.includes('承诺到期提醒——知道了')).length,
+    }), names);
+    const advance = async (p, turn) => {
+      await p.locator('#btnTurn').click();
+      await p.waitForFunction(n => G.turn === n && !document.getElementById('btnTurn').disabled, turn);
+    };
+    await advance(page, 8);
+    await advance(page, 9);
     const live = await state(page);
     assert.equal(live.pendingId, '_promise_reminder');
-    assert.match(live.reminder, /乐进.*任命官职或太守.*期限还剩1旬.*忠诚-10/);
+    assert.deepEqual(live.promises, [afterChoice.promise, { ...afterChoice.promise, genName: secondName }]);
+    assert.ok(live.reminder.includes(names.join('、')));
+    assert.match(live.reminder, /任命官职或太守.*期限还剩1旬.*忠诚-10/);
     await page.locator('#btnTurn').press('Enter');
     assert.deepEqual(await state(page), live);
     await saveSlot(page, 1);
-    await clickChoice(page, 0);
-    const acknowledged = await state(page);
-    assert.equal(acknowledged.turn, live.turn);
-    assert.equal(acknowledged.pendingId, null);
-    assert.deepEqual(acknowledged.promise, live.promise);
-    const reopened = await reopenSlot(page, 1);
-    const loaded = await state(reopened);
-    assert.equal(loaded.turn, live.turn);
-    assert.deepEqual(loaded.promise, live.promise);
+
+    let reopened = await reopenSlot(page, 1);
+    assert.deepEqual(await state(reopened), live);
     await reopened.locator('#btnTurn').press('Enter');
-    await reopened.waitForFunction(() => !document.getElementById("btnTurn").disabled);
-    const afterAdvance = await state(reopened);
-    console.log(JSON.stringify({ reminder: { preview, afterChoice, live, acknowledged, loaded, afterAdvance } }));
-    return loaded.pendingId === live.pendingId && afterAdvance.turn === live.turn;
+    assert.deepEqual(await state(reopened), live);
+
+    // Keep the genuine save contents and remove only the fields absent in old reminder snapshots.
+    await reopened.evaluate(async () => {
+      const { value } = await _store.get(SAVE_KEY_PREFIX + 1);
+      const old = JSON.parse(value);
+      delete old._pendingEvent.fid;
+      delete old._pendingEvent.ctx.reminderText;
+      await _store.set(SAVE_KEY_PREFIX + 2, JSON.stringify(old));
+    });
+    reopened = await reopenSlot(reopened, 2);
+    assert.deepEqual(await state(reopened), live);
+
+    await clickChoice(reopened, 0);
+    const acknowledged = await state(reopened);
+    assert.deepEqual(acknowledged, { ...live, reminder: null, pendingId: null, confirmations: 1 });
+    await saveSlot(reopened, 3);
+    reopened = await reopenSlot(reopened, 3);
+    assert.deepEqual(await state(reopened), acknowledged);
+
+    await reopened.evaluate(() => {
+      Math.random = () => 0.95;
+      // The scheduled turn 10 council is independent of promise settlement.
+      triggerCourtCouncil = () => {};
+    });
+    await advance(reopened, 10);
+    const due = await state(reopened);
+    assert.equal(due.pendingId, null);
+    assert.deepEqual(due.promises, acknowledged.promises);
+    await reopened.evaluate(names => {
+      const original = checkEventPromises;
+      window.promiseSettlement = [];
+      checkEventPromises = () => {
+        const before = names.map(name => G.genLoyalty[name]);
+        original();
+        window.promiseSettlement = names.map((name, idx) => ({
+          before: before[idx], after: G.genLoyalty[name], accumulated: G.loyaltyAccum[name],
+        }));
+      };
+    }, names);
+    await advance(reopened, 11);
+    const expired = await state(reopened);
+    assert.deepEqual(expired.promises, []);
+    assert.equal(expired.pendingId, null);
+    const settlement = await reopened.evaluate(() => window.promiseSettlement);
+    assert.equal(settlement.length, names.length);
+    for (const { before, after, accumulated } of settlement) {
+      assert.equal(after, Math.max(0, before - 10));
+      assert.equal(accumulated, after);
+    }
+    console.log(JSON.stringify({ reminder: { preview, live, acknowledged, expired, settlement } }));
   } finally {
     await browser.close();
   }
@@ -183,7 +235,7 @@ async function promiseReminder() {
       await poachThreshold();
       break;
     case 'reminder':
-      assert.ok(await promiseReminder(), 'Cold load should reopen the pending promise reminder and gate advance');
+      await promiseReminder();
       break;
     default:
       throw Error('Expected all, poach, or reminder');
