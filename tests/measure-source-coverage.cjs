@@ -169,7 +169,7 @@ function cases() {
   const audit = (script, args = []) => make('audit', 'tests/audit/full/' + script + '.cjs', args);
   // Static validators, historical comparison and inventory tools do not play the game.
   const activeNames = [
-    'battle_confirm_save', 'fast_forward_prisoners', 'field_auto_duel', 'field_retreat',
+    'battle_confirm_save', 'envoy_intel_save', 'fast_forward_prisoners', 'field_auto_duel', 'field_retreat',
     'research_host_duration', 'scenario_advance', 'scenario_flow', 'scenario_reset',
     'stats_history_save', 'visual_appoint', 'visual_boot', 'visual_event_queue',
   ];
@@ -177,7 +177,7 @@ function cases() {
   const rules = Object.values(suites).flatMap(commands =>
     commands.map(([script, ...args]) => make('rules', 'tests/rules/' + script, args)));
   const auditCommands = [
-    ['army-expand'], ['building-rumor'], ['economy_browser', ['--assert-signing-log', '--assert-display']],
+    ['r5-envoy-slot'], ['army-expand'], ['building-rumor'], ['economy_browser', ['--assert-signing-log', '--assert-display']],
     ['events'], ['gentry-writes'], ['load-cache'], ['map_ui'], ['people', ['--verify']],
     ['personnel-conflict'], ['personnel-options'], ['r3-diplomatic-effects'], ['r3-population-quality'],
     ['r3-riot-save'], ['research-charm-exp'], ['retreat-loss'], ['round2-events'],
