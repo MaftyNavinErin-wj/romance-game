@@ -111,7 +111,33 @@ async function run(context, url, id, index) {
       if (id === 'three_kingdoms_settled') {
         const [first, second] = Object.values(G.cities).filter(city => city.fac === fid);
         first.popQuality = 98;
-        if (zeroQuality) second.popQuality = 0;
+        if (zeroQuality) {
+          // Drive the real same-turn plague spread from a controlled adjacent city.
+          ensureCityNeighbors();
+          const source = Object.values(G.cities).find(city =>
+            city.fac !== 'rebel' && G._cityNeighbors[city.id].includes(second.id));
+          if (!source) throw new Error('No plague source adjacent to the controlled city');
+          for (const cityId of G._cityNeighbors[source.id]) {
+            if (cityId !== second.id) G.cities[cityId]._plague = { turn: G.turn, hopsLeft: 0 };
+          }
+          second.popQuality = 20;
+          source._plague = { turn: G.turn, hopsLeft: 1 };
+          processPlagueSpreads();
+          if (second.popQuality !== 5) throw new Error('Plague spread did not reduce population quality to five');
+          G.turn = 82; // First summer turn after the 72-turn event threshold.
+          G.seasonIdx = SEASONS.indexOf('夏');
+          const plague = EVENT_DEFS.find(def => def.id === 'plague');
+          const ownCities = Object.values(G.cities).filter(city => city.fac === fid);
+          const random = Math.random;
+          const rolls = [0, (ownCities.indexOf(second) + 0.5) / ownCities.length];
+          Math.random = () => rolls.shift();
+          const plagueContext = plague.condition(fid);
+          Math.random = random;
+          if (plagueContext.city !== second) throw new Error('Plague selected another city');
+          G._eventQueue.unshift(event);
+          G._pendingEvent = null;
+          _showEventToPlayer({ def: plague, fid, ctx: { ...plagueContext, fid }, forPlayer: true });
+        }
       }
       if (id === 'scout_report') {
         G.factions[fid].res.gold = 199;
@@ -124,9 +150,10 @@ async function run(context, url, id, index) {
         advisor.int = 71;
         ctx.bestInt = 71;
       }
-      _showEventToPlayer(event);
+      if (!zeroQuality) _showEventToPlayer(event);
       if (def.choices(ctx)[index].disabled) throw new Error('Fixture choice disabled');
       return {
+        zeroCityId: zeroQuality ? Object.values(G.cities).filter(city => city.fac === fid)[1].id : null,
         fid, turn: G.turn, other: ctx.targetFid, speaker: ctx.genName, unitId: ctx.unit?.id,
         links: id === 'envoy_visit' && index === 2 ? [`${fid}-${ctx.targetFid}`, `${ctx.targetFid}-${fid}`] : Object.keys(G.diplo),
         unitIds: G.units.map(u => u.id),
@@ -135,6 +162,11 @@ async function run(context, url, id, index) {
           ({ name, loyal: getGenMeta(name).values.includes('汉室死忠'), combat: GEN_TAGS[name]?.combat })),
       };
     }, { id, index, zeroQuality: process.argv.includes('--zero-quality') });
+    if (target.zeroCityId) {
+      await page.locator('#eventModal [onclick="resolveEventChoice(2)"]').click();
+      assert.equal((await read(page, target)).quality[target.zeroCityId], 0);
+      await page.waitForFunction(() => G._pendingEvent?.def.id === 'three_kingdoms_settled');
+    }
     const before = await read(page, target);
     await page.locator(`#eventModal [onclick="resolveEventChoice(${index})"]`).click();
     assert.equal(await page.locator('#eventModal').isVisible(), false);

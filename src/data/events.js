@@ -1474,7 +1474,7 @@ const EVENT_DEFS = [
         { label:'② 趁此良机备战', desc:`己方全城人口质量+5（利用和平期训练兵源）`,
           effect(){
             Object.values(G.cities).filter(c=>c.fac===fid).forEach(c=>{
-              c.popQuality = Math.min(100, (c.popQuality||80)+5);
+              c.popQuality = Math.min(100, (c.popQuality??80)+5);
             });
           }},
       ];
