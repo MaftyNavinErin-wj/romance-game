@@ -810,7 +810,8 @@ function renderUnitDetail(c){
           }
           // 扎营按钮（野外任意地形均可，消耗金+木）— ★ v136: garrison状态不显示
           if(unit.status !== 'garrison'){
-          btns.push(`<button class="act-btn" onclick="setCamp('${unit.id}')" style="color:#2a7a9a;border-color:rgba(96,184,224,.3)">🏕 扎营（金${CAMP_COST.gold}·木${CAMP_COST.wood}·粮耗-35%）</button>`);
+          const campCost = getCampCost(unit.fac);
+          btns.push(`<button class="act-btn" onclick="setCamp('${unit.id}')" style="color:#2a7a9a;border-color:rgba(96,184,224,.3)">🏕 扎营（金${campCost.gold}·木${campCost.wood}·粮耗-35%）</button>`);
           // 埋伏按钮（任意地形可用，显示当前地形成功率）
           const _terrain=getTerrainAt(unit.hq,unit.hr);
           const _ambushPctMap={mountain:'65%',forest:'55%',hill:'40%',plain:'15%',road:'15%',water:'5%'};
