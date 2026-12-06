@@ -222,6 +222,64 @@ async function promiseReminder() {
   }
 }
 
+async function mixedPromiseReminders() {
+  const { browser, page } = await start('214', 'wei');
+  try {
+    await page.evaluate(prepare, { id: 'gen_restless', choiceIndex: 0 });
+    await clickChoice(page, 1);
+    const deployNames = await page.evaluate(() => {
+      for (const def of EVENT_DEFS) G._eventCooldown[def.id] = 100;
+      Math.random = () => 0.95;
+      const names = G.generals.wei.filter(g => g.role !== 'ruler' && g.name !== '乐进' &&
+        !G.units.some(unit => unit.fac === 'wei' && unit.squads.some(sq => sq.genName === g.name)))
+        .slice(0, 2).map(g => g.name);
+      const officePromise = G._eventPromises.at(-1);
+      for (const genName of names) {
+        G._eventPromises.push({ ...officePromise, genName, type: 'B1_deploy', penalty: -12 });
+      }
+      return names;
+    });
+    assert.equal(deployNames.length, 2);
+    const state = p => p.evaluate(() => ({
+      turn: G.turn,
+      active: G._pendingEvent?.ctx.reminderText ?? null,
+      queued: G._eventQueue.map(evt => evt.ctx.reminderText),
+      confirmations: G.logs.filter(entry => entry.msg.includes('承诺到期提醒——知道了')).length,
+    }));
+    for (const turn of [8, 9]) {
+      await page.locator('#btnTurn').click();
+      await page.waitForFunction(n => G.turn === n && !document.getElementById('btnTurn').disabled, turn);
+    }
+    const both = await state(page);
+    assert.match(both.active, /乐进.*任命官职或太守.*忠诚-10/);
+    assert.equal(both.queued.length, 1);
+    assert.ok(both.queued[0].includes(deployNames.join('、')));
+    assert.match(both.queued[0], /编入部队.*忠诚-12/);
+    await saveSlot(page, 1);
+    const reopened = await reopenSlot(page, 1);
+    assert.deepEqual(await state(reopened), both);
+
+    await clickChoice(reopened, 0);
+    await reopened.waitForFunction(() => G._pendingEvent?.ctx.reminderText?.includes('编入部队'));
+    const second = await state(reopened);
+    assert.deepEqual(second, { turn: 9, active: both.queued[0], queued: [], confirmations: 1 });
+    assert.match(await reopened.locator('#eventModalBody').innerText(), /编入部队.*忠诚-12/);
+    await reopened.locator('#btnTurn').press('Enter');
+    assert.deepEqual(await state(reopened), second);
+    await clickChoice(reopened, 0);
+    const acknowledged = await state(reopened);
+    assert.deepEqual(acknowledged, { turn: 9, active: null, queued: [], confirmations: 2 });
+    await saveSlot(reopened, 2);
+    const confirmed = await reopenSlot(reopened, 2);
+    assert.deepEqual(await state(confirmed), acknowledged);
+    await confirmed.locator('#btnTurn').click();
+    await confirmed.waitForFunction(() => G.turn === 10 && !document.getElementById('btnTurn').disabled);
+    console.log(JSON.stringify({ mixedReminders: { both, second, acknowledged } }));
+  } finally {
+    await browser.close();
+  }
+}
+
 (async () => {
   const requested = process.argv[2] || 'all';
   switch (requested) {
@@ -229,12 +287,14 @@ async function promiseReminder() {
       await referral();
       await poachThreshold();
       await promiseReminder();
+      await mixedPromiseReminders();
       break;
     case 'poach':
       assert.ok(await poachThreshold(), 'Displayed loyalty threshold must match the stored threshold');
       break;
     case 'reminder':
       await promiseReminder();
+      await mixedPromiseReminders();
       break;
     default:
       throw Error('Expected all, poach, or reminder');
