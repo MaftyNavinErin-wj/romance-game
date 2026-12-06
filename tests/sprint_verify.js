@@ -1067,17 +1067,17 @@ const VERIFIES = [
   },
   {
     id: 'scenario-1a2-cities-capitals',
-    name: 'SCENARIO_214.cities 恰 4 个 isCapital (xuchang/chengdu/jianye/? — 每势力 1 个,B.3 spec)',
+    name: 'SCENARIO_214.cities 恰 4 个 isCapital (xuchang/chengdu/jianye/jianning — 每势力 1 个,B.3 spec)',
     fn(G, win){
       const fsM = require('fs'), pathM = require('path');
       const src = fsM.readFileSync(pathM.resolve(__dirname, '..', 'src', 'data', 'scenarios', '214.js'), 'utf8');
       const S = (new Function(src + '\n; return SCENARIO_214;'))();
       const errs = [];
       const capitals = Object.entries(S.cities || {}).filter(([_, c]) => c.isCapital === true);
-      // 已知 capitals: xuchang(wei) / chengdu(shu) / jianye(wu). nanman 无 capital(蛮族,设计 doc §9 B.3 允许)
-      if(capitals.length !== 3) errs.push(`expected 3 capitals (wei/shu/wu — nanman 无), got ${capitals.length}`);
+      // 已知 capitals: xuchang(wei) / chengdu(shu) / jianye(wu) / jianning(nanman)
+      if(capitals.length !== 4) errs.push(`expected 4 capitals (wei/shu/wu/nanman), got ${capitals.length}`);
       const caps = new Set(capitals.map(([cid]) => cid));
-      for(const expected of ['xuchang','chengdu','jianye']){
+      for(const expected of ['xuchang','chengdu','jianye','jianning']){
         if(!caps.has(expected)) errs.push(`expected capital ${expected} missing`);
       }
       // B.3: 每 faction 至多 1 capital

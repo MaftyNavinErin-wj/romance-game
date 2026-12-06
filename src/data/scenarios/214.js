@@ -449,7 +449,7 @@ const SCENARIO_214 = {
       "fac": "nanman",
       "pop": 60000,
       "troops": 400,
-      "isCapital": false
+      "isCapital": true
     },
     "yongan": {
       "fac": "shu",
