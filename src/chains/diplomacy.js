@@ -962,7 +962,8 @@ function stratSpy(target, genName){
       if(G.loyaltyAccum) G.loyaltyAccum[victim.name] = G.genLoyalty[victim.name];
       const fled = G.genLoyalty[victim.name] < 10 && Math.random()<0.4;
       if(fled){
-        G.generals[target] = (G.generals[target]||[]).filter(g=>g.name!==victim.name);
+        _removeGeneralToWild(target, victim);
+        addGenChronicle(victim.name, `受反间计挑拨，悄然离开${getFactionDef(target)?.full||target}，飘零江湖。`);
         log(`🕵 反间计！${getFactionDef(target)?.name} ${victim.name} 忠诚骤降，愤而下野`,'diplo');
       } else {
         log(`🕵 反间计！${getFactionDef(target)?.name} ${victim.name} 忠诚 -15（现${Math.round(G.genLoyalty[victim.name]??0)}）`,'diplo');

@@ -1470,6 +1470,46 @@ function applyLoyaltyEvent(fid, type, context){
   if(msg) log(`⚠ ${msg}（忠诚 ${Math.abs(penalty).toFixed(1)}）`, 'warn');
 }
 
+// 武将下野统一清除出征和任职，并登记为可招募在野。
+function _removeGeneralToWild(fid, g){
+  const name = g.name;
+  // 从势力移除
+  G.generals[fid] = G.generals[fid].filter(x => x.name !== name);
+  // 移除出征部队中的分队
+  G.units.forEach(u => {
+    u.squads = u.squads.filter(sq => sq.genName !== name);
+  });
+  // ★ v114fix: 清理空squads的幽灵部队
+  G.units = G.units.filter(u => u.squads.length > 0 && u.squads.some(sq => sq.troops > 0));
+  if(G.selUnitId && !G.units.find(u=>u.id===G.selUnitId)) G.selUnitId=null;
+  // 加入在野池（若未在其中）
+  if(!getWildGenDef(name)){
+    // 用GENS_FULL中的数据重建在野条目（标记下野信息）
+    const genData = {...g, defectedFrom: fid, defectedTurn: G.turn, minTurn: G.turn};
+    addWildGenDef(genData);
+  } else {
+    const wg = getWildGenDef(name);
+    if(wg){ wg.defectedFrom = fid; wg.defectedTurn = G.turn; wg.minTurn = G.turn; }
+  }
+  // D-054 fix: 池满时顶替最旧条目,保证新下野武将立即可见 (避免最多 5 旬窗口期等下次 refreshWildPool)
+  // D-067 fix: 5 硬编码 → WILD_POOL_SIZE const (constants.js:618)
+  if(!G.wildPool.includes(name)){
+    if(G.wildPool.length >= WILD_POOL_SIZE) G.wildPool.shift();
+    G.wildPool.push(name);
+  }
+
+  // 从可挖角列表移除
+  if(G.recruitableGens) delete G.recruitableGens[name];
+
+  // 清除太守任职 + 官职 + 军师
+  clearPrefectByGen(name);
+  clearAllPostsByGen(name); // ★ v119fix: 下野时也清除官职
+  if(G.factions[fid]?.strategist === name) G.factions[fid].strategist = null; // ★ v119fix: 下野时清除军师
+  // D-057 fix: 下野清派系修正缓存,避免被新势力招募后旧 genFactionMod 污染 calcLoyaltyDelta
+  if(G.genFactionMod) delete G.genFactionMod[name];
+  if(G.genFactionModLog) delete G.genFactionModLog[name];
+}
+
 /**
  * 每旬末调用：检测忠诚度阈值，处理可挖角/下野逻辑
  */
@@ -1488,44 +1528,9 @@ function checkLoyaltyThresholds(){
 
       // ── 下野（忠诚<25）──
       if(loy < 25){
-        // 从势力移除
-        G.generals[fid] = G.generals[fid].filter(x => x.name !== name);
-        // 移除出征部队中的分队
-        G.units.forEach(u => {
-          u.squads = u.squads.filter(sq => sq.genName !== name);
-        });
-        // ★ v114fix: 清理空squads的幽灵部队
-        G.units = G.units.filter(u => u.squads.length > 0 && u.squads.some(sq => sq.troops > 0));
-        if(G.selUnitId && !G.units.find(u=>u.id===G.selUnitId)) G.selUnitId=null;
-        // 加入在野池（若未在其中）
-        if(!getWildGenDef(name)){
-          // 用GENS_FULL中的数据重建在野条目（标记下野信息）
-          const genData = {...g, defectedFrom: fid, defectedTurn: G.turn, minTurn: G.turn};
-          addWildGenDef(genData);
-        } else {
-          const wg = getWildGenDef(name);
-          if(wg){ wg.defectedFrom = fid; wg.defectedTurn = G.turn; wg.minTurn = G.turn; }
-        }
-        // D-054 fix: 池满时顶替最旧条目,保证新下野武将立即可见 (避免最多 5 旬窗口期等下次 refreshWildPool)
-        // D-067 fix: 5 硬编码 → WILD_POOL_SIZE const (constants.js:618)
-        if(!G.wildPool.includes(name)){
-          if(G.wildPool.length >= WILD_POOL_SIZE) G.wildPool.shift();
-          G.wildPool.push(name);
-        }
-
-        // 从可挖角列表移除
-        delete G.recruitableGens[name];
-
-        // 清除太守任职 + 官职 + 军师
-        clearPrefectByGen(name);
-        clearAllPostsByGen(name); // ★ v119fix: 下野时也清除官职
-        if(G.factions[fid]?.strategist === name) G.factions[fid].strategist = null; // ★ v119fix: 下野时清除军师
-        // 写入小传
+        _removeGeneralToWild(fid, g);
         addGenChronicle(name, `因久感寒心、忠义消磨，${name}悄然离开${getFactionDef(fid)?.full||fid}，飘零江湖。`);
         log(`⚠ ${name}因忠诚过低，已离开${getFactionDef(fid)?.name||fid}势力，流落在野。`, 'warn');
-        // D-057 fix: 下野清派系修正缓存,避免被新势力招募后旧 genFactionMod 污染 calcLoyaltyDelta
-        if(G.genFactionMod) delete G.genFactionMod[name];
-        if(G.genFactionModLog) delete G.genFactionModLog[name];
 
         // 通知玩家
         if(fid === G.playerFac){
