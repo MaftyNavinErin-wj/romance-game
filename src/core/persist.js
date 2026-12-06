@@ -193,6 +193,7 @@ function _deserializeG(jsonStr){
   // ★ v149fix 中等3: 清理残留战斗状态，防止幽灵战报
   _battleReports = [];
   _pendingBattleConfirms = [];
+  _aiBattleProcessedThisTurn.clear();
   document.getElementById('siegeArrivalModal')?.remove();
   _pendingSiegeArrival = meta._pendingSiegeArrival ?? null;
   _currentBattleReport = null;

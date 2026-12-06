@@ -1232,21 +1232,22 @@ const EVENT_DEFS = [
       return `${ctx.advisorName}进言——"${ctx.enemyGen}部粮道已断，若扼守要路，不出数旬必溃。"`;
     },
     choices(ctx){
-      const fid = ctx.fid;
-      // 检查敌方部队是否还在（弹窗期间可能移走）
-      const enemyAlive = ctx.enemyUnit && getUnitTroops(ctx.enemyUnit)>0;
+      const unit = G.units.find(u => u.id === ctx.unit?.id && u.fac === ctx.fid);
+      const enemy = G.units.find(u => u.id === ctx.enemyUnit?.id);
+      const enemyAvailable = enemy && getUnitTroops(enemy) > 0 && isHostile(ctx.fid, enemy.fac);
+      const inContact = unit && enemyAvailable && unitsContact(unit, enemy);
+      const canAttack = inContact && !!_prepareBattleEngagement(unit, enemy);
+      const attackDesc = !enemyAvailable ? '该敌军已失效' : !inContact ? '尚未接敌' : '当前无法与该敌军交战';
       return [
         { label:'① 扼守卡位', desc:`部队转入扎营状态。若该敌军3旬内因断粮溃散，获200经验`,
+          disabled: !unit || getUnitTroops(unit) <= 0 || !enemyAvailable,
           effect(){
-            ctx.unit.status = 'camp';
-            ctx.unit._starvWatch = {targetId:ctx.enemyUnit.id, startTurn:G.turn, expireTurn:G.turn+3};
+            unit.status = 'camp';
+            unit._starvWatch = {targetId:enemy.id, startTurn:G.turn, expireTurn:G.turn+3};
           }},
-        { label:'② 趁虚进攻', desc:`立即对该敌军发起攻击${!enemyAlive?' ⚠敌军已撤':''}`,
-          disabled: !enemyAlive,
-          effect(){
-            // 发起战斗（走现有流程：collectBattleSides→玩家确认弹窗）
-            aiInitiateBattle(ctx.unit);
-          }},
+        { label:'② 趁虚进攻', desc:canAttack ? '立即对该敌军发起攻击' : attackDesc,
+          disabled: !canAttack,
+          effect(){ aiInitiateBattle(unit, enemy); }},
         { label:'③ 不必', desc:`按兵不动`, effect(){} },
       ];
     },

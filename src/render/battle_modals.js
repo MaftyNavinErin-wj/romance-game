@@ -497,7 +497,18 @@ function _showCampBattleConfirm(attackers, defenders, nodeLabel){
   }
 }
 
+function _dismissExpiredNamedBattle(){
+  if(!_currentBattleConfirm || _isNamedBattleStillValid(_currentBattleConfirm)) return false;
+  _currentBattleConfirm = null;
+  document.getElementById('battleConfirmModal').style.display = 'none';
+  showNotif('当前无法与该敌军交战', 'warn');
+  if(_pendingBattleConfirms.length) _showNextBattleConfirm();
+  else if(_battleReports.length) showNextBattleReport();
+  return true;
+}
+
 async function confirmCampBattle(mode){
+  if(_dismissExpiredNamedBattle()) return;
   document.getElementById('battleConfirmModal').style.display='none';
   if(!_currentBattleConfirm) return;
   const { playerSide, enemySide, nodeLabel, _aiPreDuel: campAiPreDuel } = _currentBattleConfirm;
@@ -849,6 +860,7 @@ async function confirmSiegeDefend(choice){
 }
 
 async function confirmSiegeBattle(fight){
+  if(_dismissExpiredNamedBattle()) return;
   document.getElementById('battleConfirmModal').style.display = 'none';
   if(!_currentBattleConfirm) return;
   const { playerSide, enemySide, nodeLabel, siegeCity, _aiPreDuel: siegeAiPreDuel } = _currentBattleConfirm;
@@ -975,7 +987,13 @@ function _showNextBattleConfirm(){
     return;
   }
 
-  _currentBattleConfirm = _pendingBattleConfirms.shift();
+  if(_currentBattleConfirm && (_currentBattleConfirm.namedBattle || _pendingBattleConfirms[0].namedBattle)) return;
+  const next = _pendingBattleConfirms.shift();
+  if(!_isNamedBattleStillValid(next)){
+    _showNextBattleConfirm();
+    return;
+  }
+  _currentBattleConfirm = next;
   const { playerSide, enemySide, nodeLabel, campBattle, campRole, playerIsAttacker } = _currentBattleConfirm;
 
   // ── 营寨战专属弹窗（攻方玩家：强攻/劫营）──
@@ -1205,6 +1223,7 @@ function selectDuelChallenger(name){
 }
 
 async function confirmBattle(fight){
+  if(_dismissExpiredNamedBattle()) return;
   if(!fight && !G._pendingRetreatResult?.canRetreat) return;
   document.getElementById('battleConfirmModal').style.display='none';
   if(!_currentBattleConfirm) return;
