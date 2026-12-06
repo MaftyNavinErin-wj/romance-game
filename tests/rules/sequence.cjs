@@ -31,6 +31,7 @@ function snapshot(page) {
     event: G._pendingEvent?.def?.id ?? null,
     queue: (G._eventQueue || []).map(e => e.def.id),
     occupation: G._pendingSiegeAftermath || [],
+    prisoners: G._pendingPrisoners ?? [],
   }));
 }
 
@@ -43,6 +44,63 @@ function verify(state) {
   for (const [id, , squads] of state.armies) {
     for (const [name, n] of squads) assert.ok(Number.isFinite(n) && n >= 0, `troops: ${id}/${name}=${n}`);
   }
+}
+
+// These choices keep the seeded run moving through the same controls a player sees.
+async function resolveDecisions(page, phase, trace) {
+  for (let count = 0; count < 40; count++) {
+    const handle = await page.waitForFunction(() => {
+      const selected = _activeCourtCouncil?.selected ?? [];
+      const required = (_activeCourtCouncil?.proposals.length ?? 0) >= 3 ? 2 : 1;
+      const controls = [
+        ['prisoner', "#prisonerModal button[onclick^=\"playerDisposePrisoner('release'\"]"],
+        ['event', '#eventModalBody [onclick^="resolveEventChoice"]'],
+        ['ceremony', '#crm-confirm:not(:disabled)'],
+        ['ceremony selection', '#ceremonyModal .crm-cb:not(:checked)'],
+        ['battle confirmation', '#bcBtnFight'],
+        ['battle report', '#battleModal [onclick="closeBattleModal()"]'],
+        ['court council', selected.length === required ? '#_courtBtnOk' : '#courtModal .court-card'],
+        ['peace offer', '#genericModal [onclick^="rejectPeaceOffer"]'],
+        ['vassal offer', '#genericModal[data-vassal-offer] button[value="reject"], #genericModal[data-vassal-offer] button[onclick^="closeModal()"]'],
+        ['siege arrival', "#siegeArrivalModal [onclick^=\"_siegeArrivalChoice('siege'\"]"],
+        ['siege aftermath', "#genericModal [onclick$=\",'pacify')\"]"],
+      ];
+      for (const [kind, selector] of controls) {
+        const available = [...document.querySelectorAll(selector)].map((element, index) => ({ element, index }))
+          .filter(({ element, index }) => {
+            if (element.disabled || (selector === '#courtModal .court-card' && selected.includes(index))) return false;
+            const { x, y, width, height } = element.getBoundingClientRect();
+            return width > 0 && height > 0 && element.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+          });
+        const preferred = kind === 'event' && available.find(({ element }) => /暂缓|推迟/.test(element.innerText));
+        const item = preferred || available[0];
+        if (item) return { kind, selector, index: item.index, turn: G.turn,
+          label: item.element.innerText.trim().split('\n')[0], prisoners: G._pendingPrisoners ?? [] };
+      }
+      const waiting = G._pendingEvent || G._eventQueue.length || G._pendingCeremony ||
+        _currentBattleConfirm || _pendingBattleConfirms.length || _currentBattleReport ||
+        _battleReports.length || _activeCourtCouncil || _activePeaceOffer || _activeVassalOffer ||
+        G._pendingPrisoners?.length || G._pendingSiegeAftermath?.length;
+      return waiting ? false : { complete: true };
+    }, null, { timeout: 15000 });
+    const action = await handle.jsonValue();
+    await handle.dispose();
+    if (action.complete) return;
+    const [prisoner, ...remaining] = action.prisoners;
+    trace.push([action.turn, phase, action.kind, action.label, (action.kind === 'prisoner' ? prisoner?.name : null)]);
+    if (action.kind === 'prisoner') {
+      assert.ok(prisoner, 'visible release control without a queued prisoner');
+      await page.locator('#prisonerModal').getByText(prisoner.name, { exact: true }).waitFor();
+    }
+    await page.locator(action.selector).nth(action.index).click();
+    const after = await page.evaluate(() => ({ turn: G.turn, prisoners: G._pendingPrisoners ?? [] }));
+    assert.equal(after.turn, action.turn, action.kind + ' advanced the turn');
+    if (action.kind === 'prisoner') {
+      assert.deepEqual(after.prisoners, remaining, 'release must consume only the displayed queue head');
+      trace.push([after.turn, 'released', prisoner.name, after.prisoners.map(item => item.name)]);
+    }
+  }
+  assert.fail('Decision queue did not settle at ' + phase);
 }
 
 async function run() {
@@ -61,12 +119,15 @@ async function run() {
     let state = await snapshot(page);
     verify(state);
     for (let i = 0; i < blocks; i++) {
+      await resolveDecisions(page, 'before fast-forward', trace);
+      state = await snapshot(page);
       const step = choose() < 0.5 ? 5 : 10;
       trace.push([state.turn, 'advance', step]);
       await page.locator('.tab[onclick*="stats"]').click();
       await page.locator('#ffSelect').selectOption(String(step));
       await page.locator('#btnFastForward').click();
       await page.waitForFunction(() => !_fastForward && !document.getElementById('btnTurn').disabled);
+      await resolveDecisions(page, 'before checkpoint', trace);
       const before = await snapshot(page);
       assert.equal(before.turn, state.turn + step, 'advance was interrupted; inspect pending decisions or victory');
       verify(before);
