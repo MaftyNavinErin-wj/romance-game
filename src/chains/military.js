@@ -3743,12 +3743,16 @@ function getUnitFoodAllocation(unit, getStock = city=>city.storage) {
 }
 
 function processUnitFood() {
+  const starvedUnitIds = new Set();
   G.units.forEach(unit => {
     if (unit.fac === 'rebel') return;
     const { city, amount, supplied } = getUnitFoodAllocation(unit);
     if (city && amount > 0) city.storage -= amount;
+    const wasAlive = !supplied && getUnitTroops(unit) > 0;
     applyUnitSupplyStatus(unit, supplied);
+    if (wasAlive && getUnitTroops(unit) <= 0) starvedUnitIds.add(unit.id);
   });
+  return starvedUnitIds;
 }
 
 /** 势力野战部队本旬总军饷 */
