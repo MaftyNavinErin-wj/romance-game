@@ -81,14 +81,14 @@ async function main() {
     assert.equal(cancelled.agreement, null);
     assert.equal(cancelled.playerIncome, 0);
     assert.equal(cancelled.otherIncome, 0);
-    async function runTurn(withAgreement) {
+    async function runTurn(withAgreement, tradePostLevel = 3) {
       const parallel = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       try {
         await parallel.addInitScript(() => { Math.random = () => 0.5; });
         parallel.on('pageerror', error => errors.push(error.message));
         await parallel.goto(pathToFileURL(game).href);
         await start214ShuViaClicks(parallel);
-        await parallel.evaluate(() => {
+        await parallel.evaluate(level => {
           G.factions.shu.res.gold = 500;
           G._tradeAgreements = [];
           for (const key of ['shu-wu', 'wu-shu']) {
@@ -96,14 +96,25 @@ async function main() {
           }
           const playerCities = Object.values(G.cities).filter(c => c.fac === 'shu');
           for (const city of Object.values(G.cities)) delete city.buildings?.tradepost;
-          playerCities[0].buildings.tradepost = 3;
-        });
+          if (level) playerCities[0].buildings.tradepost = level;
+        }, tradePostLevel);
         await parallel.locator('.tab[onclick="switchTab(\'dip\')"]').click();
         if (withAgreement) await parallel.locator("button[onclick=\"diploTradeAgreement('wu')\"]").click();
         await parallel.evaluate(() => {
           G.factions.shu.res.gold = 500;
           for (const key of ['shu-wu', 'wu-shu']) G.diplo[key].rel = 55;
         });
+        const signing = withAgreement ? await parallel.evaluate(() => {
+          const card = document.querySelector("button[onclick=\"cancelTradeAgreement('wu')\"]").parentElement;
+          const log = document.querySelector('#elog > .ev.diplo').textContent;
+          const amounts = Array.from(log.matchAll(/\+(\d+)/g), match => Number(match[1]));
+          return {
+            log,
+            playerLogIncome: amounts[0],
+            partnerLogIncome: amounts[1],
+            badgeIncome: Number(card.textContent.match(/\+(\d+)/)?.[1]),
+          };
+        }) : null;
         const snapshot = () => parallel.evaluate(() => ({
           turn: G.turn,
           gold: G.factions.shu.res.gold,
@@ -112,7 +123,7 @@ async function main() {
         const before = await snapshot();
         await parallel.locator('#btnTurn').click();
         await parallel.waitForFunction(() => G.turn === 2 && !document.getElementById('btnTurn').disabled);
-        return { before, after: await snapshot() };
+        return { before, after: await snapshot(), signing };
       } finally {
         await parallel.close();
       }
@@ -206,6 +217,28 @@ async function main() {
     assert.equal(tradeCards.shuAgainstWei, Math.floor(tradeCards.weiCities * 5 * 1.2 * 1.2));
     assert.equal(tradeCards.shuTotal, tradeCards.shuAgainstWu + tradeCards.shuAgainstWei);
     assert.equal(tradeCards.wuTotal, 60);
+
+
+    const assertSigningLog = process.argv.includes('--assert-signing-log');
+    if (assertSigningLog || process.argv.includes('--signing-log')) {
+      const withBasicTrade = await runTurn(true, 0);
+      const withoutBasicTrade = await runTurn(false, 0);
+      const basicCredit = withBasicTrade.after.gold - withoutBasicTrade.after.gold;
+      assert.equal(withBasicTrade.before.gold, withoutBasicTrade.before.gold);
+      assert.equal(basicCredit, 70);
+      assert.equal(withBasicTrade.signing.playerLogIncome, basicCredit);
+      assert.equal(withBasicTrade.signing.badgeIncome, basicCredit);
+      assert.equal(withTrade.signing.badgeIncome, tradeCredit);
+      assert.equal(withTrade.signing.partnerLogIncome, signed.otherIncome);
+      assert.equal(withBasicTrade.signing.partnerLogIncome, signed.otherIncome);
+      console.log(JSON.stringify({
+        level3: { withTrade, withoutTrade, credit: tradeCredit },
+        noTradePost: { withTrade: withBasicTrade, withoutTrade: withoutBasicTrade, credit: basicCredit },
+      }, null, 2));
+      if (assertSigningLog) {
+        assert.equal(withTrade.signing.playerLogIncome, tradeCredit, 'Signing log must match settled trade income');
+      }
+    }
 
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ before, signed, cancelled, withTrade, withoutTrade, tradeCredit, beforePurchase, purchase, tradeCards }, null, 2));
