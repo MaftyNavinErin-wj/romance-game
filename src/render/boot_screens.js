@@ -1129,6 +1129,13 @@ function closeSaveLoadPanel(){
 // ════════════════════════════════════════════════════════════════════
 
 
+function scheduleGameEndOverlay(delay, isVictory, winnerFid){
+  const gameEpoch = _claudeAIGameEpoch;
+  setTimeout(() => {
+    if(gameEpoch === _claudeAIGameEpoch) showGameEndOverlay(isVictory, winnerFid);
+  }, delay);
+}
+
 /** 胜利/失败全屏遮罩 */
 function showGameEndOverlay(isVictory, winnerFid){
   const fid = isVictory ? G.playerFac : (winnerFid || G.playerFac);

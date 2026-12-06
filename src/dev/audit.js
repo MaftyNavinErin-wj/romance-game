@@ -279,7 +279,7 @@ function checkElimination(){
 
       if(fid === G.playerFac){
         // 玩家被淘汰
-        if(!_fastForward) setTimeout(() => showGameEndOverlay(false), 800);
+        if(!_fastForward) scheduleGameEndOverlay(800, false);
       } else {
         if(!_fastForward) showNotif(`${facName}已覆灭！`, 'success');
       }
@@ -293,10 +293,10 @@ function checkElimination(){
     if(!G._victoryShown){
       G._victoryShown = true;
       if(winner === G.playerFac){
-        if(!_fastForward) setTimeout(() => showGameEndOverlay(true), 1200);
+        if(!_fastForward) scheduleGameEndOverlay(1200, true);
         else log(`🏆 天下一统！${getFactionDef(winner)?.full}称霸四海！`, 'event');
       } else {
-        if(!_fastForward) setTimeout(() => showGameEndOverlay(false, winner), 1200);
+        if(!_fastForward) scheduleGameEndOverlay(1200, false, winner);
         else log(`💀 ${getFactionDef(winner)?.full}统一天下，你的势力已成历史尘埃。`, 'event');
       }
     }
