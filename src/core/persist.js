@@ -72,6 +72,7 @@ function _serializeG(){
     _pendingSiegeArrival: _pendingSiegeArrival,
     _pendingVassalOffer: _pendingVassalOffer,
     _activeVassalOffer: _activeVassalOffer,
+    _statsHistory: _statsHistory,
     tutorialDone: G.tutorialDone || false,
     // 1d-c: facIdentity 字段删 — G.facIdentity 现 runtime mutable on G, 已随 snap 自动序列化.
     // 旧存档 (v172-v181 格式) 仍带 meta.facIdentity, _deserializeG 兼容 overlay (见下).
@@ -198,7 +199,10 @@ function _deserializeG(jsonStr){
   _activeVassalOffer = meta._activeVassalOffer ?? null;
   _activeCourtCouncil = meta._activeCourtCouncil ?? null;
   _duelChallenger = null;
-  _statsHistory.length = 0; // BUG 6: 清空统计图表数据
+  _statsHistory.length = 0;
+  if(Array.isArray(meta._statsHistory)){
+    _statsHistory.push(...meta._statsHistory.slice(-_STATS_MAX));
+  }
   // ★ v150fix A2+A3: 快进状态（offer已在meta恢复，不再重置）
   _fastForward = false;
   // ★ v167fix #6: 删除 _pendingPeaceOffer/_pendingVassalOffer = null（L29848已从meta恢复，此处重置会丢失读档时的求和/附庸请求）
