@@ -215,7 +215,7 @@ const APT_GRADES = ['C','B','A','S'];
  * @returns {boolean} 是否升了一点
  */
 function addStatExp(genName, stat, amount){
-  if(!genName || !stat || stat==='cha' || amount<=0) return false;
+  if(!genName || !stat || amount<=0) return false;
   // ★ v115: 科技属性经验加成（用G.genOrigFac缓存避免O(n)查找）
   const genFac = G.genOrigFac?.[genName] || Object.keys(G.generals||{}).find(f=>(G.generals[f]||[]).some(g=>g.name===genName));
   if(genFac) amount *= (1 + getTechEffect(genFac, 'statExpMult'));
@@ -232,13 +232,13 @@ function addStatExp(genName, stat, amount){
   const base = G.genStatBase[genName][stat];
   const cap = base + STAT_GROW_CAP;
   if(gen[stat] >= cap) return false; // 已到成长上限
-  G.genStatExp[genName][stat] += amount;
+  G.genStatExp[genName][stat] = (G.genStatExp[genName][stat] ?? 0) + amount;
   // D-070 fix: if → while, 单次大量经验可连升多级; gen[stat] < cap 守卫防 cap 时 log 刷屏
   let leveled = false;
   while(G.genStatExp[genName][stat] >= STAT_GROW_THRESHOLD && gen[stat] < cap){
     G.genStatExp[genName][stat] -= STAT_GROW_THRESHOLD;
     gen[stat] += 1;
-    log(`📈 ${genName} ${({com:'统率',war:'武力',int:'智力',pol:'政治'})[stat]}成长至 ${gen[stat]}`, 'event');
+    log(`📈 ${genName} ${({com:'统率',war:'武力',int:'智力',pol:'政治',cha:'魅力'})[stat]}成长至 ${gen[stat]}`, 'event');
     leveled = true;
   }
   return leveled;
