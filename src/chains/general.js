@@ -2192,7 +2192,7 @@ function succeedRuler(fid, deadRulerName){
   const loyaltyPenalty = isClanSuccession ? -5 : -10;
   gens.forEach(g => {
     if(g.name === successor.name) return;
-    G.genLoyalty[g.name] = Math.max(0, (G.genLoyalty[g.name]||50) + loyaltyPenalty);
+    G.genLoyalty[g.name] = Math.max(0, (G.genLoyalty[g.name] ?? 50) + loyaltyPenalty);
     if(G.loyaltyAccum) G.loyaltyAccum[g.name] = G.genLoyalty[g.name];
   });
 
