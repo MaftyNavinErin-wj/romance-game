@@ -4624,10 +4624,9 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
       defenders.forEach(u => u.squads.forEach(sq => {
         sq.morale = Math.max(10, sq.morale - _raidMoralePen);
       }));
-      // 走战斗结算，攻方先手加成通过临时提升 squad 战力模拟（先手乘数记录到报告）
       const campTerrain1 = attackers[0] ? getTerrainAt(attackers[0].hq||0, attackers[0].hr||0) : 'plain';
-      const battleReport = resolveBattle(attackers, defenders, campTerrain1);
-      battleReport.raidBonus = 1.10; // 记录先手加成（已通过士气差体现）
+      const raidBonus = 1.10;
+      const battleReport = resolveBattle(attackers, defenders, campTerrain1, { attackMultiplier: raidBonus });
 
       // 胜负处理
       const losers  = battleReport.atkWins ? defenders : attackers;
@@ -4667,7 +4666,7 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
 
       clearFireDebuff(defenders);
       return {
-        type: 'camp', mode: 'raid', raidSuccess: true,
+        type: 'camp', mode: 'raid', raidSuccess: true, raidBonus,
         raidChancePct: Math.round(raidChance * 100),
         atkFac, defFac, atkNames, defNames, node: nodeLabel,
         atkWins: battleReport.atkWins,
@@ -4816,7 +4815,7 @@ function getSynergyLine(a,b){
   return SYNERGY_LINES[idx](a,b);
 }
 
-function resolveBattle(attackers, defenders, terrain){
+function resolveBattle(attackers, defenders, terrain, { attackMultiplier = 1 } = {}){
   const rand = (lo,hi) => lo + Math.random()*(hi-lo);
   const ter = terrain || 'plain';
 
@@ -5097,7 +5096,7 @@ function resolveBattle(attackers, defenders, terrain){
 
   // 重新用调整后的士气算最终胜负（passiveDuel 已改了 morale，CP 重算）
   // v61：胜负判定改为 ATK/敌DEF 对比，DEF正式参与判定；随机范围从±15%扩大到±30%
-  const atkATK_val = calcCPWithSyn(attackers, defenders);  // 已含连携
+  const atkATK_val = calcCPWithSyn(attackers, defenders) * attackMultiplier;  // 已含连携
   const defATK_val = calcCPWithSyn(defenders, attackers);
   const atkDEF_val = calcDEF(attackers);
   const defDEF_val = calcDEF(defenders);

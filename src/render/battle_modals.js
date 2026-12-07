@@ -1627,7 +1627,7 @@ function showNextBattleReport(){
       const campTag = isCampRaid
         ? '<div class="br-result-row"><span>劫营判定</span><b style="color:#1a7a3a">✅ 奇袭得手（成功率' + r.raidChancePct + '%）</b></div>' +
           '<div class="br-result-row"><span>守方惩罚</span><b style="color:#c03030">士气-30，战力加成失效</b></div>' +
-          '<div class="br-result-row"><span>攻方先手</span><b style="color:#1a7a3a">×1.10 加成</b></div>' +
+          '<div class="br-result-row"><span>攻方先手</span><b style="color:#1a7a3a">×' + r.raidBonus.toFixed(2) + ' 加成</b></div>' +
           fireRowCamp
         : (r.campEffects ? '<div class="br-result-row"><span>强攻营寨</span><b style="color:#1a8a45">' +
           campAssaultDefenseText(r.campEffects) + '</b></div>' : '') + fireRowCamp;
