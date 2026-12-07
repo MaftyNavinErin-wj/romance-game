@@ -178,7 +178,7 @@ function cases() {
     commands.map(([script, ...args]) => make('rules', 'tests/rules/' + script, args)));
   const auditCommands = [
     ['r5-envoy-slot'], ['r6-camp-assault'], ['r7-raid-initiative'], ['r7-battle-queue'],
-    ['r7-battle-succession'], ['r7-annihilation'], ['army-expand'], ['building-rumor'], ['economy_browser', ['--assert-signing-log', '--assert-display']],
+    ['r7-battle-succession'], ['r7-annihilation'], ['r7-siege-garrison'], ['army-expand'], ['building-rumor'], ['economy_browser', ['--assert-signing-log', '--assert-display']],
     ['events'], ['gentry-writes'], ['load-cache'], ['map_ui'], ['people', ['--verify']],
     ['personnel-conflict'], ['personnel-options'], ['r3-diplomatic-effects'], ['r3-population-quality'],
     ['r3-riot-save'], ['research-charm-exp'], ['retreat-loss'], ['round2-events'],
