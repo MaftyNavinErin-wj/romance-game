@@ -98,6 +98,8 @@ async function run(launch = launchGame, only) {
           });
           assert.equal(report.defTroops, index ? second.troops[0] : first.troops[0]);
           assert.equal(report.defTroops - report.defLost, index ? (await read()).troops[0] : second.troops[0]);
+          // Replay a late report notification while the first report is still open.
+          if (index === 0) await page.evaluate(() => showNextBattleReport());
           await page.waitForTimeout(450);
           assert.equal((await read()).report, attacker);
           assert.equal(await page.evaluate(() => saveToSlot(1)), false);
