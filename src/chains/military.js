@@ -5675,7 +5675,7 @@ let _pendingBattleAnimations = [];
 // ════════════════════════════════════════════════════════════════════
 
 function autoResolvePendingBattle(conf){
-  if(!conf || !_isNamedBattleStillValid(conf)) return;
+  if(!conf || !refreshBattleConfirm(conf)) return;
   const { playerSide, enemySide, nodeLabel, campBattle, campRole,
           siegeBattle, siegeCity, siegeInterdict } = conf;
   _duelChallenger = null;
@@ -6154,8 +6154,8 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
 // 收集规则：
 //   守方 = 与发起者相邻的敌军 + 这些敌军各自1格内的同阵营友军（守方支援）
 //   攻方 = 与发起者相邻的友军（攻方支援）+ 与任一守方单位相邻的友军（围攻/夹击）
-function collectBattleSides(aggressorUnit, targetUnit = null) {
-  const allUnits = G.units.filter(u => u.squads.some(s => s.troops > 0));
+function collectBattleSides(aggressorUnit, targetUnit = null, units = G.units) {
+  const allUnits = units.filter(u => u.squads.some(s => s.troops > 0));
   const fid = aggressorUnit.fac;
 
   // 第一步：找与发起者直接接触的敌军（种子守方）
@@ -6242,7 +6242,18 @@ function _prepareBattleEngagement(aggressorUnit, targetUnit = null) {
   return { attackers, defenders, defFac, atkNode, defNode, dedupKey };
 }
 
-function _isNamedBattleStillValid(conf) {
+function refreshBattleConfirm(conf) {
+  // An earlier battle in this turn may remove or move some of the armies that were queued.
+  if(conf.fieldAggressor){
+    const attacker = conf.fieldAggressor;
+    const original = new Set([...conf.playerSide, ...conf.enemySide]);
+    const present = G.units.filter(u => original.has(u));
+    if(!present.includes(attacker) || getUnitTroops(attacker) <= 0 || attacker.status === 'ambush') return false;
+    const sides = collectBattleSides(attacker, null, present);
+    if(!sides || sides.defenders.some(u => u.status === 'camp')) return false;
+    conf.playerSide = conf.playerIsAttacker ? sides.attackers : sides.defenders;
+    conf.enemySide = conf.playerIsAttacker ? sides.defenders : sides.attackers;
+  }
   const named = conf.namedBattle;
   if(!named) return true;
   const { attacker, target } = named;
@@ -6368,7 +6379,8 @@ function aiInitiateBattle(aggressorUnit, targetUnit = null) {
     const playerIsAttacker = attackers.some(u => u.fac === G.playerFac);
     const playerSide = playerIsAttacker ? attackers : defenders;
     const enemySide  = playerIsAttacker ? defenders : attackers;
-    _pendingBattleConfirms.push({ playerSide, enemySide, nodeLabel, playerIsAttacker, namedBattle });
+    _pendingBattleConfirms.push({ playerSide, enemySide, nodeLabel, playerIsAttacker, namedBattle,
+      fieldAggressor: namedBattle ? null : aggressorUnit });
   } else {
     // AI vs AI：叫阵（水战禁叫阵）
     let aiAiDuel = null;

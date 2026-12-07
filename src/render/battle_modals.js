@@ -505,8 +505,8 @@ function _showCampBattleConfirm(attackers, defenders, nodeLabel){
   }
 }
 
-function _dismissExpiredNamedBattle(){
-  if(!_currentBattleConfirm || _isNamedBattleStillValid(_currentBattleConfirm)) return false;
+function _dismissExpiredBattle(){
+  if(!_currentBattleConfirm || refreshBattleConfirm(_currentBattleConfirm)) return false;
   _currentBattleConfirm = null;
   document.getElementById('battleConfirmModal').style.display = 'none';
   showNotif('当前无法与该敌军交战', 'warn');
@@ -516,7 +516,7 @@ function _dismissExpiredNamedBattle(){
 }
 
 async function confirmCampBattle(mode){
-  if(_dismissExpiredNamedBattle()) return;
+  if(_dismissExpiredBattle()) return;
   document.getElementById('battleConfirmModal').style.display='none';
   if(!_currentBattleConfirm) return;
   const { playerSide, enemySide, nodeLabel, _aiPreDuel: campAiPreDuel } = _currentBattleConfirm;
@@ -850,7 +850,7 @@ async function confirmSiegeDefend(choice){
 }
 
 async function confirmSiegeBattle(fight){
-  if(_dismissExpiredNamedBattle()) return;
+  if(_dismissExpiredBattle()) return;
   document.getElementById('battleConfirmModal').style.display = 'none';
   if(!_currentBattleConfirm) return;
   const { playerSide, enemySide, nodeLabel, siegeCity, _aiPreDuel: siegeAiPreDuel } = _currentBattleConfirm;
@@ -979,8 +979,9 @@ function _showNextBattleConfirm(){
 
   if(_currentBattleConfirm || _currentBattleReport) return;
   const next = _pendingBattleConfirms.shift();
-  if(!_isNamedBattleStillValid(next)){
-    _showNextBattleConfirm();
+  if(!refreshBattleConfirm(next)){
+    if(_pendingBattleConfirms.length) _showNextBattleConfirm();
+    else if(_battleReports.length) showNextBattleReport();
     return;
   }
   _currentBattleConfirm = next;
@@ -1216,7 +1217,7 @@ function selectDuelChallenger(name){
 }
 
 async function confirmBattle(fight){
-  if(_dismissExpiredNamedBattle()) return;
+  if(_dismissExpiredBattle()) return;
   if(!fight && !G._pendingRetreatResult?.canRetreat) return;
   document.getElementById('battleConfirmModal').style.display='none';
   if(!_currentBattleConfirm) return;
