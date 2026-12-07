@@ -5702,7 +5702,8 @@ function autoResolvePendingBattle(conf){
     // 普通野战 / siegeInterdict：直接迎战
     const ffAtk = (conf.playerIsAttacker !== false) ? playerSide : enemySide;
     const ffDef = (conf.playerIsAttacker !== false) ? enemySide : playerSide;
-    _resolveBattleEngagement(ffAtk, ffDef, nodeLabel, null);
+    _withSortieDefensePenalty(siegeInterdict ? enemySide : null, () =>
+      _resolveBattleEngagement(ffAtk, ffDef, nodeLabel, null));
   }
 }
 
@@ -7384,6 +7385,17 @@ function cancelUnitMove(uid){
 // ── MIL8.f sortieFromCity (v181 L21289-L21329) ──
 // ════════════════════════════════════════════════════════════════════
 
+function _withSortieDefensePenalty(besiegers, resolve){
+  if(!besiegers) return resolve();
+  const squads = besiegers.flatMap(unit => unit.squads);
+  squads.forEach(sq => { sq._siegeDebuff = true; });
+  try {
+    return resolve();
+  } finally {
+    squads.forEach(sq => { delete sq._siegeDebuff; });
+  }
+}
+
 function sortieFromCity(cityId){
   const city = G.cities[cityId];
   if(!city) return;
@@ -7399,22 +7411,15 @@ function sortieFromCity(cityId){
   );
   if(!enemySiegeUnits.length){ showNotif('已无围城之敌', 'info'); return; }
 
-  // siege敌军战力×0.95（专注攻城，阵型不整）
-  enemySiegeUnits.forEach(u => u.squads.forEach(sq => {
-    sq._siegeDebuff = true;
-    sq.morale = Math.max(10, sq.morale - 5);
-  }));
-
   const nodeLabel = city.name + '（守方出城）';
   if(myUnits.some(u => u.fac === G.playerFac)){
     _pendingBattleConfirms.push({ playerSide: myUnits, enemySide: enemySiegeUnits, nodeLabel, siegeInterdict: true });
-    // 注意：_siegeDebuff保留至战斗结算后由confirmBattle清除（DEF惩罚生效）
-    // 只还原士气扣减（士气变化不应在弹窗确认前持久化）
-    enemySiegeUnits.forEach(u => u.squads.forEach(sq => { sq.morale = Math.min(100, sq.morale + 5); }));
     _showNextBattleConfirm();
   } else {
     // AI守方出城决策（此处已由玩家触发，应不会走到这里）
-    _resolveBattleEngagement(myUnits, enemySiegeUnits, nodeLabel, null);
+    enemySiegeUnits.forEach(u => u.squads.forEach(sq => { sq.morale = Math.max(10, sq.morale - 5); }));
+    _withSortieDefensePenalty(enemySiegeUnits, () =>
+      _resolveBattleEngagement(myUnits, enemySiegeUnits, nodeLabel, null));
     enemySiegeUnits.forEach(u => {
       u.squads.forEach(sq => { sq.morale = Math.min(100, sq.morale + 5); delete sq._siegeDebuff; });
       if(u.squads.some(sq => sq.troops > 0) && u.status !== 'garrison'){

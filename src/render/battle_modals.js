@@ -986,7 +986,7 @@ function _showNextBattleConfirm(){
     return;
   }
   _currentBattleConfirm = next;
-  const { playerSide, enemySide, nodeLabel, campBattle, campRole, playerIsAttacker } = _currentBattleConfirm;
+  const { playerSide, enemySide, nodeLabel, campBattle, campRole, playerIsAttacker, siegeInterdict } = _currentBattleConfirm;
 
   // ── 营寨战专属弹窗（攻方玩家：强攻/劫营）──
   if(campBattle && campRole === 'attacker'){
@@ -1018,7 +1018,7 @@ function _showNextBattleConfirm(){
   // ── ★ v134: 出城迎击弹窗标签 ──
   const defenders = playerIsAttacker === false ? playerSide : enemySide;
   const _isNavalConfirm = defenders.some(isUnitOnWater);
-  if(_currentBattleConfirm.siegeInterdict){
+  if(siegeInterdict){
     document.getElementById('bcLocation').textContent = '【' + nodeLabel + '】出城迎击';
   } else if(_isNavalConfirm){
     document.getElementById('bcLocation').textContent = '⚓【' + nodeLabel + '】水战';
@@ -1048,7 +1048,8 @@ function _showNextBattleConfirm(){
   const playerATK = playerSide.reduce((s,u)=>s+calcUnitATK(u, enemySide),0);
   const enemyATK  = enemySide.reduce((s,u)=>s+calcUnitATK(u, playerSide),0);
   const playerDEF = playerSide.reduce((s,u)=>s+calcUnitDEF(u),0);
-  const enemyDEF  = enemySide.reduce((s,u)=>s+calcUnitDEF(u),0);
+  const besiegers = siegeInterdict ? enemySide : null;
+  const enemyDEF = _withSortieDefensePenalty(besiegers, () => enemySide.reduce((s,u)=>s+calcUnitDEF(u),0));
   const playerTroops = playerSide.reduce((s,u)=>s+getUnitTroops(u),0);
   const enemyTroops  = enemySide.reduce((s,u)=>s+getUnitTroops(u),0);
 
@@ -1141,11 +1142,13 @@ function _showNextBattleConfirm(){
     document.getElementById('bcRetreatHint').before(nfEl);
   }
 
-  const retResult = calcRetreatResult(playerSide, enemySide);
+  const { retResult, wr } = _withSortieDefensePenalty(besiegers, () => ({
+    retResult: calcRetreatResult(playerSide, enemySide),
+    wr: fuzzyEstimateWinRate(playerSide, enemySide, G.playerFac),
+  }));
   const canRet = retResult.canRetreat;
   // 存储结果供按钮点击时使用
   G._pendingRetreatResult = retResult;
-  const wr = fuzzyEstimateWinRate(playerSide, enemySide, G.playerFac);
   // 文言文模糊表述胜率
   const wrDesc = wr >= 0.7 ? '我军占尽优势，胜券在握'
     : wr >= 0.55 ? '我军略占上风，可战'
@@ -1219,7 +1222,7 @@ async function confirmBattle(fight){
   if(!fight && !G._pendingRetreatResult?.canRetreat) return;
   document.getElementById('battleConfirmModal').style.display='none';
   if(!_currentBattleConfirm) return;
-  const { playerSide, enemySide, nodeLabel, _aiPreDuel: aiPreDuel, playerIsAttacker: pIsAtk } = _currentBattleConfirm;
+  const { playerSide, enemySide, nodeLabel, _aiPreDuel: aiPreDuel, playerIsAttacker: pIsAtk, siegeInterdict } = _currentBattleConfirm;
   _currentBattleConfirm = null;
 
   if(fight){
@@ -1324,7 +1327,8 @@ async function confirmBattle(fight){
     }
     // ★ v173: 记录 push 前的战报数，用于找出本次新增的战报
     const _brLenBefore = _battleReports.length;
-    _resolveBattleEngagement(trueAtk, trueDef, nodeLabel, activeDuel, navalFire);
+    _withSortieDefensePenalty(siegeInterdict ? enemySide : null, () =>
+      _resolveBattleEngagement(trueAtk, trueDef, nodeLabel, activeDuel, navalFire));
     // ★ v173: 播放战斗碰撞动画（仅野战、玩家方参与、非迷雾外等条件已在函数内判断）
     // ★ v175: 水战分叉 — report.isNaval 走 _playNavalBattleAnim，否则走 _playBattleCollisionAnim
     if(_battleReports.length > _brLenBefore){
