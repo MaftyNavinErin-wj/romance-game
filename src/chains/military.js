@@ -4283,7 +4283,7 @@ function applyBattleLoss(units, rate, rand, multiplier = 1, limit = Infinity){
   return total;
 }
 
-function settleBattleLosses(winners, losers, { wL, lL }, rand){
+function settleBattleLosses(winners, losers, { wL, lL }, rand, cpRatio){
   const winnerTroops = winners.reduce((sum, unit) => sum + getUnitTroops(unit), 0);
   const loserTroops = losers.reduce((sum, unit) => sum + getUnitTroops(unit), 0);
   const loserLost = applyBattleLoss(losers, lL, rand);
@@ -4291,7 +4291,12 @@ function settleBattleLosses(winners, losers, { wL, lL }, rand){
   const winnerLost = winnerTroops > loserTroops
     ? applyBattleLoss(winners, wL, rand, Math.sqrt(loserTroops / winnerTroops), loserLost)
     : applyBattleLoss(winners, wL, rand);
-  return { winnerLost, loserLost };
+  // v85：全歼沿用常规战损的掷骰和胜方扣兵，再计入败方被清零的余兵。
+  const annihilated = cpRatio >= 3.0;
+  if(annihilated){
+    losers.forEach(u => u.squads.forEach(sq => { sq.troops = 0; setRetainers(sq.genName, 0); }));
+  }
+  return { winnerLost, loserLost: annihilated ? loserTroops : loserLost, annihilated };
 }
 
 function resolveAmbush(ambushUnits,victimUnits,terrainType,useFireAttack){
@@ -4402,11 +4407,8 @@ function resolveAmbush(ambushUnits,victimUnits,terrainType,useFireAttack){
     ? ambushRoll / Math.max(1, victimRoll)
     : victimRoll / Math.max(1, ambushRoll);
 
-  function applyAnnihilationAmbush(losers, ratio){
-    if(ratio < 3.0) return false;
-    losers.forEach(u => u.squads.forEach(sq => { sq.troops = 0; setRetainers(sq.genName, 0); }));
-    return true;
-  }
+  const ambushTroops = ambushUnits.reduce((s,u)=>s+getUnitTroops(u),0);
+  const victimTroops = victimUnits.reduce((s,u)=>s+getUnitTroops(u),0);
 
   // ATK/DEF损失公式（与resolveBattle一致，v78重构）
   function calcAmbushLossRates(winnerATK, winnerDEF, loserATK, loserDEF){
@@ -4422,14 +4424,14 @@ function resolveAmbush(ambushUnits,victimUnits,terrainType,useFireAttack){
   let ambushLost, victimLost, annihilated = false;
   if(ambushWins){
     const rates = calcAmbushLossRates(ambushATK, ambushDEF, victimATK, victimDEF);
-    ({ winnerLost: ambushLost, loserLost: victimLost } = settleBattleLosses(ambushUnits, victimUnits, rates, rand));
-    annihilated = applyAnnihilationAmbush(victimUnits, cpRatio);
+    ({ winnerLost: ambushLost, loserLost: victimLost, annihilated } =
+      settleBattleLosses(ambushUnits, victimUnits, rates, rand, cpRatio));
     ambushUnits.forEach(u=>u.squads.forEach(sq=>{ sq.morale=Math.min(100,sq.morale+Math.floor(rand(8,15))); }));
     victimUnits.forEach(u=>u.squads.forEach(sq=>{ sq.morale=Math.max(10, sq.morale-Math.floor(rand(15,25))); }));
   } else {
     const rates = calcAmbushLossRates(victimATK, victimDEF, ambushATK, ambushDEF);
-    ({ winnerLost: victimLost, loserLost: ambushLost } = settleBattleLosses(victimUnits, ambushUnits, rates, rand));
-    annihilated = applyAnnihilationAmbush(ambushUnits, cpRatio);
+    ({ winnerLost: victimLost, loserLost: ambushLost, annihilated } =
+      settleBattleLosses(victimUnits, ambushUnits, rates, rand, cpRatio));
     victimUnits.forEach(u=>u.squads.forEach(sq=>{ sq.morale=Math.min(100,sq.morale+Math.floor(rand(5,12))); }));
     ambushUnits.forEach(u=>u.squads.forEach(sq=>{ sq.morale=Math.max(10, sq.morale-Math.floor(rand(15,25))); }));
   }
@@ -4515,8 +4517,7 @@ function resolveAmbush(ambushUnits,victimUnits,terrainType,useFireAttack){
     moralePenalty,
     cpMult: cpMult.toFixed(2),
     victimCom,
-    ambushTroops: ambushUnits.reduce((s,u)=>s+getUnitTroops(u),0),
-    victimTroops:  victimUnits.reduce((s,u)=>s+getUnitTroops(u),0),
+    ambushTroops, victimTroops,
     ambushRoll: Math.round(ambushRoll),
     victimRoll: Math.round(victimRoll),
     ambushLost, victimLost,
@@ -4831,13 +4832,6 @@ function resolveBattle(attackers, defenders, terrain, { attackMultiplier = 1 } =
   defenders.forEach(u => { u._isDefenderThisBattle = true; });
   attackers.forEach(u => { u._isDefenderThisBattle = false; });
 
-  // v85: 全歼判定——确定性，cpRatio≥3.0必定全歼，无随机
-  function applyAnnihilation(losers, ratio){
-    if(ratio < 3.0) return false;
-    losers.forEach(u=>{ u.squads.forEach(sq=>{ sq.troops=0; setRetainers(sq.genName, 0); }); });
-    return true;
-  }
-
   // 士气变化
   function applyMorale(units, delta){
     units.forEach(u=>u.squads.forEach(sq=>{
@@ -5137,14 +5131,14 @@ function resolveBattle(attackers, defenders, terrain, { attackMultiplier = 1 } =
 
   if(atkWins){
     const rates = calcLossRates(atkATK_val, atkDEF_val, defATK_val, defDEF_val);
-    ({ winnerLost: atkLost, loserLost: defLost } = settleBattleLosses(attackers, defenders, rates, rand));
-    annihilated = applyAnnihilation(defenders, cpRatio);
+    ({ winnerLost: atkLost, loserLost: defLost, annihilated } =
+      settleBattleLosses(attackers, defenders, rates, rand, cpRatio));
     applyMorale(attackers, +Math.floor(rand(5,12)));
     applyMorale(defenders, -Math.floor(rand(15,30)));
   } else {
     const rates = calcLossRates(defATK_val, defDEF_val, atkATK_val, atkDEF_val);
-    ({ winnerLost: defLost, loserLost: atkLost } = settleBattleLosses(defenders, attackers, rates, rand));
-    annihilated = applyAnnihilation(attackers, cpRatio);
+    ({ winnerLost: defLost, loserLost: atkLost, annihilated } =
+      settleBattleLosses(defenders, attackers, rates, rand, cpRatio));
     applyMorale(defenders, +Math.floor(rand(5,12)));
     applyMorale(attackers, -Math.floor(rand(15,30)));
   }
@@ -6883,12 +6877,14 @@ function _resolveBattleEngagement(attackers, defenders, nodeLabel, activeDuel, n
     };
   } else {
     // ★ v138: 水战走wrapper，陆战走原逻辑
+    const atkNames = attackers.map(u=>u.squads[0]?.genName+'部').join('、');
+    const defNames = defenders.map(u=>u.squads[0]?.genName+'部').join('、');
     report = _defOnWater
       ? resolveNavalBattle(attackers, defenders, !!(navalFire))
       : resolveBattle(attackers, defenders, battleTerrain);
     report.type='battle'; report.atkFac=attackers[0].fac; report.defFac=defFac;
-    report.atkNames=attackers.map(u=>u.squads[0]?.genName+'部').join('、');
-    report.defNames=defenders.map(u=>u.squads[0]?.genName+'部').join('、');
+    report.atkNames=atkNames;
+    report.defNames=defNames;
     report.node=nodeLabel;
     report.activeDuel = activeDuel||null;
 
