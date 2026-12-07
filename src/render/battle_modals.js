@@ -977,7 +977,7 @@ function _showNextBattleConfirm(){
     return;
   }
 
-  if(_currentBattleConfirm && (_currentBattleConfirm.namedBattle || _pendingBattleConfirms[0].namedBattle)) return;
+  if(_currentBattleConfirm || _currentBattleReport) return;
   const next = _pendingBattleConfirms.shift();
   if(!_isNamedBattleStillValid(next)){
     _showNextBattleConfirm();
@@ -1416,6 +1416,7 @@ function showNextBattleReport(){
     _battleReports=[];
     return;
   }
+  if(_currentBattleReport || _currentBattleConfirm) return;
   // ★ v175: 动画正在播放时推迟弹战报（给被动战斗的 fire-and-forget 动画留出时间）
   if(_battleAnimating){
     setTimeout(showNextBattleReport, 200);
@@ -1846,6 +1847,7 @@ function closeBattleModal(){
     _currentBattleReport = null;
   }
   document.getElementById('battleModal').style.display='none';
+  if(_pendingBattleConfirms.length){ setTimeout(_showNextBattleConfirm, 200); return; }
   if(_battleReports.length){ setTimeout(showNextBattleReport, 200); return; }
   // ★ v151: 攻城胜利后处置弹窗（全部战报消化完、俘虏前）
   if(_showPendingSiegeAftermath()) return;
