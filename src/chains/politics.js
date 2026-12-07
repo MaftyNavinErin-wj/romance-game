@@ -642,6 +642,7 @@ function setFactionRuler(fid, name){
   if(!fid || !name) return;
   if(!G.factionRulers) G.factionRulers = {};
   G.factionRulers[fid] = name;
+  invalidateLeftCache();
 }
 
 /** ★ v125: 技能前提——当官或为君主 */
