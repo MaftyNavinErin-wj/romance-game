@@ -8,7 +8,7 @@
 
 ## 在做什么
 
-劫营先手、接续交战、全歼、虚拟守军与战死继位的修复已集成，游戏与用例为 `16c2984`，复跑与边界见[本轮验收记录](memory/2026-12-07-raid-queue-succession.md)。
+0 - 制作人统筹排期和交付，1 - 主程序直接管理 1.1 体检与 1.2 调试，3 - 主策划的太守更替首稿待拍板，设计台账见 [.workbuddy/design-mechanics/docs/MECHANISM_DESIGN.md](../.workbuddy/design-mechanics/docs/MECHANISM_DESIGN.md)，实施待本轮调试签收及用户批准；1.2 原 59 项及 #64、#65 和研究工期已签收，三项定案已实装，调试版 caa5afb 全套 123/123 通过，外置函数实际进入 3709/4244（87.4%），见 [上轮全量签收](memory/2026-12-06-r4-signoff.md)；[通使专项](memory/2026-12-07-envoy-save.md) 后，连续战斗五项修复及 13 项回归已在本地 debug/all@fb14aed 签收，驻地规则待 0、3 判定，见 [战斗验收记录](memory/2026-12-07-continuous-battles.md)。最新本地签收 `debug/all@83063aa`，新增七项战斗与继位修复，130/130 通过，外置函数实际进入 3,741/4,248（88.1%），见 [验收及未覆盖项](memory/2026-12-07-raid-queue-succession.md)。桌面 main 为 9b502a3。
 
 ## 已定（制作人认可，可作为实现依据）
 
