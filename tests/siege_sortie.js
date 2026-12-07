@@ -121,8 +121,24 @@ async function run(mode) {
     }
 
     await page.locator('#battleConfirmModal').waitFor();
-    if (isPanelFight) await page.locator('#bcBtnFight').click();
-    else await page.getByRole('button', { name: /出城迎战/ }).click();
+    if (isPanelFight) {
+      await page.evaluate(id => {
+        const besieger = G.units.find(u => u.id === id);
+        const originalSquadDEF = squadDEF;
+        window.__sortieDefenseSamples = [];
+        squadDEF = (sq, ...args) => {
+          const actual = originalSquadDEF(sq, ...args);
+          if (besieger._isDefenderThisBattle && besieger.squads.includes(sq)) {
+            const unpenalized = originalSquadDEF({ ...sq, _siegeDebuff: false }, ...args);
+            window.__sortieDefenseSamples.push({ actual, unpenalized });
+          }
+          return actual;
+        };
+      }, ids[1]);
+      await page.locator('#bcBtnFight').click();
+    } else {
+      await page.getByRole('button', { name: /出城迎战/ }).click();
+    }
     const reportModal = page.locator('#battleModal');
     await reportModal.waitFor({ timeout: 20000 });
     assert.match(await reportModal.innerText(), /汉中/);
@@ -135,6 +151,12 @@ async function run(mode) {
     const after = await battleState(page, ids);
 
     if (isPanelFight) {
+      const samples = await page.evaluate(() => window.__sortieDefenseSamples);
+      assert.ok(samples.length > 0, '应取到实际战斗中的围城方防御值');
+      for (const { actual, unpenalized } of samples) {
+        assert.ok(unpenalized > 0);
+        assert.ok(Math.abs(actual - unpenalized * 0.95) < 1e-9, '出城迎战围城方防御乘 0.95');
+      }
       assert.deepEqual([report.atkFac, report.defFac], ['shu', 'wei']);
       assert.deepEqual([report.atkTroops, report.defTroops], before.units.map(unit => unit.troops));
       const remaining = [report.atkTroops - report.atkLost, report.defTroops - report.defLost];
