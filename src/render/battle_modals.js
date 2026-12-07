@@ -1570,6 +1570,7 @@ function showNextBattleReport(){
           : `<span style="color:${facCol2(r.victimFac)}">${r.victimNames}</span>将帅机警，识破
              <span style="color:${facCol2(r.ambushFac)}">${r.ambushNames}</span>伏兵，奇袭失效。
              ${r.ambushWins ? '然伏击方战力仍占优，战而胜之。' : '反遭痛击，铩羽而归。'}`}
+        ${r.annihilated ? '败方全军覆没。' : ''}
       </div>`;
   } else if(r.type==='camp'){
     const isCampRaid = r.mode === 'raid';
@@ -1779,7 +1780,8 @@ function showNextBattleReport(){
         <span style="color:${facCol(winFac)}">${winNames}</span>凭兵力优势力压<span style="color:${facCol(loseFac)}">${loseNames}</span>，
         ${r.cpRatio>1.3?'形成压倒性优势，':'势均力敌，'}
         歼敌${fmt(loseLost)}人，自损${fmt(winLost)}人。
-        ${r.pursued?'败军溃逃时遭到追击，伤亡进一步扩大。':'败方成功脱离接触。'}
+        ${r.annihilated ? '败方全军覆没。' :
+          r.pursued ? '败军溃逃时遭到追击，伤亡进一步扩大。' : '败方成功脱离接触。'}
       </div>`;
   }
 
