@@ -4574,6 +4574,11 @@ function calcRaidChance(attackers, defenders){
   return chance;
 }
 
+function getCampDefenseEffects(attackers) {
+  const fireCamp = attackers.some(u => u.squads.some(sq => sq.genName === '陆逊'));
+  return fireCamp ? { defenseMultiplier: 1, moralePenalty: 5 } : { defenseMultiplier: 1.10, moralePenalty: 0 };
+}
+
 /**
  * 营寨战结算
  * mode: 'assault'（强攻）| 'raid'（劫营夜袭）
@@ -4587,9 +4592,9 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
   const defNames = defenders.map(u=>u.squads[0]?.genName+'部').join('、');
 
   // SKILL_INLINE: huoying — 陆逊火营：攻camp时守方士气-5
-  const _luxunCamp = attackers.some(u => u.squads.some(sq => sq.genName === '陆逊'));
-  if(_luxunCamp){
-    defenders.forEach(u => u.squads.forEach(sq => { sq.morale = Math.max(10, sq.morale - 5); }));
+  const campEffects = getCampDefenseEffects(attackers);
+  if(campEffects.moralePenalty){
+    defenders.forEach(u => u.squads.forEach(sq => { sq.morale = Math.max(10, sq.morale - campEffects.moralePenalty); }));
   }
 
   // ── 火攻前置处理（劫营和强攻均可用）──
@@ -4704,9 +4709,8 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
   } else {
     // 强攻营寨：守方DEF×1.10（临时_defBonus，只影响防御不影响进攻）
     // SKILL_INLINE: huoying_def — 陆逊火营：削弱扎营方DEF加成（1.10→1.00）
-    const _campDefMult = _luxunCamp ? 1.00 : 1.10;
     defenders.forEach(u => u.squads.forEach(sq => {
-      sq._defBonus = (sq._defBonus || 1.0) * _campDefMult;
+      sq._defBonus = (sq._defBonus || 1.0) * campEffects.defenseMultiplier;
     }));
 
     const campTerrain2 = attackers[0] ? getTerrainAt(attackers[0].hq||0, attackers[0].hr||0) : 'plain';
@@ -4762,7 +4766,7 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
     }));
 
     return {
-      type: 'camp', mode: 'assault',
+      type: 'camp', mode: 'assault', campEffects,
       atkFac, defFac, atkNames, defNames, node: nodeLabel,
       atkWins: battleReport.atkWins,
       atkTroops: battleReport.atkTroops, defTroops: battleReport.defTroops,

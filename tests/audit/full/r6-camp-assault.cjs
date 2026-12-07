@@ -38,6 +38,16 @@ async function run(launch = launchGame, only) {
         await unit(playerId).click();
         await unit(enemyId).click();
         await page.locator('#battleConfirmModal').waitFor();
+        const hasLuXun = kind === 'camp-luxun';
+        const defenseText = hasLuXun ? /火营.*防御加成失效/ : /营寨防御\+10%/;
+        const preview = await page.locator('#bcEnemyContent').innerText();
+        const strategy = await page.locator('#bcDuelArea').innerText();
+        const expectedOdds = await page.evaluate(mult => {
+          const { player, enemy } = window.battleAudit;
+          const projected = mult === 1 ? { ...enemy, squads: enemy.squads.map(sq => ({ ...sq, morale: Math.max(10, sq.morale - 5) })) } : enemy;
+          return getStrengthLabel(calcUnitATK(player, [projected]), calcUnitDEF(projected) * mult);
+        }, hasLuXun ? 1 : 1.1);
+        assert.ok((await page.locator('#bcOdds').innerHTML()).includes(expectedOdds));
         const before = await page.evaluate(() => {
           if (_currentBattleConfirm._aiPreDuel) throw Error('Unexpected duel in morale control');
           return window.battleAudit.enemy.squads[0].morale;
@@ -52,7 +62,11 @@ async function run(launch = launchGame, only) {
         });
         console.log(JSON.stringify({ kind, encounter, before, ...result }));
         assert.equal(result.count, encounter);
-        const hasLuXun = kind === 'camp-luxun';
+        assert.match(preview, defenseText);
+        assert.match(strategy, defenseText);
+        const report = await page.locator('#battleModal').innerText();
+        assert.match(report, defenseText);
+        if (hasLuXun) assert.doesNotMatch(report, /防御\+10%/);
         assert.equal(result.entry.morale, hasLuXun ? Math.max(10, before - 5) : before);
         assert.equal(result.entry.defense, hasLuXun ? 1 : 1.10);
         assert.equal(result.residualDefense, null);

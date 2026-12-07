@@ -378,14 +378,22 @@ function confirmAmbushAbort(){
 /** v83: 撤退2格——向远离敌方的方向移动2步 */
 // 军事链 MIL7.c (_doRetreat2Hex,L17356-L17384) 已抽离到 src/chains/military.js
 
+function campAssaultDefenseText(effects) {
+  if (effects.moralePenalty) return '陆逊火营：营寨防御加成失效，守方士气−' + effects.moralePenalty;
+  return '守方营寨防御+' + Math.round((effects.defenseMultiplier - 1) * 100) + '%';
+}
+
 function _showCampBattleConfirm(attackers, defenders, nodeLabel){
-  const atkATK_camp = attackers.reduce((s,u)=>s+calcUnitATK(u, defenders),0);
-  const defDEF_camp = defenders.reduce((s,u)=>s+calcUnitDEF(u),0);
+  const effects = getCampDefenseEffects(attackers);
+  const defenseText = campAssaultDefenseText(effects);
+  const projectedDefenders = effects.moralePenalty ? defenders.map(u => ({
+    ...u, squads: u.squads.map(sq => ({ ...sq, morale: Math.max(10, sq.morale - effects.moralePenalty) }))
+  })) : defenders;
+  const atkATK_camp = attackers.reduce((s,u)=>s+calcUnitATK(u, projectedDefenders),0);
+  const defDEF_camp = projectedDefenders.reduce((s,u)=>s+calcUnitDEF(u),0) * effects.defenseMultiplier;
   const atkTroops = attackers.reduce((s,u)=>s+getUnitTroops(u),0);
   const defTroops = defenders.reduce((s,u)=>s+getUnitTroops(u),0);
   const raidChance = calcRaidChance(attackers, defenders);
-  const assaultRatio = atkATK_camp / (defDEF_camp * 1.10 || 1); // 强攻：守方DEF×1.10
-  const assaultWinPct = Math.round(Math.min(95, Math.max(5, 50 + (assaultRatio-1)*28)));
 
   // F-W4c-2 fix: 旧 hardcoded 214 fid map → getFactionDef.name accessor (190 fid 修, 214 byte-identical)
   const facName = f => getFactionDef(f)?.name || f;
@@ -396,10 +404,10 @@ function _showCampBattleConfirm(attackers, defenders, nodeLabel){
   document.getElementById('bcPlayerContent').innerHTML =
     '<div style="font-size:9px;color:#8a7030;margin-bottom:4px">⚔ 攻方</div>' + _battleSideHtml(attackers, atkTroops, false);
   document.getElementById('bcEnemyContent').innerHTML =
-    '<div style="font-size:9px;color:#1a8a45;margin-bottom:4px">🏕 守方（营寨防御+10%防御）</div>' + _battleSideHtml(defenders, defTroops, true, attackers);
+    '<div style="font-size:9px;color:#1a8a45;margin-bottom:4px">🏕 守方（' + defenseText + '）</div>' + _battleSideHtml(defenders, defTroops, true, attackers);
 
   document.getElementById('bcOdds').innerHTML =
-    '强攻态势：' + getStrengthLabel(atkATK_camp, defDEF_camp * 1.10) +
+    '强攻态势：' + getStrengthLabel(atkATK_camp, defDEF_camp) +
     '&emsp;&emsp;劫营成功率约 <b style="color:' + (raidChance*100>=55?'#1a8a45':raidChance*100>=35?'#8a7030':'#b04040') + ';font-size:12px">' + Math.round(raidChance*100) + '%</b>';
 
   // 清除叫阵区域
@@ -413,7 +421,7 @@ function _showCampBattleConfirm(attackers, defenders, nodeLabel){
     '<div style="margin:10px 0 6px;padding:10px 14px;background:rgba(245,240,228,.5);border-radius:6px;border:1px solid rgba(92,74,50,.18)">' +
     '<div style="font-size:10px;color:rgba(44,36,22,.7);font-weight:700;margin-bottom:8px">🏕 营寨战策略选择</div>' +
     '<div style="font-size:9px;color:rgba(44,36,22,.55);line-height:1.9">' +
-    '<span style="color:#8a7030">【强攻】</span> 正面强攻营寨，守方战力+10%，可叫阵单挑，可撤退。守方叫阵胜利士气额外+30。<br>' +
+    '<span style="color:#8a7030">【强攻】</span> 正面强攻营寨。' + defenseText + '。可叫阵单挑，可撤退。守方叫阵胜利士气额外+30。<br>' +
     '<span style="color:#c03030">【劫营】</span> 趁夜奇袭，成功率' + Math.round(raidChance*100) + '%（取决于智力差与武力）。成功：守方士气-30、战力加成失效，我方先手×1.10；失败：我方士气-20、无法交战。' +
     '</div></div>';
   document.getElementById('bcRetreatHint').before(campInfo);
@@ -1623,8 +1631,8 @@ function showNextBattleReport(){
           '<div class="br-result-row"><span>守方惩罚</span><b style="color:#c03030">士气-30，战力加成失效</b></div>' +
           '<div class="br-result-row"><span>攻方先手</span><b style="color:#1a7a3a">×1.10 加成</b></div>' +
           fireRowCamp
-        : '<div class="br-result-row"><span>强攻加成</span><b style="color:#1a8a45">守方营寨防御+10%战力</b></div>' +
-          fireRowCamp;
+        : (r.campEffects ? '<div class="br-result-row"><span>强攻营寨</span><b style="color:#1a8a45">' +
+          campAssaultDefenseText(r.campEffects) + '</b></div>' : '') + fireRowCamp;
       campBody =
         duelBlockHtml(r.passiveDuel, false) +
         '<div class="br-sides">' +
@@ -1652,7 +1660,7 @@ function showNextBattleReport(){
               ? '攻方借乱一举攻破营垒，歼敌' + fmt(loseLost3) + '人，自损' + fmt(winLost3) + '人。'
               : '然守方主将力挽颓势，奋勇反击，将攻方逐出营外，自损' + fmt(loseLost3) + '人。'))
           : ('<span style="color:' + facCol(r.atkFac) + '">' + r.atkNames + '</span>强攻营垒，' +
-            '<span style="color:' + facCol(r.defFac) + '">' + r.defNames + '</span>凭营据守（防御+10%战力）。' +
+            '<span style="color:' + facCol(r.defFac) + '">' + r.defNames + '</span>凭营据守。' +
             (r.atkWins
               ? '攻方以绝对优势攻破营寨，歼敌' + fmt(loseLost3) + '人，自损' + fmt(winLost3) + '人。'
               : '守方以逸待劳，击退来犯之敌，自损' + fmt(loseLost3) + '人，营寨完好。'))
