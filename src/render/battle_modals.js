@@ -831,14 +831,6 @@ async function confirmSiegeDefend(choice){
         }
       });
     }
-    // 出城迎战后，敌方围城状态清除（已经打过了）
-    enemySide.forEach(u => {
-      if(u.status === 'siege' && u.siegeTarget === siegeCity.id){
-        u.status = 'halt';
-        u.siegeTarget = null;
-        u._siegeTurnCount = 0;
-      }
-    });
   }
 
   // 清除叫阵区域残留
