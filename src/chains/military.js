@@ -5165,10 +5165,11 @@ function resolveBattle(attackers, defenders, terrain, { attackMultiplier = 1 } =
     const loserLost   = atkWins ? defLost   : atkLost;
     const lostRatio = loserTroops > 0 ? Math.min(1, loserLost / loserTroops) : 0;
     if(lostRatio >= 0.2) applyLoyaltyEvent(loserFid, 'battle_loss', {lostRatio});
+    const defeatedUnits = loserSide.filter(u => !u._isGarrisonUnit);
 
     // ── A5: 大败战死判定 ──
     if(lostRatio >= BATTLE_DEATH_LOSS){
-      loserSide.forEach(u=>{
+      defeatedUnits.forEach(u=>{
         u.squads.forEach(sq=>{
           if(!sq.genName) return;
           if(Math.random() < BATTLE_DEATH_CHANCE){
@@ -5182,7 +5183,7 @@ function resolveBattle(attackers, defenders, terrain, { attackMultiplier = 1 } =
     // ── A5: 俘获判定（败方兵损>60%时）──
     if(lostRatio >= 0.60 && winnerFid){
       // 排除已战死的武将
-      const eligibleLosers = loserSide.map(u=>({
+      const eligibleLosers = defeatedUnits.map(u=>({
         ...u, squads: u.squads.filter(sq=>sq.genName && !deathReports.includes(sq.genName))
       }));
       // duelLost = 败方的单挑武将也输了单挑（atkWins时败方=def，def输=atkWin；反之亦然）
@@ -6019,6 +6020,7 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
     // ★ v126fix: 排除已在resolveBattle中被俘获的武将（避免双重俘获）
     const _alreadyCaptured = new Set((battleReport.captureReports||[]).map(p=>p.name));
     const cityDefUnits = defenders.filter(u => {
+      if(u._isGarrisonUnit) return false;
       const nodeId = getUnitNodeId(u);
       return nodeId === city.id;
     });
