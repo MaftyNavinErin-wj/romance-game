@@ -112,6 +112,8 @@ function _restoreSavedEvent(evt){
 
 function _deserializeG(jsonStr){
   const snap = JSON.parse(jsonStr, (key, val) => {
+    // 旧版出城迎击撤退后可能把临时防御减益写进存档。
+    if(key === '_siegeDebuff') return undefined;
     if(val && typeof val === 'object' && val.__set) return new Set(val.values);
     return val;
   });

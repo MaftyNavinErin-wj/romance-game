@@ -12,6 +12,8 @@ async function battleState(page, ids) {
       if (!unit) return null;
       return {
         troops: getUnitTroops(unit),
+        morale: unit.squads.map(sq => sq.morale),
+        hasSiegeDebuff: unit.squads.some(sq => !!sq._siegeDebuff),
         hex: [unit.hq, unit.hr],
         status: unit.status,
         siegeTarget: unit.siegeTarget ?? null,
@@ -22,11 +24,16 @@ async function battleState(page, ids) {
 }
 
 async function run(mode) {
-  const { browser, page, consoleCollector } = await launchGame('siege_sortie', context =>
+  const { browser, page: firstPage, consoleCollector } = await launchGame('siege_sortie', context =>
     context.route('https://fonts.googleapis.com/**', route => route.fulfill({ body: '', contentType: 'text/css' })));
   try {
+    let page = firstPage;
     await start214ShuViaClicks(page);
-    const ids = await page.evaluate(mode => {
+    const isRetreat = mode.startsWith('retreat');
+    const isPanelFight = mode.startsWith('fight');
+    const fromCityPanel = isRetreat || isPanelFight;
+    const besiegerMorale = mode.endsWith('-low') ? 11 : 75;
+    const ids = await page.evaluate(({ mode, isRetreat, fromCityPanel, besiegerMorale }) => {
       const besieger = G.units.find(u => u.squads[0]?.genName === '曹操');
       const defender = G.units.find(u => u.squads[0]?.genName === '赵云');
       const { q, r } = CITY_MAP.hanzhong;
@@ -45,25 +52,66 @@ async function run(mode) {
       G.units = [defender, besieger];
       G.diplo['wei-shu'].status = G.diplo['shu-wei'].status = 'enemy';
       G.fog.shu[hkey(outside.col, outside.row)] = FOG_VISIBLE;
-      Math.random = () => mode === 'cancel' ? 0.01 : 0.5;
-      if (mode === 'cancel') {
-        besieger.squads.forEach(sq => { sq.morale = 11; });
-        defender.squads.forEach(sq => { sq.troops = 150; });
+      Math.random = () => isRetreat ? 0.01 : 0.5;
+      if (mode === 'retreat-normal') {
+        defender._apRemaining = 0;
+        besieger._apRemaining = calcUnitAP(besieger);
+        Math.random = () => 0.075;
+      }
+      if (fromCityPanel) {
+        besieger.squads.forEach(sq => { sq.morale = besiegerMorale; });
+        if (isRetreat) defender.squads.forEach(sq => { sq.troops = 150; });
         handleCityClick('hanzhong');
       } else {
         aiInitiateBattle(besieger, defender);
       }
       return [defender.id, besieger.id];
-    }, mode);
+    }, { mode, isRetreat, fromCityPanel, besiegerMorale });
     const before = await battleState(page, ids);
-    if (mode === 'cancel') {
+    if (mode === 'fight-normal') {
+      await saveSlot(page, 2);
       await page.getByRole('button', { name: /出城迎击/ }).click();
       await page.locator('#battleConfirmModal').waitFor();
+      assert.deepEqual(await battleState(page, ids), before, '打开确认不会改变已存状态');
+      assert.equal(await page.evaluate(() => saveToSlot(2)), false);
+      page = await reopenSlot(page, 2);
+      assert.equal(await page.locator('#battleConfirmModal').isVisible(), false);
+      assert.deepEqual(await battleState(page, ids), before);
+      await page.evaluate(async id => {
+        const key = SAVE_KEY_PREFIX + 2;
+        const legacy = JSON.parse((await _store.get(key)).value);
+        legacy.units.find(u => u.id === id).squads.forEach(sq => { sq._siegeDebuff = true; });
+        await _store.set(key, JSON.stringify(legacy));
+      }, ids[1]);
+      page = await reopenSlot(page, 2);
+      assert.deepEqual(await battleState(page, ids), before, '旧槽只清理临时减益，保留原存士气');
+      await page.evaluate(() => {
+        handleCityClick('hanzhong');
+        Math.random = () => 0.5;
+      });
+    }
+    if (fromCityPanel) {
+      await page.getByRole('button', { name: /出城迎击/ }).click();
+      await page.locator('#battleConfirmModal').waitFor();
+      assert.deepEqual(await battleState(page, ids), before, '战前确认不改变兵力、士气或单位状态');
+    }
+    if (isRetreat) {
       await page.locator('#bcBtnRetreat').click();
       const after = await battleState(page, ids);
       assert.deepEqual(after.units[1], before.units[1], '撤退后围城方保持原位、兵力和围城状态');
       assert.notDeepEqual(after.units[0].hex, before.units[0].hex);
-      assert.equal(after.units[0].troops, before.units[0].troops);
+      if (mode === 'retreat-normal') {
+        const pursuitLoss = await page.evaluate(() => {
+          const entry = G.logs.find(entry => /撤退被追击，损失\d+人/.test(entry.msg));
+          return Number(entry?.msg.match(/损失(\d+)人/)[1]);
+        });
+        assert.ok(pursuitLoss > 0, '夹具应触发追击损失');
+        assert.equal(after.units[0].troops, before.units[0].troops - pursuitLoss);
+        assert.deepEqual(after.units[0].morale, before.units[0].morale.map(morale => morale - 8));
+      } else {
+        assert.equal(after.units[0].troops, before.units[0].troops);
+        assert.deepEqual(after.units[0].morale, before.units[0].morale);
+      }
       assert.equal(await page.locator('#battleModal').isVisible(), false);
       await saveSlot(page, 1);
       assert.deepEqual(await battleState(await reopenSlot(page, 1), ids), after);
@@ -73,7 +121,8 @@ async function run(mode) {
     }
 
     await page.locator('#battleConfirmModal').waitFor();
-    await page.getByRole('button', { name: /出城迎战/ }).click();
+    if (isPanelFight) await page.locator('#bcBtnFight').click();
+    else await page.getByRole('button', { name: /出城迎战/ }).click();
     const reportModal = page.locator('#battleModal');
     await reportModal.waitFor({ timeout: 20000 });
     assert.match(await reportModal.innerText(), /汉中/);
@@ -84,6 +133,23 @@ async function run(mode) {
       return { atkWins, atkFac, defFac, atkTroops, defTroops, atkLost, defLost, pursued, pursuitLoss };
     });
     const after = await battleState(page, ids);
+
+    if (isPanelFight) {
+      assert.deepEqual([report.atkFac, report.defFac], ['shu', 'wei']);
+      assert.deepEqual([report.atkTroops, report.defTroops], before.units.map(unit => unit.troops));
+      const remaining = [report.atkTroops - report.atkLost, report.defTroops - report.defLost];
+      remaining[report.atkWins ? 1 : 0] -= report.pursuitLoss;
+      assert.deepEqual(after.units.map(unit => unit?.troops ?? 0), remaining);
+      assert.ok(after.units.every(Boolean), '夹具应让双方都有幸存者');
+      assert.equal(after.units[1].hasSiegeDebuff, false);
+      assert.notDeepEqual(after.units[1].morale, before.units[1].morale, '保留交战正常士气变化');
+      await reportModal.locator('button[onclick="closeBattleModal()"]').click();
+      await saveSlot(page, 1);
+      assert.deepEqual(await battleState(await reopenSlot(page, 1), ids), after);
+      consoleCollector.assertClean();
+      console.log('PASS 城池面板迎战', mode, report, after.units[1].morale);
+      return;
+    }
 
     const attackerWon = mode === 'besieger-win';
     assert.deepEqual([report.atkFac, report.defFac, report.atkWins], ['wei', 'shu', attackerWon]);
@@ -114,7 +180,7 @@ async function run(mode) {
 }
 
 (async () => {
-  for (const mode of process.argv.slice(2).length ? process.argv.slice(2) : ['defender-win', 'besieger-win', 'cancel']) {
+  for (const mode of process.argv.slice(2).length ? process.argv.slice(2) : ['defender-win', 'besieger-win', 'retreat-low', 'retreat-normal', 'fight-low', 'fight-normal']) {
     await run(mode);
   }
 })().catch(error => { console.error(error); process.exitCode = 1; });
