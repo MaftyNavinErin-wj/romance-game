@@ -170,7 +170,7 @@ function cases() {
   // Static validators, historical comparison and inventory tools do not play the game.
   const activeNames = [
     'battle_confirm_save', 'envoy_intel_save', 'fast_forward_prisoners', 'field_auto_duel', 'field_retreat',
-    'research_host_duration', 'scenario_advance', 'scenario_flow', 'scenario_reset',
+    'siege_sortie', 'research_host_duration', 'scenario_advance', 'scenario_flow', 'scenario_reset',
     'stats_history_save', 'visual_appoint', 'visual_boot', 'visual_event_queue',
   ];
   const { suites } = require('./rules/run.cjs');
