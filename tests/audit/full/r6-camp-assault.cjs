@@ -4,11 +4,61 @@ const assert = require('node:assert/strict');
 const { launchGame } = require('../../visual_common');
 const { setup } = require('./r4-battles.cjs');
 
+async function checkCampHolds(page, kind) {
+  const { playerId, enemyId } = await setup(page, kind);
+  const unit = id => page.locator(`#unitsLayer g[onclick^="onUnitLeftClick('${id}',"]`);
+  await page.evaluate(() => {
+    const { player, enemy } = window.battleAudit;
+    player.squads[0].troops = 50;
+    enemy.squads[0].troops = enemy.squads[0].maxTroops = 8500;
+    renderAll();
+  });
+  await unit(playerId).click();
+  await unit(enemyId).click();
+  const raid = kind === 'camp-raid-holds';
+  if (raid) await page.evaluate(() => { Math.random = () => 0.01; });
+  await page.locator(raid ? '#bcBtnRetreat' : '#bcBtnFight').click();
+  const close = page.locator('#battleModal button[onclick="closeBattleModal()"]');
+  await close.waitFor({ timeout: 25000 });
+  const result = await page.evaluate(() => {
+    const { player, enemy, positions } = window.battleAudit;
+    return { won: _currentBattleReport.atkWins, raidSuccess: _currentBattleReport.raidSuccess,
+      attacker: getUnitTroops(player), defender: getUnitTroops(enemy), status: enemy.status,
+      stayed: enemy.hq === positions[1].col && enemy.hr === positions[1].row };
+  });
+  console.log(JSON.stringify({ kind, ...result }));
+  assert.equal(result.won, false);
+  if (raid) assert.equal(result.raidSuccess, true);
+  assert.equal(result.attacker, 0);
+  assert.ok(result.defender > 0);
+  assert.equal(result.stayed, true);
+  assert.equal(result.status, 'camp');
+  await close.click();
+  const secondId = await page.evaluate(() => {
+    const { col, row } = window.battleAudit.positions[0];
+    const second = createUnit({ fac: 'wei', spawnCityId: 'liangzhou',
+      squads: [{ genName: '徐晃', type: 'heavy', troops: 3000, maxTroops: 3000, morale: 80 }] });
+    Object.assign(second, { hq: col, hr: row, status: 'halt', mobilizingTurns: 0, _apRemaining: 10 });
+    if (!G.units.includes(second)) G.units.push(second);
+    updateFog('wei');
+    renderAll();
+    return second.id;
+  });
+  await unit(secondId).click();
+  await unit(enemyId).click();
+  await page.getByRole('button', { name: /强攻营寨/ }).waitFor();
+}
+
 async function run(launch = launchGame, only) {
-  for (const kind of ['camp-ordinary', 'camp-luxun']) {
+  for (const kind of ['camp-ordinary', 'camp-luxun', 'camp-assault-holds', 'camp-raid-holds']) {
     if (only && kind !== only) continue;
     const { browser, page, consoleCollector } = await launch('r6-camp-assault');
     try {
+      if (kind.endsWith('-holds')) {
+        await checkCampHolds(page, kind);
+        assert.deepEqual(consoleCollector.issues.filter(issue => !issue.endsWith('net::ERR_NAME_NOT_RESOLVED')), []);
+        continue;
+      }
       const { playerId, enemyId } = await setup(page, kind);
       const unit = id => page.locator(`#unitsLayer g[onclick^="onUnitLeftClick('${id}',"]`);
       await page.evaluate(() => {

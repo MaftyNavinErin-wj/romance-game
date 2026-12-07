@@ -4591,6 +4591,16 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
   const atkNames = attackers.map(u=>u.squads[0]?.genName+'部').join('、');
   const defNames = defenders.map(u=>u.squads[0]?.genName+'部').join('、');
 
+  const camps = new Map(defenders.filter(u => u.status === 'camp').map(u => [u, { q: u.hq, r: u.hr }]));
+  function settleWinner(unit) {
+    if (unit.fac === G.playerFac) return;
+    const node = getUnitNodeId(unit);
+    if (node) unit.movePath = [node];
+    const camp = camps.get(unit);
+    if (camp && unit.hq === camp.q && unit.hr === camp.r) return;
+    unit.status = G.cities[node] ? 'garrison' : 'halt';
+  }
+
   // SKILL_INLINE: huoying — 陆逊火营：攻camp时守方士气-5
   const campEffects = getCampDefenseEffects(attackers);
   if(campEffects.moralePenalty){
@@ -4629,13 +4639,7 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
       });
       const survivors = losers.filter(u=>u.squads.some(sq=>sq.troops>0));
       if(survivors.length > 0) doRetreat(survivors, winners, 'partial'); // ★ v101: 传chasers
-      winners.forEach(u=>{
-        if(u.fac!==G.playerFac){
-          const curN=getUnitNodeId(u);
-          u.movePath=curN?[curN]:u.movePath;
-          u.status=G.cities[curN]?'garrison':'halt';
-        }
-      });
+      winners.forEach(settleWinner);
       // 攻方胜利则营寨被摧毁
       if(battleReport.atkWins){
         defenders.forEach(u=>{
@@ -4732,13 +4736,7 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
     });
     const survivors = losers.filter(u=>u.squads.some(sq=>sq.troops>0));
     if(survivors.length > 0) doRetreat(survivors, winners, 'partial'); // ★ v101: 传chasers
-    winners.forEach(u=>{
-      if(u.fac!==G.playerFac){
-        const curN=getUnitNodeId(u);
-        u.movePath=curN?[curN]:u.movePath;
-        u.status=G.cities[curN]?'garrison':'halt';
-      }
-    });
+    winners.forEach(settleWinner);
     // 攻方胜利则营寨被摧毁
     if(battleReport.atkWins){
       defenders.forEach(u=>{
