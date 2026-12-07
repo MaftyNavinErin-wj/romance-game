@@ -556,20 +556,10 @@ async function confirmCampBattle(mode){
         }
       }
     }
-    // 强攻：走完整野战弹窗（含叫阵），但守方有camp加成
-    // 先给守方士气临时+10模拟营寨防御加成
-    playerSide.forEach(u => u.squads.forEach(sq => { sq.morale = Math.min(100, sq.morale); }));
-    enemySide.forEach(u => u.squads.forEach(sq => {
-      sq._campAssaultBonus = true;
-      sq.morale = Math.min(100, sq.morale + 10);
-    }));
-    // 直接进行战斗结算（带叫阵提示展示已在 _showCampBattleConfirm 中说明）
     campReport = resolveCampBattle(playerSide, enemySide, 'assault', nodeLabel, useFireAttack);
     campReport.playerWasAttacker = true;
     if (assaultActiveDuel) campReport.activeDuel = assaultActiveDuel;
     _battleReports.push(campReport);
-    // 还原临时加成
-    enemySide.forEach(u => u.squads.forEach(sq => { sq._campAssaultBonus = false; }));
     log('🏕 【' + nodeLabel + '】' + (playerSide[0]?.squads[0]?.genName||'?') + '部 强攻营寨' + (useFireAttack?'（火攻）':''), 'battle');
   } else {
     // 劫营夜袭

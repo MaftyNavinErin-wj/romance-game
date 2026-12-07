@@ -8,9 +8,10 @@ const report = '#battleModal';
 const fire = '#bcFireCheck';
 
 async function setup(page, kind) {
+  const faction = kind === 'camp-luxun' ? 'wu' : 'wei';
   await page.locator('#titleScreen .primary').click();
   await page.locator('[onclick="onScenarioSelect(\'214\')"]').click();
-  await page.locator('[onclick="startAs(\'wei\',\'214\')"]').click();
+  await page.locator(`[onclick="startAs('${faction}','214')"]`).click();
   if (await page.locator('.tut-skip').isVisible()) await page.locator('.tut-skip').click();
 
   return page.evaluate(kind => {
@@ -27,18 +28,18 @@ async function setup(page, kind) {
     const [home, target] = positions;
     const spawn = (fac, genName, p, troops, type) => Object.assign(createUnit({
       fac,
-      spawnCityId: fac === 'wei' ? 'liangzhou' : 'chengdu',
+      spawnCityId: fac === 'wu' ? 'jianye' : fac === 'wei' ? 'liangzhou' : 'chengdu',
       squads: [{ genName, troops, maxTroops: troops, morale: 80, type }],
     }), { hq: p.col, hr: p.row, status: 'halt', mobilizingTurns: 0, _apRemaining: 10 });
-    const player = spawn('wei', '张辽', home, 6000, 'heavy');
+    const player = spawn(G.playerFac, kind === 'camp-luxun' ? '陆逊' : '张辽', home, 6000, 'heavy');
     const enemy = siege ? null : spawn('shu', kind === 'field' ? '魏延' : '马谡', target, 3500, 'archer');
     // Check the battle branch after the defender already spent its withdrawal for this turn.
     if (isNaval || kind === 'field') enemy._retreatedThisTurn = true;
     if (kind.startsWith('camp')) enemy.status = 'camp';
     G.units = siege ? [player] : [player, enemy];
     if (siege) G.cities.shangyong.garrison = 50;
-    G.diplo['wei-shu'].status = G.diplo['shu-wei'].status = 'enemy';
-    updateFog('wei');
+    G.diplo[G.playerFac + '-shu'].status = G.diplo['shu-' + G.playerFac].status = 'enemy';
+    updateFog(G.playerFac);
     const center = hexToPixel(home.col, home.row);
     // Start with the test armies centered and sufficiently separated to click their flags.
     _mapScale = 3;
@@ -292,7 +293,7 @@ async function main(launch = launchGame, only) {
   if (failures.length) throw new AggregateError(failures, 'Battle audit failed');
 }
 
-module.exports = { run: main };
+module.exports = { run: main, setup };
 
 if (require.main === module) {
   main(launchGame, process.argv[2]).catch(error => { console.error(error); process.exitCode = 1; });
