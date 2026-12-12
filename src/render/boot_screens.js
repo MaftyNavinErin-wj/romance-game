@@ -102,6 +102,7 @@ function backToTitle(){
   G._activeEnvoyIntel = null;
   _resetTurnOverlay();
   clearMapInteraction();
+  document.getElementById('foodAlerts')?.remove();
   // 清理游戏地图
   const mr = document.getElementById('mapRoot');
   if(mr) mr.remove();
@@ -1098,6 +1099,7 @@ async function _onSlotLoad(){
     _ovTerritoryCache = null; // 清理overlay缓存
     _ovBaseCache = null;
     renderAll();
+    renderFoodAlerts();
     _checkSiegeArrival();
     showNotif('读档成功', 'success');
   } else {

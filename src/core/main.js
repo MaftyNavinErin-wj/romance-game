@@ -419,5 +419,6 @@ function startAs(fid, scenarioId){
   const overlay = document.getElementById('factionSelectOverlay');
   if(overlay) overlay.remove();
   initGame(scenarioId || '214');
+  renderFoodAlerts();
   if(!G.tutorialDone) showTutorial();
 }
