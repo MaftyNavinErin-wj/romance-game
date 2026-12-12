@@ -677,7 +677,7 @@ function renderGenTab(c){
   // ── 可挖角武将区块（仅玩家势力 tab 显示）──
   const poachSection = isPlayer ? (()=>{
     const poachables = Object.entries(G.recruitableGens||{})
-      .filter(([name,rec]) => rec.fid !== G.playerFac);
+      .filter(([name]) => getPoachableRecord(name, G.playerFac));
     if(!poachables.length) return '';
 
     const cards = poachables.map(([name, rec]) => {

@@ -881,10 +881,8 @@ function getGameState(fid) {
     const g = GEN_MAP[name]; if (!g) return null;
     return `${name}(${g.com}/${g.war}/${g.int}/${g.pol}/${g.cha})`;
   }).filter(Boolean);
-  const poachAvail = Object.entries(G.recruitableGens || {}).filter(([, rec]) => rec.fid !== fid).map(([name]) => {
-    const loy = G.genLoyalty[name];
-    return loy != null && loy < 60 ? name : null;
-  }).filter(Boolean);
+  const poachAvail = Object.keys(G.recruitableGens || {})
+    .filter(name => getPoachableRecord(name, fid));
 
   // ── 诊断预警（精简） ──
   const warn = [];
