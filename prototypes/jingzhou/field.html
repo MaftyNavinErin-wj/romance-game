@@ -82,6 +82,14 @@ h1{letter-spacing:.04em;font-size:17px}
 #roster{gap:6px}
 }
 @media(max-width:348px){.seal,#roster .piece{display:none}#selection{gap:3px}#selection small{font-size:10px}}
+#far{font: bold 16px var(--kai);letter-spacing:.05em;width:61px;border-right:1px solid #ba9f624d}
+main{background:#26271e}
+#fx{transition:opacity .22s}main.political #fx{opacity:0;pointer-events:none;visibility:hidden}main.political #pause{opacity:.4}
+@media(max-width:1020px){#fx button{padding-inline:9px}#roster{padding-inline:9px;gap:9px}}
+@media(max-width:910px) and (min-width:711px){#roster{gap:6px}#fx button{padding-inline:7px}#far{width:48px}aside button{width:31px}}
+@media(max-width:710px){#far{font-size:14px;width:46px}aside button{width:32px}}
+@media(max-width:440px){#roster{gap:8px}#roster button{font-size:12px}#roster .piece{width:8px}#selection{padding-inline:8px;gap:4px}#selection small{font-size:10px}}
+@media(max-width:365px){#roster .piece,#selection .piece{display:none}#roster{gap:6px}#roster button{font-size:11px}}
 </style>
 <main>
 <canvas id="ground"></canvas><canvas id="battle"></canvas><canvas id="ink"></canvas><div class="veil"></div>
@@ -90,10 +98,11 @@ h1{letter-spacing:.04em;font-size:17px}
 <div id="roster" class="panel" aria-label="定位各军主将"></div>
 <section class="panel" id="selection" hidden><span class="piece"></span><div><strong></strong><small></small></div><button aria-label="取消选择">×</button></section>
 <div class="panel" id="fx"><button id="natural">原色</button><button id="muted">降饱和</button><div class="line"></div><button id="paths" class="switch">行军线</button></div>
-<aside class="panel"><button id="minus" aria-label="拉远">−</button><button id="home" title="回到江汉" aria-label="回到江汉"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v7m0 8v7M1 12h7m8 0h7"/><circle cx="12" cy="12" r="1"/></svg></button><button id="plus" aria-label="拉近">＋</button></aside>
+<aside class="panel"><button id="far" title="全州势力与山川切换">势力</button><button id="minus" aria-label="拉远">−</button><button id="home" title="回到江汉" aria-label="回到江汉"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v7m0 8v7M1 12h7m8 0h7"/><circle cx="12" cy="12" r="1"/></svg></button><button id="plus" aria-label="拉近">＋</button></aside>
 </main>
 <script>
 'use strict';
+@BORDERS
 const {units,cities}=@SAMPLE;
 const $=id=>document.getElementById(id),stage=document.querySelector('main'),map=$('battle');
 const terrain=new Image(),atlas=new Image();
@@ -111,32 +120,175 @@ units.forEach((u,i)=>{u.p=pos(u.q,u.r);u.index=i;u.engaged=fights.some(a=>a.incl
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 let W,H,ratio,scale,homeScale,minScale,maxScale,cx,cy,mode=2,fade=false,routes=true,chosen=null;
 let pause=matchMedia('(prefers-reduced-motion: reduce)').matches,clock=1.52,last=0,scheduled=0,ready=false,dirty=true;
-const screen=([x,y])=>[W*.5+(x-cx)*scale,H*.5+(y-cy)*scale];
+const region=@TERRITORY;
+const paper=document.createElement('canvas'),surface=document.createElement('canvas');
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let travel=null, fromTerrain=null, farY=1, legendEnd, mixture=0, sy, targets=[];
+const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+const yScale=s=>farY>minScale?Math.max(farY,s):s+(farY-minScale)*(1-smooth((s-minScale)/(legendEnd-minScale)));
+const screen=([x,y])=>[W*.5+(x-cx)*scale,H*.5+(y-cy)*sy];
 const serif='"KaiTi","STKaiti","SimSun",serif';
 const press=(el,on)=>el.setAttribute('aria-pressed',String(on));
 const draw=()=>{dirty=true;if(ready&&!scheduled)scheduled=requestAnimationFrame(frame)};
-function home(){
- cx=441;cy=412;scale=homeScale;fit();
-}
 function fit(){
- const hx=Math.min(222,W/scale/2),hy=Math.min(169,H/scale/2);
+ const hx=Math.min(222,W/scale/2);sy=yScale(scale);
+ const hy=Math.min(169,H/sy/2);
  cx=clamp(cx,164+hx,608-hx);cy=clamp(cy,268+hy,606-hy);
- $('minus').disabled=scale<=minScale+.001;$('plus').disabled=scale>=maxScale-.001;draw();
+ mixture=1-smooth((scale-minScale)/(legendEnd-minScale));
+ $('minus').disabled=scale<=minScale+.001;$('plus').disabled=scale>=maxScale-.001;
+ const far=mixture>.54;
+ stage.classList.toggle('political',far);
+ $('pause').disabled=far||mode!==2;
+ press($('far'),far);
+ $('far').textContent=far?'山川':'势力';
+ $('count').textContent=far?'初平元年 · 已知势力':['山川底图','三军 · 十八部','十八部 · 三处交锋'][mode];
+ draw();
 }
+function glide(s,x,y,ms=330,anchor=null){
+ travel={s:clamp(s,minScale,maxScale),x,y,k:scale,a:cx,b:cy,t:performance.now(),ms:reduceMotion.matches?1:ms,anchor};
+ draw();
+}
+function step(t){
+ const m=travel,p=clamp((t-m.t)/m.ms,0,1),f=1-(1-p)**3;
+ scale=m.k*Math.pow(m.s/m.k,f);
+ if(m.anchor){
+  const [x,y]=m.anchor;
+  cx=m.a+(x-W/2)*(1/m.k-1/scale);
+  cy=m.b+(y-H/2)*(1/yScale(m.k)-1/yScale(scale));
+  if(m.s<=minScale+.001)cx+=(419-cx)*smooth(f);
+ }else{
+  cx=m.a+(m.x-m.a)*f;cy=m.b+(m.y-m.b)*f;
+ }
+ if(p>=1)travel=null;
+ fit();
+}
+function home(){glide(homeScale,441,412,445)}
 function zoom(k,x=W/2,y=H/2){
- const s=clamp(scale*k,minScale,maxScale);
- cx+=(x-W/2)*(1/scale-1/s);cy+=(y-H/2)*(1/scale-1/s);scale=s;fit();
+ const s=clamp((travel?.s??scale)*k,minScale,maxScale);
+ if(s===scale&&!travel)return;
+ glide(s,0,0,235,[x,y]);
 }
 function resize(){
- W=innerWidth;H=innerHeight;ratio=Math.min(2,devicePixelRatio);
+ const initial=!scale,oldZoom=initial?0:(scale-minScale)/(maxScale-minScale);
+ W=innerWidth;H=innerHeight;
+ ratio=Math.min(3,Math.max(1,devicePixelRatio),Math.sqrt(10500000/(W*H)));
  for(const ctx of [base,effects,c]){
   ctx.canvas.width=Math.round(W*ratio);ctx.canvas.height=Math.round(H*ratio);
   ctx.setTransform(ratio,0,0,ratio,0,0);
  }
- minScale=Math.max(W/444,H/338);maxScale=Math.max(8,minScale*1.24);
- homeScale=clamp(Math.min(W/196,H/137),minScale,Math.max(7.4,minScale));
- home();
+ base.imageSmoothingQuality='high';
+ // 8 source texels per world unit. Budget a small overshoot only on displays
+ // where the entire screen already uses most of the source image.
+ minScale=Math.max(W/444,Math.min(W/245,H/338));
+ farY=Math.min(H/338,1.44*minScale,W<710?Math.max(1,(H-116)/290):Infinity);
+ const density=Math.max(1,devicePixelRatio);
+ maxScale=Math.max(minScale*1.26,Math.min(6.65,9.6/density));
+ homeScale=clamp(Math.min(Math.max(W/196,Math.min(W/164,H/338)),H/137),minScale*1.145,Math.min(maxScale*.935,minScale+(maxScale-minScale)*.68));
+ legendEnd=Math.min(homeScale,minScale+(maxScale-minScale)*.49);
+ travel=fromTerrain=null;
+ if(initial){cx=441;cy=412;scale=homeScale}
+ else scale=minScale+(maxScale-minScale)*oldZoom;
+ fit();
 }
+// One-time texture sampling pass, never applied to units, titles or district fills.
+// Local luminance only, limited correction to avoid bright halos along river banks.
+function prepareSurface(){
+ const w=terrain.naturalWidth,h=terrain.naturalHeight;
+ surface.width=w;surface.height=h;
+ const ctx=surface.getContext('2d',{willReadFrequently:true});
+ ctx.drawImage(terrain,0,0);
+ const stripe=256,prior=new Uint8ClampedArray(3*w*4);
+ for(let top=0;top<h;top+=stripe){
+  const rows=Math.min(stripe,h-top),y=Math.max(0,top-3),bottom=Math.min(h,top+rows+3);
+
+  const buffer=ctx.getImageData(0,y,w,bottom-y),p=buffer.data;
+  // Carry untouched source rows across strip boundaries.
+  if(top)p.set(prior);
+  if(top+rows<h)prior.set(p.subarray((top+rows-y-3)*w*4,(top+rows-y)*w*4));
+  const lum=new Uint8Array(p.length/4);
+  for(let i=0,j=0;j<lum.length;i+=4,j++)lum[j]=(p[i]*54+p[i+1]*183+p[i+2]*19)>>8;
+  for(let r=Math.max(3,top-y);r<Math.min(bottom-y-3,top+rows-y);r++){
+   for(let i=r*w+3,end=(r+1)*w-3;i<end;i++){
+    const a=lum[i];
+    const near=(lum[i-1]+lum[i+1]+lum[i-w]+lum[i+w])*.25;
+    const wide=(lum[i-3]+lum[i+3]+lum[i-3*w]+lum[i+3*w]+lum[i-2*w-2]+lum[i-2*w+2]+lum[i+2*w-2]+lum[i+2*w+2])*.125;
+    const d=(a-near)*.78+(a-wide)*.34;
+    const boost=d/(1+Math.abs(d)*.055);
+    const j=i*4;p[j]+=boost;p[j+1]+=boost;p[j+2]+=boost;
+   }
+  }
+  ctx.putImageData(buffer,0,y,0,top-y,w,rows);
+ }
+}
+function prepareTerritory(){
+ const t=Object.fromEntries(Object.entries(region.cells).map(([key,cityId])=>[key,{cityId}]));
+ const {domains,edges}=JING_FROM_TERRITORY(t),owner=region.owners;
+ const palette={liubiao:'#457f79',sunjian:'#ad5840',liuyan:'#75739e',yuanshu:'#c6a05d',taoqian:'#608593'};
+ const k=6;paper.width=444*k;paper.height=338*k;
+ const b=paper.getContext('2d');b.filter='grayscale(88%) contrast(77%) brightness(110%)';
+ b.drawImage(terrain,0,0,paper.width,paper.height);b.filter='none';
+ b.setTransform(k,0,0,k,-164*k,-268*k);
+ b.fillStyle='#dbc8a1';b.globalAlpha=.21;b.fillRect(164,268,444,338);
+ const groups=new Map();
+ for(const {id,d} of domains){
+  const f=owner[id];if(!f)continue;
+  if(!groups.has(f))groups.set(f,new Path2D());
+  groups.get(f).addPath(new Path2D(d));
+ }
+ for(const [f,path] of groups){
+  b.fillStyle=palette[f]||'#84705a';b.globalAlpha=.76;b.fill(path);
+ }
+ b.globalAlpha=.39;b.globalCompositeOperation='overlay';b.drawImage(terrain,164,268,444,338);
+ b.globalCompositeOperation='source-over';b.globalAlpha=1;
+ const border=new Path2D();
+ for(const {a,b,d} of edges)if(owner[a]!==owner[b])border.addPath(new Path2D(d));
+ b.lineJoin='round';b.lineCap='round';b.lineWidth=1.22;b.strokeStyle='#32271dbb';b.stroke(border);
+ b.lineWidth=.52;b.strokeStyle='#eed7a1';b.stroke(border);
+}
+const jing=new Set(['襄阳','上庸','江陵','武陵','夷陵','零陵','武昌','长沙']);
+function farLabels(){
+ const blocks=[...document.querySelectorAll('.panel')].filter(o=>o.offsetWidth&&o.id!=='fx').map(o=>{const r=o.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}});
+ const reserve=(x,y,w,h)=>{
+  const r={x:x-w/2,y:y-h/2,w,h};
+  if(r.x<0||r.y<0||r.x+w>W||r.y+h>H||blocks.some(a=>overlap(a,r)))return false;
+  blocks.push(r);return true;
+ };
+ c.save();
+ const fadeIn=smooth((mixture-.24)/.58),moving=new Set();
+ const tiny=W<620||H<510;
+ for(const [name,q,r,id] of region.centers.slice().sort((a,b)=>Number(jing.has(b[0]))-Number(jing.has(a[0])))){
+  const primary=jing.has(name);
+  if(!primary&&(!region.owners[id]||tiny))continue;
+  const [x,y]=screen(pos(q,r)),size=primary?(tiny?14:17):14;
+  const offset=['合肥','成都'].includes(name)?1:-1;
+  const sy=[offset,-offset].map(d=>y+d*(tiny?15:18)).find(py=>reserve(x,py,2.24*size,size+6));
+  if(!sy)continue;
+  c.globalAlpha=fadeIn;
+  c.beginPath();const R=primary?5:3.5;
+  c.moveTo(x-R,y);c.lineTo(x,y-R);c.lineTo(x+R,y);c.lineTo(x,y+R);c.closePath();
+  c.fillStyle='#372e25';c.strokeStyle='#ffe4aa';c.lineWidth=1.3;c.fill();c.stroke();
+  c.fillStyle='#ffeac1';c.fillRect(x-1.2,y-1.2,2.4,2.4);
+  const near=labels.find(l=>l.name===name);
+  moving.add(name);
+  if(near){
+   c.globalAlpha=1;
+   const f=smooth(mixture),tx=near.x+near.w/2,ty=near.y+near.h/2;
+   text(name,tx+(x-tx)*f,ty+(sy-ty)*f,near.size+(size-near.size)*f,primary?'#fff3d6':'#e8dcc2','#231b15ed',2.25+f);
+  }else text(name,x,sy,size,primary?'#fff3d6':'#e8dcc2','#231b15ed',3.2);
+  targets.push({x,y,sy,p:pos(q,r)});
+ }
+ c.globalAlpha=1-smooth(mixture/.7);
+ for(const l of labels)if(!moving.has(l.name))text(l.name,l.x+l.w/2,l.y+l.h/2,l.size);
+ c.globalAlpha=smooth((mixture-.53)/.45);
+ for(const [s,x0,y0] of [['刘 表',420,389],['孙 坚',458,520],['刘 焉',270,425],['袁 术',448,316]]){
+  const [x,y]=screen([x0,y0]),h=clamp(scale*11,20,40);
+  if(!reserve(x,y,2.5*h,1.2*h))continue;
+  c.shadowColor='#322116b0';c.shadowBlur=7;c.shadowOffsetY=2;
+  text(s,x,y,h,'#fff0cf','#302418ad',2.25);
+ }
+ c.restore();
+}
+
 function text(s,x,y,h,fill='#fff1ce',stroke='#2a1d0f',w=2){
  c.textAlign='center';c.textBaseline='middle';c.font='bold '+h+'px '+serif;c.lineWidth=w;c.lineJoin='round';
  c.strokeStyle=stroke;if(w)c.strokeText(s,x,y);c.fillStyle=fill;c.fillText(s,x,y);
@@ -148,7 +300,7 @@ function pathLine(u,active){
   const [x,y]=pts[i],n=pts[i+1];line.quadraticCurveTo(x,y,(x+n[0])/2,(y+n[1])/2);
  }
  line.lineTo(...z);
- c.save();c.globalAlpha=active?1:chosen?.route?.length ? .4 : .92;
+ c.save();c.globalAlpha*=active?1:chosen?.route?.length ? .4 : .92;
  c.lineJoin='round';c.lineCap='round';
  for(const [w,color] of [[6,'#34251888'],[3.7,'#634024'],[2.1,'#ffde94']]){
   c.strokeStyle=color;c.lineWidth=w*(active?1.25:.84);c.stroke(line);
@@ -240,7 +392,7 @@ function tag({name,x,y,w,h,size,anchor,line}){
  for(const [k,col] of [[0,'#171a1300'],[.23,'#151912e8'],[.77,'#151912e8'],[1,'#171a1300']])shade.addColorStop(k,col);
  c.fillStyle=shade;c.fillRect(-w*.72,-h/2,w*1.44,h);
  c.fillStyle='#d7bb83ac';c.fillRect(-w*.4,h/2,w*.8,1);
- text(name,0,0,size);c.restore();
+ if(!mixture)text(name,0,0,size);c.restore();
 }
 function flag(b){
  const {u,x,y,ax,ay,px,py,w,h,side,compact}=b,active=chosen===u;
@@ -275,42 +427,52 @@ function clash(x,y,i,t){
   const d=(now/2.7+j*.1)%1,r=6+18*d,px=Math.sin(j*15+d)*6+d*19,py=-d*65;
   const g=e.createRadialGradient(px,py,0,px,py,r);
   g.addColorStop(0,'#433729');g.addColorStop(.6,'#62584d99');g.addColorStop(1,'#4f433300');
-  e.globalAlpha=(1-d)*.64;e.fillStyle=g;e.fillRect(px-r,py-r,r*2,r*2);
+  e.globalAlpha=(1-smooth(mixture/.82))*(1-d)*.64;e.fillStyle=g;e.fillRect(px-r,py-r,r*2,r*2);
  }
- e.globalAlpha=1;
+ e.globalAlpha=1-smooth(mixture/.82);
  const phase=(now*.78)%1,pulse=Math.exp(-phase*6);
  const flame=e.createRadialGradient(0,0,0,0,0,17+pulse*16);
  flame.addColorStop(0,'#fff1ae');flame.addColorStop(.2,'#ffa432ed');flame.addColorStop(.48,'#d44d139e');flame.addColorStop(1,'#aa320000');
  e.fillStyle=flame;e.fillRect(-35,-35,70,70);
  for(let j=0;j<7;j++){
    const r=(now*1.94+j*.14)%1,dx=Math.sin(j*12+r)*6,dy=-r*(9+(j%3)*4);
-   e.globalAlpha=(1-r)*.82;e.fillStyle=j%2?'#ffe49d':'#ff872d';e.beginPath();
+   e.globalAlpha=(1-smooth(mixture/.82))*(1-r)*.82;e.fillStyle=j%2?'#ffe49d':'#ff872d';e.beginPath();
    e.ellipse(dx,dy,2.4*(1-r),5*(1-r),.22,0,Math.PI*2);e.fill();
  }
  for(let j=0;j<18;j++){
   const v=(j*17.17)%1,dt=(phase+j*.008)%1,dx=Math.cos(j*7)*dt*40,dy=-dt*(48+60*v)+93*dt*dt;
-  e.globalAlpha=(1-dt)**1.5;e.strokeStyle=j%3?'#fff7ae':'#ff9a32';e.lineWidth=1.5;e.beginPath();e.moveTo(dx,dy);e.lineTo(dx*.85,dy*.88);e.stroke();
+  e.globalAlpha=(1-smooth(mixture/.82))*(1-dt)**1.5;e.strokeStyle=j%3?'#fff7ae':'#ff9a32';e.lineWidth=1.5;e.beginPath();e.moveTo(dx,dy);e.lineTo(dx*.85,dy*.88);e.stroke();
  }
  e.restore();
 }
 function frame(t){
  scheduled=0;
+ if(travel)step(t);
  if(!pause&&mode===2&&last)clock+=Math.min(.08,(t-last)/1000);
  last=t;
  if(dirty){
-  base.drawImage(terrain,W/2+(164-cx)*scale,H/2+(268-cy)*scale,444*scale,338*scale);
+  const [left,top]=screen([164,268]),width=444*scale,height=338*sy;
+  base.clearRect(0,0,W,H);
+  base.imageSmoothingQuality=travel||fingers.size?'medium':'high';
+  if(mixture<1)base.drawImage(surface,left,top,width,height);
+  if(mixture>0){
+   base.globalAlpha=mixture;base.drawImage(paper,left,top,width,height);base.globalAlpha=1;
+  }
+  targets=[];
   c.clearRect(0,0,W,H);
   if(mode){
+   c.save();c.globalAlpha=1-smooth(mixture/.58);
    layout();
    if(routes)units.filter(u=>u.route).forEach(u=>pathLine(u,u===chosen));
-   units.forEach(ranks);markers.forEach(flag);labels.forEach(tag);
+   c.globalAlpha=1-smooth((mixture-.14)/.68);units.forEach(ranks);markers.forEach(flag);c.globalAlpha=1-smooth(mixture/.8);labels.forEach(tag);
+   c.restore();if(mixture>0)farLabels();
   }
   dirty=false;
  }
  effects.clearRect(0,0,W,H);
- if(mode===2){
+ if(mode===2&&mixture<.82){
   flashes.forEach(([x,y],i)=>clash(x,y,i,clock));
-  if(!pause)scheduled=requestAnimationFrame(frame);
+  if(!pause&&!scheduled)scheduled=requestAnimationFrame(frame);
  }
 }
 function setTone(muted){
@@ -321,7 +483,7 @@ function ui(){
  stage.classList.toggle('bare',!mode);setTone(fade);
  document.querySelectorAll('nav [data-mode]').forEach((b,i)=>press(b,i===mode));
  press($('paths'),routes);
- $('count').textContent=['山川底图','三军 · 十八部','十八部 · 三处交锋'][mode];
+ fit();
  $('pause').disabled=mode!==2;$('pause').textContent=pause?'▶':'Ⅱ';$('pause').setAttribute('aria-label',pause?'继续特效':'暂停特效');
  $('roster').hidden=!!chosen;$('selection').hidden=!chosen;
  if(chosen){
@@ -332,17 +494,21 @@ function ui(){
  }
  draw();
 }
-document.querySelectorAll('nav [data-mode]').forEach((b,i)=>b.onclick=()=>{mode=i;if(!i)chosen=null;ui()});
+document.querySelectorAll('nav [data-mode]').forEach((b,i)=>b.onclick=()=>{mode=i;if(!i)chosen=null;if(mixture>.54)home();ui()});
 $('muted').onclick=()=>setTone(true);
 $('natural').onclick=()=>setTone(false);
 $('paths').onclick=()=>{routes=!routes;ui()};
 $('pause').onclick=()=>{pause=!pause;ui()};
 $('selection').querySelector('button').onclick=()=>{chosen=null;ui()};
 $('plus').onclick=()=>zoom(1.22);$('minus').onclick=()=>zoom(1/1.22);
+$('far').onclick=()=>{
+ if(mixture>.54)glide(...(fromTerrain||[homeScale,441,412]),520);
+ else{fromTerrain=scale>=legendEnd?[scale,cx,cy]:null;glide(minScale,419,437,600)}
+};
 $('home').onclick=()=>{chosen=null;home();ui()};
 factions.forEach(([name,col])=>{
  const el=document.createElement('button');el.title='定位'+name;el.innerHTML='<span class="piece" style="--dye:'+col+'"></span>'+name;
- el.onclick=()=>{chosen=units.find(u=>u.n===name);[cx,cy]=chosen.p;scale=Math.max(scale,Math.min(5,homeScale*1.85));fit();ui()};
+ el.onclick=()=>{chosen=units.find(u=>u.n===name);glide(Math.min(maxScale,Math.max(homeScale,scale,4.8)),...chosen.p,430);ui()};
  $('roster').append(el);
 });
 const fingers=new Map();
@@ -352,23 +518,27 @@ function span(){
  return b?[(a[0]+b[0])*.5,(a[1]+b[1])*.5,Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))]:[...a,1];
 }
 function initGesture(){
- const [x,y,d]=span();start={x,y,d,s:scale,a:cx+(x-W/2)/scale,b:cy+(y-H/2)/scale};
+ const [x,y,d]=span();start={x,y,d,s:scale,a:cx+(x-W/2)/scale,b:cy+(y-H/2)/sy};
 }
 map.onpointerdown=e=>{
  if(e.button!==0)return;
- map.setPointerCapture(e.pointerId);fingers.set(e.pointerId,[e.clientX,e.clientY]);drag=fingers.size>1;initGesture();
+ travel=null;map.setPointerCapture(e.pointerId);fingers.set(e.pointerId,[e.clientX,e.clientY]);drag=fingers.size>1;initGesture();
 };
 map.onpointermove=e=>{
  if(!fingers.has(e.pointerId))return;
  fingers.set(e.pointerId,[e.clientX,e.clientY]);const [x,y,d]=span();
  if(!drag&&Math.hypot(x-start.x,y-start.y)<4)return;
  drag=true;scale=clamp(start.s*d/start.d,minScale,maxScale);
- cx=start.a-(x-W/2)/scale;cy=start.b-(y-H/2)/scale;fit();
+ cx=start.a-(x-W/2)/scale;cy=start.b-(y-H/2)/yScale(scale);if(fingers.size>1&&scale<start.s)cx+=(419-cx)*smooth((legendEnd-scale)/(legendEnd-minScale));fit();
 };
 map.onpointercancel=map.onpointerup=e=>{
  if(!fingers.delete(e.pointerId))return;
  if(!drag&&mode&&e.type==='pointerup'){
   const x=e.clientX,y=e.clientY;
+  if(mixture>.54){
+   const dst=targets.find(o=>Math.abs(o.x-x)<20&&Math.min(Math.abs(o.y-y),Math.abs(o.sy-y))<16);
+   glide(homeScale,...(dst?.p||[cx+(x-W/2)/scale,cy+(y-H/2)/sy]),455);return;
+  }
   const hit=markers.find(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)||
    markers.filter(b=>Math.hypot(x-b.ax,y-b.ay)<22).sort((a,b)=>Math.hypot(x-a.ax,y-a.ay)-Math.hypot(x-b.ax,y-b.ay))[0];
   chosen=hit?.u===chosen?null:hit?.u||null;ui();
@@ -387,7 +557,7 @@ window.addEventListener('keydown',e=>{
  if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();$('pause').click()}
 });
 Promise.all([terrain.decode(),atlas.decode()]).then(()=>{
- ready=true;resize();ui();window.addEventListener('resize',resize);stage.dataset.ready='true';
+ prepareSurface();prepareTerritory();ready=true;resize();ui();window.addEventListener('resize',resize);stage.dataset.ready='true';
 });
 </script>
 </html>
