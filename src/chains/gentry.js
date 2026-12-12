@@ -640,15 +640,23 @@ function _triggerGentryBetray(cityId, siegingFac){
   city.billetPool = [];
   city.prefect = null;
 
-  // 围城方解除siege → garrison
-  G.units.filter(u => u.siegeTarget === cityId).forEach(u => {
-    u.status = 'garrison';
+  const cityDef = CITY_MAP[cityId];
+  // 受降方入城，其他围城部队在原地解除围城。
+  G.units.filter(u => u.status === 'siege' && u.siegeTarget === cityId).forEach(u => {
+    u.status = 'halt';
+    if(u.fac === siegingFac && cityDef){
+      u.hq = cityDef.q;
+      u.hr = cityDef.r;
+      u.status = 'garrison';
+      u._apRemaining = 0;
+    }
     delete u.siegeTarget;
     delete u._siegeTurnCount;
+    u.hexPath = [];
+    u.movePath = [];
   });
 
   // 城内守方部队溃败：撤退2格或消灭
-  const cityDef = CITY_MAP[cityId];
   const defUnits = G.units.filter(u => u.fac === oldFac && cityDef &&
     hexDist(u.hq??0, u.hr??0, cityDef.q, cityDef.r) <= 1);
   defUnits.forEach(u => {
