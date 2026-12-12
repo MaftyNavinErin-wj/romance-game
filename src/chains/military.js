@@ -3868,7 +3868,7 @@ function processMobilizing(){
     unit.campMobilizeTurns--;
     if(unit.campMobilizeTurns===0){
       const curNode=getUnitNodeId(unit);
-      unit.status=G.cities[curNode]?'garrison':'halt';
+      unit.status=G.cities[curNode]?.fac===unit.fac?'garrison':'halt';
       const name=unit.squads[0]?.genName||'?';
       log(`🏕 ${name}部拔营完毕，可出发`,'economy');
       if(unit.fac===G.playerFac) showNotif(`${name}部拔营完毕，可以出发！`,'info');
