@@ -1699,12 +1699,14 @@ function rejectVassalOffer(vassal, suzerain){
 // 玩家主动接受附庸（外交面板按钮）
 // 玩家解除附庸关系（附庸独立）
 function playerReleaseVassal(fid, other){
+  if(fid === other || getSuzerain(other) !== fid) return false;
   [`${other}-${fid}`,`${fid}-${other}`].forEach(k=>{
     if(G.diplo[k]){ G.diplo[k].status='neutral'; delete G.diplo[k].suzerain; }
   });
   addDiplo(other, fid, 5); // 解放恩情，rel小幅回升
   log(`🔓 ${getFactionDef(fid)?.name}释放${getFactionDef(other)?.name}，恢复独立`,'diplo');
   renderRight(); renderLeft();
+  return true;
 }
 
 // ★ v144: 附庸请求解除附庸（需宗主同意）
@@ -1755,10 +1757,10 @@ function requestVassalIndependence(suzerainFid){
 // ★ v144: 玩家要求对方称臣（我当宗主）
 function diploDemandVassal(fid, other){
   const d = G.diplo[`${fid}-${other}`];
-  if(!d || d.status !== 'neutral'){ showNotif('仅可对中立势力提出','warn'); return; }
-  if(G[`_diploActed_${fid}`]){ showNotif('本旬已行动','warn'); return; }
-  if(getSuzerain(other)){ showNotif('对方已有宗主','warn'); return; }
-  if(getSuzerain(fid)){ showNotif('附庸不可收纳附庸','warn'); return; }
+  if(!d || d.status !== 'neutral'){ showNotif('仅可对中立势力提出','warn'); return false; }
+  if(G[`_diploActed_${fid}`]){ showNotif('本旬已行动','warn'); return false; }
+  if(getSuzerain(other)){ showNotif('对方已有宗主','warn'); return false; }
+  if(getSuzerain(fid)){ showNotif('附庸不可收纳附庸','warn'); return false; }
 
   const myPow = powerIndex(fid);
   const otherPow = powerIndex(other);
@@ -1786,16 +1788,17 @@ function diploDemandVassal(fid, other){
     showNotif(`${getFactionDef(other)?.name}拒绝称臣，关系恶化`,'warn');
   }
   renderRight();
+  return true;
 }
 
 // ★ v144: 玩家主动请求称臣（我当附庸）
 function diploSubmitVassal(fid, other){
   const d = G.diplo[`${fid}-${other}`];
-  if(!d || d.status !== 'neutral'){ showNotif('仅可对中立势力请求','warn'); return; }
-  if(G[`_diploActed_${fid}`]){ showNotif('本旬已行动','warn'); return; }
+  if(!d || d.status !== 'neutral'){ showNotif('仅可对中立势力请求','warn'); return false; }
+  if(G[`_diploActed_${fid}`]){ showNotif('本旬已行动','warn'); return false; }
   // 附庸不能再附庸别人
-  if(getSuzerain(fid)){ showNotif('已有宗主，不可再称臣','warn'); return; }
-  if(getSuzerain(other)){ showNotif('对方已是附庸，不可为宗主','warn'); return; }
+  if(getSuzerain(fid)){ showNotif('已有宗主，不可再称臣','warn'); return false; }
+  if(getSuzerain(other)){ showNotif('对方已是附庸，不可为宗主','warn'); return false; }
 
   const myPow = powerIndex(fid);
   const otherPow = powerIndex(other);
@@ -1822,6 +1825,7 @@ function diploSubmitVassal(fid, other){
     showNotif(`${getFactionDef(other)?.name}拒绝了称臣请求`,'warn');
   }
   renderRight();
+  return true;
 }
 
 // ════════════════════════════════════════════════════════════════════
@@ -1903,22 +1907,19 @@ function _execStartClaim(fid, act) {
 function _execDemandVassal(fid, act) {
   const target = _resolveFacId(act.target);
   if (!target || target === fid) return false;
-  if (typeof diploDemandVassal === 'function') { diploDemandVassal(fid, target); return true; }
-  return false;
+  return diploDemandVassal(fid, target);
 }
 
 function _execSubmitVassal(fid, act) {
   const target = _resolveFacId(act.target);
   if (!target || target === fid) return false;
-  if (typeof diploSubmitVassal === 'function') { diploSubmitVassal(fid, target); return true; }
-  return false;
+  return diploSubmitVassal(fid, target);
 }
 
 function _execReleaseVassal(fid, act) {
   const target = _resolveFacId(act.target);
   if (!target || target === fid) return false;
-  if (typeof playerReleaseVassal === 'function') { playerReleaseVassal(fid, target); return true; }
-  return false;
+  return playerReleaseVassal(fid, target);
 }
 
 // ── D7.b 计谋 (v181 L13482-L13605) ──
