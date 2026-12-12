@@ -100,4 +100,3 @@ async function run(launch = launchGame) {
 
 module.exports = { run };
 if (require.main === module) run().catch(error => { console.error(error); process.exitCode = 1; });
-
