@@ -1,17 +1,11 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { chromium } = require('playwright-core');
-const { resolve } = require('node:path');
-const { pathToFileURL } = require('node:url');
+const { launchGame } = require('../../visual_common');
 
 async function main() {
-  const browser = await chromium.launch({
-    executablePath: process.env.PR_CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe',
-    headless: true,
-  });
+  const { browser, page } = await launchGame('r8-ui-saves');
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     page.setDefaultTimeout(5000);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -39,7 +33,6 @@ async function main() {
     };
     const gold = () => page.evaluate(() => G.factions[G.playerFac].res.gold);
 
-    await page.goto(pathToFileURL(resolve(__dirname, '../../../project_romance_v181.html')).href);
     await load.waitFor();
     await page.waitForFunction(() => document.getElementById('tsLoadBtn').title === '暂无存档');
     assert.equal(await load.isDisabled(), true);
@@ -71,6 +64,8 @@ async function main() {
     await slot(2).click();
     await action.click();
     await slot(2).locator('.slot-fac').waitFor();
+    await page.evaluate(() => { G.factions[G.playerFac].res.gold += 200; });
+    await withConfirm(action, /槽位 2.*覆盖/, true);
     await closeSlots();
 
     const menu = at('[title="返回主菜单"]');
@@ -91,6 +86,14 @@ async function main() {
     assert.equal(await title.count(), 0);
     assert.equal(await gold(), savedGold, 'cancelled overwrite preserves the saved state');
     assert.equal(await page.evaluate(() => G.playerFac), 'shu');
+
+    await page.reload();
+    await load.click();
+    await slot(2).click();
+    await withConfirm(action, /读取槽位 2/, true);
+    await overlay.waitFor({ state: 'detached' });
+    await at('#mapRoot').waitFor();
+    assert.equal(await gold(), savedGold + 700, 'a confirmed overwrite is restored from a cold title screen');
 
     await withConfirm(menu, /返回主菜单/, true);
     await load.click();
