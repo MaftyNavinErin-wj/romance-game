@@ -52,6 +52,7 @@ async function run(launch = launchGame) {
       };
       state.read = () => ({ owner: city.fac,
         troops: state.units.map(getUnitTroops), statuses: state.units.map(u => u.status),
+        positions: state.units.map(u => [u.hq, u.hr]),
         fields: state.units.slice(2, 4).map(u => [u.siegeTarget, u._siegeTurnCount]),
         temporary: state.units.some(u => u.squads.some(sq => Object.hasOwn(sq, '_siegeDebuff'))),
         report: _currentBattleReport,
@@ -81,6 +82,7 @@ async function run(launch = launchGame) {
         return {
           units: window.sortieAudit.units.map(u => u.id),
           troops: window.sortieAudit.units.map(getUnitTroops),
+          positions: window.sortieAudit.units.map(u => [u.hq, u.hr]),
         };
       }, kind);
       await button.click();
@@ -102,6 +104,9 @@ async function run(launch = launchGame) {
         assert.ok(after.log.some(msg => msg.includes('避开曹仁部、满宠部')));
         assert.deepEqual(after.troops, starting.troops);
         assert.deepEqual(after.statuses.slice(2, 4), ['halt', 'halt']);
+        assert.notDeepEqual(after.positions[2], starting.positions[2]);
+        assert.notDeepEqual(after.positions[3], starting.positions[3]);
+        assert.deepEqual(after.fields, [[null, 0], [null, 0]]);
         continue;
       }
       assert.equal(after.count, index + 1);

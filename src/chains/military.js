@@ -6884,7 +6884,9 @@ function _resolveBattleEngagement(attackers, defenders, nodeLabel, activeDuel, n
 
   let report;
   if(defRetreated){
+    const besiegers = defenders.filter(u => u.status === 'siege');
     doRetreat(defenders, attackers, defRetResult.retreatResult);
+    besiegers.forEach(u => { if(u.status !== 'siege') clearSiegeProgress(u); });
     // doRetreat内部处理追击损失+撤退方向+胜方前进
     report = {
       type:'retreat', atkFac:attackers[0].fac, defFac,
@@ -6920,7 +6922,7 @@ function _resolveBattleEngagement(attackers, defenders, nodeLabel, activeDuel, n
     const survivors = losers.filter(u=>u.squads.some(sq=>sq.troops>0));
     // siege部队败退时解除围城状态
     survivors.forEach(u=>{
-      if(u.status==='siege'){ u.status='halt'; u.siegeTarget=null; u._siegeTurnCount=0; }
+      if(u.status==='siege'){ u.status='halt'; clearSiegeProgress(u); }
     });
 
     if(survivors.length > 0){
@@ -7337,12 +7339,16 @@ function launchSiegeAttack(uid){
 // ── MIL8.c cancelSiege (v181 L21173-L21182) ──
 // ════════════════════════════════════════════════════════════════════
 
+function clearSiegeProgress(unit){
+  unit.siegeTarget = null;
+  unit._siegeTurnCount = 0;
+}
+
 function cancelSiege(uid){
   const unit = G.units.find(x => x.id === uid);
   if(!unit) return;
   unit.status = 'halt';
-  unit.siegeTarget = null;
-  unit._siegeTurnCount = 0;
+  clearSiegeProgress(unit);
   const gname = unit.squads[0]?.genName || '?';
   log('🚶 ' + gname + '部 解除围城，撤退', 'battle');
   renderAllLight();
@@ -7692,9 +7698,7 @@ function _execCancelSiege(fid, act) {
   const unit = _findUnit(fid, act.leader);
   if (!unit || unit.status !== 'siege') return false;
   unit.status = 'halt';
-  // D-019 fix: 清围城目标 + 旬数 (跟玩家 cancelSiege L7277-7278 对齐, 否则下次再围城时旧 siege 进度残留)
-  unit.siegeTarget = null;
-  unit._siegeTurnCount = 0;
+  clearSiegeProgress(unit);
   return true;
 }
 
