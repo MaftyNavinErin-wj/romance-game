@@ -7526,6 +7526,7 @@ function _execMove(fid, act) {
   // 否则 Claude AI 同 batch cancel_special + move 绕过 1 旬整备约束 (玩家 startMoveFromPanel L7288 已有 status check)
   if ((unit.campMobilizeTurns || 0) > 0) { console.warn('[ClaudeAI] move: 拔营中', act.leader, unit.campMobilizeTurns, '旬'); return false; }
   if (unit.status === 'camp' || unit.status === 'ambush') { console.warn('[ClaudeAI] move: 扎营/伏击中需先 cancel_special', act.leader, unit.status); return false; }
+  if (unit.status === 'siege') { console.warn('[ClaudeAI] move: 围城中需先 cancel_siege', act.leader); return false; }
   const cityId = _resolveCityId(act.target);
   if (!cityId) { console.warn('[ClaudeAI] move: 目标城市无效', act.target); return false; }
   const cdef = CITY_MAP[cityId];
