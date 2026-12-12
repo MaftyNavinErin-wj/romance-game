@@ -37,6 +37,14 @@ async function main() {
     await stageAlliance(74, 500, 0);
     assert.equal(await ally.isDisabled(), true);
     assert.equal(await wei.getByText('交情不够', { exact: true }).count(), 1);
+    await stageAlliance(74.999, 500, 0);
+    assert.equal(await ally.isDisabled(), true);
+    assert.equal(await wei.getByText('交情不够', { exact: true }).count(), 1);
+    const relation = wei.locator('[onclick*="showDiploBreakdown("]').first();
+    assert.equal(await relation.innerText(), '74.99');
+    await relation.click();
+    assert.equal(await at('#bdTip .bd-val').first().innerText(), '74.99');
+    await page.mouse.click(8, 8);
     await stageAlliance(75, 499, 0);
     assert.equal(await ally.isDisabled(), true);
     assert.equal(await wei.getByText('金币不足', { exact: true }).count(), 1);

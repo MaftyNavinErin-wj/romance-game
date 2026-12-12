@@ -1026,7 +1026,7 @@ function renderDipTab(c){
     const powCol   = powRatio>=0.55?'#1a7a3a':powRatio>=0.45?'#6b5530':'#c03030';
 
     const armRate  = d.status==='enemy' ? peaceWillingness(other,fid) : 0;
-    const allyRate = (d.status==='neutral'&&rel>=75) ? peaceWillingness(other,fid)*0.6 : 0;
+    const allyRate = (d.status==='neutral'&&d.rel>=75) ? peaceWillingness(other,fid)*0.6 : 0;
 
     // 文言文描述议和/结盟意愿
     const willLabel = r => r>=0.7?'颇有诚意':r>=0.5?'尚可一谈':r>=0.3?'态度冷淡':'拒而不纳';
@@ -1060,7 +1060,7 @@ function renderDipTab(c){
         if(playerIsVassal){
           actionBtns = `<div style="font-size:9px;color:rgba(92,74,50,.35);margin-top:4px">附庸无外交自主权</div>`;
         } else {
-        const allyRelOk = rel>=75, allyGoldOk = gold>=500;
+        const allyRelOk = d.rel>=75, allyGoldOk = gold>=500;
         const allyOk = allyRelOk && allyGoldOk;
         const allyLabel = `缔盟·${willLabel(allyRate)}`;
         const allyReason = !allyRelOk ? '交情不够' : '金币不足';
@@ -1194,7 +1194,7 @@ function renderDipTab(c){
       <div style="display:flex;align-items:center;gap:8px">
         <span style="font-family:'Noto Serif SC',serif;font-size:12px;color:${getFactionDef(other)?.color};min-width:28px">${getFactionDef(other)?.name}</span>
         <div class="rel-bar" style="flex:1"><div class="rel-fill" style="width:${rel}%;background:${rc(rel)}"></div></div>
-        <span class="clickable-val" style="font-size:9px;color:rgba(92,74,50,.45);min-width:20px;text-align:right" onclick="event.stopPropagation();showDiploBreakdown(event,'${other}')">${rel}</span>
+        <span class="clickable-val" style="font-size:9px;color:rgba(92,74,50,.45);min-width:20px;text-align:right" onclick="event.stopPropagation();showDiploBreakdown(event,'${other}')">${formatDiploRelation(d.rel, d.status)}</span>
         <span class="clickable-val" style="font-size:9px;color:${statusCol};min-width:28px;text-align:right;font-family:'Noto Serif SC',serif" onclick="event.stopPropagation();showDiploBreakdown(event,'${other}')">${sm[d.status]||d.status}</span>
       </div>
       ${btns}

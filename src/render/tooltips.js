@@ -899,6 +899,15 @@ function hideBreakdown(){
 }
 
 // ★ v136: 外交关系breakdown弹窗
+function formatDiploRelation(relation, status){
+  const rounded = Math.round(relation);
+  // Keep an ineligible neutral relationship visibly below the alliance threshold.
+  if(status === 'neutral' && rounded === 75 && relation < 75){
+    return Math.min(74.99, Number(relation.toFixed(2)));
+  }
+  return rounded;
+}
+
 function showDiploBreakdown(e, otherFid){
   e.stopPropagation();
   const tip = document.getElementById('bdTip');
@@ -910,7 +919,7 @@ function showDiploBreakdown(e, otherFid){
   const sc = {ally:'#1a7a3a', neutral:'#6b5530', enemy:'#c03030', vassal:'#8060c0'};
 
   let html = `<div class="bd-title">📜 对${getFactionDef(otherFid)?.name} · 外交关系</div>`;
-  html += `<div class="bd-row"><span class="bd-label">当前友好度</span><span class="bd-val" style="font-weight:700;color:${rel>=70?'#1a7a3a':rel>=40?'#6b5530':'#c03030'}">${Math.round(rel)}</span></div>`;
+  html += `<div class="bd-row"><span class="bd-label">当前友好度</span><span class="bd-val" style="font-weight:700;color:${rel>=70?'#1a7a3a':rel>=40?'#6b5530':'#c03030'}">${formatDiploRelation(rel, d.status)}</span></div>`;
   html += `<div class="bd-row"><span class="bd-label">当前状态</span><span class="bd-val" style="color:${sc[d.status]||'#6b5530'}">${sm[d.status]||d.status}</span></div>`;
 
   // 每旬自动漂移
