@@ -1404,6 +1404,17 @@ function calcLoyaltyDelta(genName, fid){
     }
   }
 
+  const pendingDecay = G._factionLoyaltyDecay;
+  if(pendingDecay && Object.keys(pendingDecay).length){
+    for(const factionId of getGenFactions(genName, fid)){
+      const decay = pendingDecay[factionId + '_' + fid];
+      if(decay?.remaining > 0){
+        items.push({label:'士族逼宫：拖延', val:decay.perTurn});
+        total += decay.perTurn;
+      }
+    }
+  }
+
   return { items, total };
 }
 

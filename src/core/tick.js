@@ -521,25 +521,8 @@ async function nextTurn(){
   processLoyalty();         // ★ 忠诚度每旬更新
   processFactionLoyalty();  // ★ B1 派系政治修正
   // ★ v130: C2④ 士族逼宫拖延——派系忠诚持续衰减
-  if(G._factionLoyaltyDecay){
-    Object.keys(G._factionLoyaltyDecay).forEach(key=>{
-      const d = G._factionLoyaltyDecay[key];
-      if(!d || d.remaining <= 0){ delete G._factionLoyaltyDecay[key]; return; }
-      const realFacId = key.substring(0, key.lastIndexOf('_'));
-      const realFid = key.substring(key.lastIndexOf('_')+1);
-      const inf = calcFactionInfluence(realFid);
-      const facGens = inf.factions[realFacId]?.gens || [];
-      facGens.forEach(name=>{
-        // 检查武将是否还在势力
-        if(!(G.generals[realFid]||[]).some(g=>g.name===name)) return;
-        if(G.genLoyalty[name]!==undefined){
-          G.genLoyalty[name] = Math.max(0, G.genLoyalty[name] + d.perTurn);
-          if(G.loyaltyAccum) G.loyaltyAccum[name] = G.genLoyalty[name];
-        }
-      });
-      d.remaining--;
-      if(d.remaining <= 0) delete G._factionLoyaltyDecay[key];
-    });
+  for(const [key, decay] of Object.entries(G._factionLoyaltyDecay || {})){
+    if(!decay || --decay.remaining <= 0) delete G._factionLoyaltyDecay[key];
   }
   // ★ D1: 官职功绩每旬积累（太守/军师/官职 +0.3/旬）
   // ★ D3: 太守/官职每旬政治经验
