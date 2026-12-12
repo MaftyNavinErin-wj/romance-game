@@ -2185,11 +2185,13 @@ function aiDoSiege(fid){
   const processedCities = new Set();
 
   siegeUnits.forEach(unit => {
+    // 同城前一场攻城可能已经解围或移除本队。
+    if(unit.status !== 'siege' || !unit.siegeTarget || !G.units.includes(unit)) return;
     const cityId = unit.siegeTarget;
     const city = G.cities[cityId];
     if(!city || city.fac === fid) {
       // 目标城市已是己方，解除围城
-      unit.status = 'garrison';
+      unit.status = G.cities[getUnitNodeId(unit)]?.fac === fid ? 'garrison' : 'halt';
       unit.siegeTarget = null;
       unit._siegeTurnCount = 0;
       unit._aiTarget = null;
