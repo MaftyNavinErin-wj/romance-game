@@ -1227,7 +1227,7 @@ stale越高的城市情报越过期。对stale>8的邻接敌城，不要基于�
 }
 
 /** ── API调用（支持 Anthropic / OpenAI 两种格式）★v159: 战略/战术双模式 ── */
-async function callClaudeAPI(fid) {
+async function callClaudeAPI(fid, signal) {
   const gameEpoch = _claudeAIGameEpoch;
   // ★ v159: 决策节奏——判断战略旬 vs 战术旬
   const isStrategic = _isStrategicTurn(fid);
@@ -1284,12 +1284,15 @@ async function callClaudeAPI(fid) {
   }
 
   try {
-    const r = await fetch(fetchUrl, { method: 'POST', headers, body });
+    const r = await fetch(fetchUrl, { method: 'POST', headers, body, signal });
     if (!r.ok) { console.error('[ClaudeAI] API error:', r.status, await r.text()); return null; }
     const data = await r.json();
-    if(gameEpoch !== _claudeAIGameEpoch) return null;
+    if(signal?.aborted || gameEpoch !== _claudeAIGameEpoch) return null;
     return fmt === 'openai' ? _parseOpenAIResponse(data, fid) : _parseClaudeResponse(data, fid);
-  } catch (e) { console.error('[ClaudeAI] callClaudeAPI failed:', e); return null; }
+  } catch (e) {
+    if(!signal?.aborted) console.error('[ClaudeAI] callClaudeAPI failed:', e);
+    return null;
+  }
 }
 
 /** ── 解析OpenAI格式返回 ── */
@@ -1327,7 +1330,7 @@ function _parseOpenAIResponse(data, fid) {
 }
 
 /** ── Artifact内置调用（无需Key） ── */
-async function callClaudeArtifact(fid) {
+async function callClaudeArtifact(fid, signal) {
   const gameEpoch = _claudeAIGameEpoch;
   // ★ v159fix: 与callClaudeAPI统一，区分战略/战术旬
   const isStrategic = _isStrategicTurn(fid);
@@ -1352,12 +1355,16 @@ async function callClaudeArtifact(fid) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body,
+      signal,
     });
     if (!r.ok) { console.error('[ClaudeAI-Artifact] API error:', r.status, await r.text()); return null; }
     const data = await r.json();
-    if(gameEpoch !== _claudeAIGameEpoch) return null;
+    if(signal?.aborted || gameEpoch !== _claudeAIGameEpoch) return null;
     return _parseClaudeResponse(data, fid);
-  } catch (e) { console.error('[ClaudeAI-Artifact] failed:', e); return null; }
+  } catch (e) {
+    if(!signal?.aborted) console.error('[ClaudeAI-Artifact] failed:', e);
+    return null;
+  }
 }
 
 /** ── 解析Claude返回 ── */

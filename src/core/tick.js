@@ -193,10 +193,17 @@ async function runAI(){
       _updateIntelHistory(fid); // ★ v159: 更新情报历史（在getGameState前）
       const isStrat = _isStrategicTurn(fid);
       console.log(`[ClaudeAI] 🔄 ${getFactionDef(fid)?.name} 开始Claude决策（${_facCityCount}城, ${isStrat ? '★战略旬★' : '战术旬'}）...`);
+      const controller = new AbortController();
+      let timeout;
       try {
         const result = await Promise.race([
-          callClaudeAPI(fid),
-          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), isStrat ? 30000 : 15000))
+          callClaudeAPI(fid, controller.signal),
+          new Promise((_, reject) => {
+            timeout = setTimeout(() => {
+              reject(new Error('timeout'));
+              controller.abort();
+            }, isStrat ? 30000 : 15000);
+          }),
         ]);
         if(gameEpoch !== _claudeAIGameEpoch) return;
         if(result?.actions?.length){
@@ -220,6 +227,8 @@ async function runAI(){
       } catch(e){
         if(gameEpoch !== _claudeAIGameEpoch) return;
         console.warn(`[ClaudeAI] ${fid} fallback到规则AI:`, e.message);
+      } finally {
+        clearTimeout(timeout);
       }
     } else if(_claudeAI.enabled && fid !== G.playerFac && _facCityCount < 2){
       console.log(`[ClaudeAI] ⏭ ${getFactionDef(fid)?.name} 跳过（仅${_facCityCount}城，走规则AI）`);
