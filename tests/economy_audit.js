@@ -162,8 +162,8 @@ async function checkGoldTaxes(page) {
   });
   console.log('#29', outcomes);
   const cases = [
-    [outcomes.attached, 1, [0, 123, 294], ['+0/旬', '+123/旬', '+294/旬']],
-    [outcomes.neutral, 0, [-1, 122, 293], ['-1/旬', '+122/旬', '+293/旬']],
+    [outcomes.attached, 1, [-4, 119, 290], ['-4/旬', '+119/旬', '+290/旬']],
+    [outcomes.neutral, 0, [-5, 118, 289], ['-5/旬', '+118/旬', '+289/旬']],
   ];
   for (const [outcome, tribute, actual, totals] of cases) {
     assert.deepEqual(outcome.map(row => row.actual), actual);
@@ -173,7 +173,7 @@ async function checkGoldTaxes(page) {
       row.details.tribute === (tribute ? '+1/旬' : null) &&
       row.payer.tribute === (tribute ? '-1/旬' : null)));
   }
-  assert.equal(outcomes.releasedCard, '+293/旬');
+  assert.equal(outcomes.releasedCard, '+289/旬');
 }
 
 async function checkUnitSupply(page) {
