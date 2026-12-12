@@ -1331,7 +1331,7 @@ function checkResupply(){
   // 执行已建立的长期补给线（静默）
   Object.entries(G.supplyLines||{}).forEach(([toId,sl])=>{
     const to=G.cities[toId],from=G.cities[sl.fromId];
-    if(!to||!from||to.fac!==from.fac||to.fac==='rebel'||from.transferCD>0) return; // ★ batch-21 D-026: rebel 城状态冻结(残留 supply line 不在 rebel 期间触发)
+    if(to?.fac!==G.playerFac||from?.fac!==G.playerFac||from.transferCD>0) return;
     if(getCityFoodTurns(to)<18){
       const fromSurplus=from.storage>getCityFoodCost(from).total*6;
       if(fromSurplus){

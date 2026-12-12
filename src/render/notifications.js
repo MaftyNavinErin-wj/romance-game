@@ -287,8 +287,9 @@ function _doFATransfer(cityId){
   const a=(G.foodAlertCards||[]).find(x=>x.cityId===cityId);
   if(!a||!a.donor) return 0;
   const donor=G.cities[a.donor.id];
-  if(!donor||donor.transferCD>0) return 0;
-  const amount=Math.floor(getCityFoodCost(G.cities[cityId]).total*8);
+  const destination=G.cities[cityId];
+  if(donor?.fac!==G.playerFac||destination?.fac!==G.playerFac||donor.transferCD>0) return 0;
+  const amount=Math.floor(getCityFoodCost(destination).total*8);
   if(amount<=0) return 0;
   const dist=cityDist(cityId,donor.id);
   return doTransfer(donor.id,cityId,amount,Math.ceil(dist*1.5),dist<=1?.05:dist<=2?.12:.20);
