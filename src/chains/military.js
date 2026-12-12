@@ -6013,11 +6013,7 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
     // 城内守方野战部队触发突围判定
     // ★ v126fix: 排除已在resolveBattle中被俘获的武将（避免双重俘获）
     const _alreadyCaptured = new Set((battleReport.captureReports||[]).map(p=>p.name));
-    const cityDefUnits = defenders.filter(u => {
-      if(u._isGarrisonUnit) return false;
-      const nodeId = getUnitNodeId(u);
-      return nodeId === city.id;
-    });
+    const cityDefUnits = G.units.filter(u => !u._isGarrisonUnit && u.fac === oldFac && getUnitNodeId(u) === city.id);
     const breakoutReports = [];
     cityDefUnits.forEach(u => {
       const chance = calcBreakoutChance(u);
@@ -6242,6 +6238,13 @@ function refreshBattleConfirm(conf) {
     if(!sides || sides.defenders.some(u => u.status === 'camp')) return false;
     conf.playerSide = conf.playerIsAttacker ? sides.attackers : sides.defenders;
     conf.enemySide = conf.playerIsAttacker ? sides.defenders : sides.attackers;
+  }
+  if(conf.siegeBattle && conf.siegeCity){
+    const city = conf.siegeCity;
+    if(city.fac !== conf.siegeDefFac) return false;
+    const defenders = G.units.filter(u => u.fac === city.fac && getUnitNodeId(u) === city.id && getUnitTroops(u) > 0);
+    if(conf.playerIsAttacker === false) conf.playerSide = defenders;
+    else conf.enemySide = defenders;
   }
   const named = conf.namedBattle;
   if(!named) return true;
