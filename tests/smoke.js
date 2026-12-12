@@ -16,6 +16,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { pathToFileURL } = require('node:url');
 const { JSDOM } = require('jsdom');
 const seedrandom = require('./vendor/seedrandom.js');
 
@@ -26,10 +27,6 @@ const seedrandom = require('./vendor/seedrandom.js');
 const SEED      = 'project_romance_test_seed_001';
 const NUM_TURNS = 50;
 const HTML_PATH = path.resolve(__dirname, '..', 'project_romance_v181.html');
-const scenario = process.argv[2] || '214';
-if (!['190', '214'].includes(scenario)) throw new Error('Usage: node tests/smoke.js [190|214] [output.json]');
-const defaultFile = scenario === '214' ? 'current.json' : 'current-190.json';
-const OUT_PATH = process.argv[3] ? path.resolve(process.argv[3]) : path.join(__dirname, defaultFile);
 
 // ─────────────────────────────────────────────────────────────────
 // 状态采样
@@ -242,65 +239,55 @@ function captureState(G) {
 // 主流程
 // ─────────────────────────────────────────────────────────────────
 
-async function main() {
-  console.log(`[smoke] seed=${SEED} turns=${NUM_TURNS}`);
-  console.log(`[smoke] loading ${HTML_PATH}`);
+async function bootGame(scenario, seed, options = {}) {
+  if (!['190', '214'].includes(scenario)) throw new Error('Expected scenario 190 or 214');
 
   const html = fs.readFileSync(HTML_PATH, 'utf8');
-
   const dom = new JSDOM(html, {
     runScripts: 'dangerously',
     pretendToBeVisual: true,
-    resources: 'usable',
-    url: 'file://' + HTML_PATH,
+    resources: options.resources || 'usable',
+    url: pathToFileURL(HTML_PATH).href,
     beforeParse(window) {
-      // 注入 seedrandom — 在所有 inline <script> 执行之前替换 Math.random
-      const rng = seedrandom(SEED);
-      window.Math.random = rng;
+      window.Math.random = seedrandom(seed);
       window.__SMOKE_TEST__ = true;
-      window.__SMOKE_SEED__ = SEED;
+      window.__SMOKE_SEED__ = seed;
       window.addEventListener('error', e => {
-        console.error('[smoke] window error:', e.error ? e.error.stack || e.error.message : e.message);
+        const error = e.error || new Error(e.message);
+        if (options.onError) options.onError(error);
+        else console.error('[smoke] window error:', error.stack || error.message);
       });
     },
   });
 
   const window = dom.window;
+  try {
+    await waitFor(() => window.document.readyState === 'complete' && typeof window.initGame === 'function', 10000);
+    const exposeScript = window.document.createElement('script');
+    exposeScript.textContent = `
+      window.__G__ = G;
+      window.__setFF__ = v => { _fastForward = !!v; };
+      window.__getFF__ = () => _fastForward;
+    `;
+    window.document.head.appendChild(exposeScript);
+    const G = window.__G__;
+    if (!G || typeof window.__setFF__ !== 'function') throw new Error('Could not expose game state');
+    if (scenario === '190') G.playerFac = 'caocao';
+    window.initGame(scenario);
+    window.__setFF__(true);
+    return { window, G };
+  } catch (error) {
+    window.close();
+    throw error;
+  }
+}
 
-  // initGame 先于后续外部脚本和全局状态就绪。
-  console.log('[smoke] waiting for window.initGame...');
-  await waitFor(() => window.document.readyState === 'complete' && typeof window.initGame === 'function', 10000);
-  console.log('[smoke] initGame is available');
-
-  // 注入 expose + setter script(同 realm classic <script> 共享 lexical env)
-  // - __G__:       拿 let G
-  // - __setFF__:   设 _fastForward(让 nextTurn 走 headless 分支,自动消化 _pendingEvent + 战斗)
-  const exposeScript = window.document.createElement('script');
-  exposeScript.textContent = `
-    window.__G__ = G;
-    window.__setFF__ = function(v) { _fastForward = !!v; };
-    window.__getFF__ = function() { return _fastForward; };
-  `;
-  window.document.head.appendChild(exposeScript);
-
-  if (!window.__G__) throw new Error('expose script did not set window.__G__');
-  if (typeof window.__setFF__ !== 'function') throw new Error('__setFF__ not exposed');
-  console.log('[smoke] G + _fastForward exposed via injected script');
-
-  // 显式调 initGame
-  console.log('[smoke] calling initGame()...');
-  const G = window.__G__;
-  if (scenario === '190') G.playerFac = 'caocao';
-  window.initGame(scenario);
-  console.log(`[smoke] initGame done, G.turn=${G.turn}, factions=${Object.keys(G.factions).length}, cities=${Object.keys(G.cities).length}`);
-
-  // 开启 fastForward —— v181 自带 headless 推进开关(L25073)
-  // ff 分支(L16588-16626):自动选第一个非 disabled 事件选项 / 自动消化战报 / 不 renderAll
-  // 确定性靠 seeded Math.random
-  window.__setFF__(true);
-  console.log(`[smoke] _fastForward=${window.__getFF__()}, starting ${NUM_TURNS}-turn loop`);
-
-  // 采样初始状态
+async function main() {
+  const scenario = process.argv[2] || '214';
+  if (!['190', '214'].includes(scenario)) throw new Error('Usage: node tests/smoke.js [190|214] [output.json]');
+  const defaultFile = scenario === '214' ? 'current.json' : 'current-190.json';
+  const outPath = process.argv[3] ? path.resolve(process.argv[3]) : path.join(__dirname, defaultFile);
+  const { window, G } = await bootGame(scenario, SEED);
   const snapshots = [];
   snapshots.push({ turn_index: 0, state: captureState(G) });
 
@@ -326,10 +313,10 @@ async function main() {
     },
     snapshots,
   };
-  fs.writeFileSync(OUT_PATH, JSON.stringify(out, null, 2));
-  console.log(`[smoke] wrote ${OUT_PATH} (${snapshots.length} snapshots, ${(JSON.stringify(out).length / 1024).toFixed(1)} KB)`);
+  fs.writeFileSync(outPath, JSON.stringify(out, null, 2));
+  console.log(`[smoke] wrote ${outPath} (${snapshots.length} snapshots, ${(JSON.stringify(out).length / 1024).toFixed(1)} KB)`);
 
-  dom.window.close();
+  window.close();
 }
 
 function waitFor(pred, timeoutMs) {
@@ -348,7 +335,9 @@ function waitFor(pred, timeoutMs) {
   });
 }
 
-main().catch(err => {
+module.exports = { bootGame, captureState };
+
+if (require.main === module) main().catch(err => {
   console.error('[smoke] FAILED:', err.stack || err.message);
   process.exit(1);
 });
