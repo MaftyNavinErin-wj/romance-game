@@ -1,0 +1,19 @@
+<main id="jz" aria-label="荆州沙盘">
+  <canvas id="j-map" aria-label="荆州八城。拖动平移，滚轮或双指缩放"></canvas>
+  <div class="j-vignette"></div>
+  <header class="j-box"><span class="j-seal">漢</span><h1>荆州</h1><div><strong id="j-era">初平元年</strong><small id="j-time">刘表　第一旬</small></div></header>
+  <nav class="j-box" aria-label="缩放视野">
+    <button data-view="0"><svg viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg>势力</button>
+    <button data-view="1"><svg viewBox="0 0 24 24"><path d="M1 20L9 4l9 16ZM13 11l3-5 7 14h-5M6 11l3 1 2-2 2 2"/></svg>山川</button>
+    <button data-view="2"><svg viewBox="0 0 24 24"><path d="M5 23V2m0 2c5-5 11 4 16 0l-3 5 3 5c-6 4-10-5-16 0M2 22h6"/></svg>行军</button>
+  </nav>
+  <section class="j-box j-card" aria-live="polite">
+    <button id="j-focus" aria-label="定位刘表军"><span>刘</span></button>
+    <div><strong id="j-lead"></strong><small id="j-detail"></small></div>
+    <button id="j-send" hidden>下令</button><button id="j-clear" hidden aria-label="取消">×</button>
+  </section>
+  <div id="j-guide"></div>
+  <aside class="j-box"><button id="j-eye" aria-label="净图" title="只看山川底图" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M1 12Q12 -3 23 12Q12 27 1 12Z"/><circle cx="12" cy="12" r="3.5"/></svg></button><button id="j-plus" aria-label="拉近">＋</button><button id="j-home" aria-label="回到江汉"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v7m0 8v7M1 12h7m8 0h7"/><circle cx="12" cy="12" r="1"/></svg></button><button id="j-minus" aria-label="拉远">−</button></aside>
+  <button id="j-turn" class="j-box">推进一旬 <span>›</span></button>
+  <output id="j-msg">正在展开荆州图卷</output>
+</main>
