@@ -7504,7 +7504,7 @@ function cancelSpecialStatus(uid){
   }
   // 埋伏：立即解除
   const curNode=getUnitNodeId(u);
-  u.status=G.cities[curNode]?'garrison':'halt';
+  u.status=G.cities[curNode]?.fac === u.fac ? 'garrison' : 'halt';
   log(`🌿 ${name}部 解除埋伏，恢复待命`,'economy');
   renderAllLight();
 }
@@ -7677,9 +7677,9 @@ function _execCancelSpecial(fid, act) {
     return true;
   }
   if (unit.status === 'ambush') {
-    // 埋伏立即解除 — 在城内变 garrison, 否则 halt (玩家 L7438-7439 模板)
+    // 埋伏立即解除，只在己方城市驻守。
     const curNode = getUnitNodeId(unit);
-    unit.status = G.cities[curNode] ? 'garrison' : 'halt';
+    unit.status = G.cities[curNode]?.fac === unit.fac ? 'garrison' : 'halt';
     return true;
   }
   return false;
