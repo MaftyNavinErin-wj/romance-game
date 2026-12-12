@@ -36,13 +36,16 @@ const { launchGame, start214ShuViaClicks } = require('../../visual_common');
       const { cityId } = await stageEnvoy(status, rel, gold, 0);
       await tab();
       if (status === 'enemy') assert.equal(await envoy.count(), 0);
-      else if (gold < 600) assert.ok(await page.locator('#rightContent button[disabled]').filter({ hasText: /^通使/ }).count() > 0);
+      else if (rel === 19) {
+        assert.equal(await envoy.count(), 0);
+        await page.locator('#rightContent button[disabled][title="友好度不足20"]').filter({ hasText: /^通使/ }).waitFor();
+      } else if (gold < 600) {
+        await page.locator('#rightContent button[disabled][title="金币不足（需600）"]').filter({ hasText: /^通使/ }).first().waitFor();
+      }
       const before = await readEnvoy(cityId);
-      const clickAvailable = status === 'neutral' && rel === 19 && await envoy.count() === 1 && await envoy.isEnabled();
-      if (clickAvailable) await envoy.click();
-      else await page.evaluate(() => stratEnvoy('wu'));
+      await page.evaluate(() => stratEnvoy('wu'));
       assert.deepEqual(await readEnvoy(cityId), before);
-      console.log('PASS envoy guard', JSON.stringify({ status, rel, gold, clickAvailable, before }));
+      console.log('PASS envoy guard', JSON.stringify({ status, rel, gold, before }));
     }
 
     const { cityId, turn } = await stageEnvoy('neutral', 20, 600, 0.9999);

@@ -1275,12 +1275,12 @@ function renderSchemeTab(c){
   const gold = G.factions[fid]?.res?.gold || 0;
   const willLabel = r => r>=0.70?'胜算颇大':r>=0.50?'尚有把握':r>=0.30?'胜负难料':'凶多吉少';
 
-  function sBtn(label, cost, cdKey, baseRate, onclick){
+  function sBtn(label, cost, cdKey, baseRate, onclick, blockedReason = ''){
     const onCD    = (cd[cdKey]||0) > 0;
     const hasGold = gold >= cost;
-    const ok      = !onCD && hasGold;
+    const ok      = !onCD && !blockedReason && hasGold;
     const rate    = _strategyRate(fid, baseRate);
-    const tip     = onCD ? `冷却中（剩${cd[cdKey]}旬）` : !hasGold ? `金币不足（需${cost}）` : willLabel(rate);
+    const tip     = onCD ? `冷却中（剩${cd[cdKey]}旬）` : blockedReason || (!hasGold ? `金币不足（需${cost}）` : willLabel(rate));
     const cdBadge = onCD ? ` [${cd[cdKey]}旬]` : '';
     return ok
       ? `<button onclick="${onclick}" class="dip-btn" title="${tip}">${label}·${cost}金·${willLabel(rate)}</button>`
@@ -1371,7 +1371,7 @@ function renderSchemeTab(c){
             return `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
               <span style="font-size:9px;color:${getFactionDef(f)?.color};min-width:16px">${getFactionDef(f)?.name}</span>
               <span style="font-size:8px;color:rgba(92,74,50,.35)">好感${Math.round(dd.rel)}</span>
-              ${sBtn('通使',600,'envoy',0.65,`stratEnvoy('${f}')`)}
+              ${sBtn('通使',600,'envoy',0.65,`stratEnvoy('${f}')`, relOk ? '' : '友好度不足20')}
             </div>`;
           }).join('')||'<div style="font-size:9px;color:rgba(92,74,50,.35)">无可通使势力</div>'}
         </div>
