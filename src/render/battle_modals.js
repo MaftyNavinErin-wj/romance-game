@@ -710,7 +710,7 @@ function _showSiegeDefendConfirm(playerDefenders, enemyAttackers, city, nodeLabe
   const atkATK = enemyAttackers.reduce((s,u)=>s+calcUnitATK(u, playerDefenders),0);
   const defTroops = playerDefenders.reduce((s,u)=>s+getUnitTroops(u),0);
   const atkTroops = enemyAttackers.reduce((s,u)=>s+getUnitTroops(u),0);
-  const defMult = getSiegeDefMult(city);
+  const { defMult } = getSiegeDefenseForDefenders(city, playerDefenders);
   const size = city.size || 'medium';
   const sizeLabel = {small:'小城',medium:'中城',large:'大城'}[size]||size;
   const decayPct = Math.round((city.siegeDecay||0)*100);
@@ -768,6 +768,7 @@ function _showSiegeDefendConfirm(playerDefenders, enemyAttackers, city, nodeLabe
 
 // ★ v130fix: 玩家守城确认
 async function confirmSiegeDefend(choice){
+  if(_dismissExpiredBattle()) return;
   document.getElementById('battleConfirmModal').style.display = 'none';
   if(!_currentBattleConfirm) return;
   const { playerSide, enemySide, nodeLabel, siegeCity } = _currentBattleConfirm;

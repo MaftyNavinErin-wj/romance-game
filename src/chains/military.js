@@ -5834,6 +5834,12 @@ function calcBreakoutChance(unit){
 }
 
 // ─── 攻城战结算 ───
+function getSiegeDefenseForDefenders(city, defenders){
+  // SKILL_INLINE: jushu — 郝昭拒蜀：守方有郝昭时城防倍率+0.15
+  const haozhaoInDef = hasGenInUnits('郝昭', defenders);
+  return { defMult: getSiegeDefMult(city) + (haozhaoInDef ? 0.15 : 0), haozhaoInDef };
+}
+
 function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
   if(!attackers.length) return null;
   const atkFac = attackers[0].fac;
@@ -5842,10 +5848,7 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
   const atkNames = attackers.map(u => u.squads[0]?.genName + '部').join('、');
   const defNames = defenders.length ? defenders.map(u => u.squads[0]?.genName + '部').join('、') : city.name + '守军';
 
-  const _rawDefMult = getSiegeDefMult(city);
-  // SKILL_INLINE: jushu — 郝昭拒蜀：守方有郝昭时城防倍率+0.15
-  const _haozhaoInDef = defenders.some(u => u.squads.some(sq => sq.genName==='郝昭'));
-  const defMult = _haozhaoInDef ? _rawDefMult + 0.15 : _rawDefMult;
+  const { defMult, haozhaoInDef } = getSiegeDefenseForDefenders(city, defenders);
 
   // SKILL_INLINE: zuoduan_def — 孙权坐断：当官时江东己方城市garrison部队守城DEF+5%
   const _sunquanFac = (() => {
@@ -5927,7 +5930,7 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
     battleReport.skillLogs.unshift({icon:'🪜', gen:'乐进', name:'先登', desc:'攻城士气+18'});
   }
   // 郝昭拒蜀日志
-  if(_haozhaoInDef){
+  if(haozhaoInDef){
     if(!battleReport.skillLogs) battleReport.skillLogs = [];
     battleReport.skillLogs.unshift({icon:'🏯', gen:'郝昭', name:'拒蜀', desc:'城防加成+0.15'});
   }

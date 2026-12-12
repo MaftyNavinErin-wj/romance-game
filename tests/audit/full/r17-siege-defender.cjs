@@ -13,6 +13,7 @@ async function run(launch = launchGame) {
     const cases = [
       { name: '张辽', intelligence: 59, hold: true },
       { name: '郝昭', intelligence: 90, hold: true },
+      { name: '郝昭', intelligence: 90, hold: true, leaves: true },
       { name: '张辽', intelligence: 75, hold: false },
     ];
     for (const [index, scenario] of cases.entries()) {
@@ -82,6 +83,17 @@ async function run(launch = launchGame) {
       const option = page.locator(scenario.hold ? '#bcBtnFight' : '#bcBtnRetreat');
       const optionText = await option.innerText();
       assert.match(optionText, scenario.hold ? /坚守城池/ : /出城迎战/);
+      if (scenario.hold) {
+        const expectedPreview = before.base + (scenario.name === '郝昭' ? 0.15 : 0);
+        assert.equal(optionText.match(/×([\d.]+)/)[1], expectedPreview.toFixed(2));
+        assert.ok((await page.locator('#bcOdds').innerText()).includes('×' + expectedPreview.toFixed(2)));
+      }
+      if (scenario.leaves) {
+        await page.evaluate(() => {
+          const { player } = window.battleAudit;
+          Object.assign(player, { hq: CITY_MAP.liangzhou.q, hr: CITY_MAP.liangzhou.r });
+        });
+      }
       await option.click();
       const close = page.locator('#battleModal [onclick="closeBattleModal()"]');
       await close.waitFor({ timeout: 25000 });
@@ -97,14 +109,10 @@ async function run(launch = launchGame) {
       if (scenario.hold) {
         assert.equal(settled.type, 'siege');
         assert.ok(settled.garrison < 1200);
-        if (scenario.name === '郝昭') {
-          assert.ok(settled.skills.includes('拒蜀'));
-          assert.equal(settled.defMult, before.base + 0.15);
-          const shown = Number(optionText.match(/×([\d.]+)/)[1]);
-          if (shown !== +settled.defMult.toFixed(2)) {
-            console.log(`Observed Hao Zhao defense multiplier: shown ${shown}, settled ${settled.defMult.toFixed(2)}`);
-          }
-        } else assert.equal(settled.defMult, before.base);
+        const hasHaoZhao = scenario.name === '郝昭' && !scenario.leaves;
+        assert.equal(settled.skills.includes('拒蜀'), hasHaoZhao);
+        assert.equal(settled.defMult, before.base + (hasHaoZhao ? 0.15 : 0));
+        if (scenario.leaves) assert.deepEqual(settled.home[0], ['liangzhou', 'garrison']);
       } else {
         assert.equal(settled.type, 'battle');
         assert.equal(settled.defMult, undefined);
