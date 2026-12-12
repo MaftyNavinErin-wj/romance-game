@@ -2296,12 +2296,7 @@ function removePrisonerSquads(genName, destinationFid){
   if(emptied.has(G.selUnitId)) G.selUnitId = null;
 }
 
-/** 武将释放 */
-function releaseGen(genName, releaserFid){
-  // 君主获释回当前势力；其他武将沿用原籍势力规则。
-  const origFid = getPrisonerRulerFaction(genName) ?? getGenOrigFac(genName);
-  const origFacAlive = origFid && (G.generals[origFid]||[]).length > 0;
-  const destinationFid = origFacAlive ? origFid : null;
+function relocateReleasedPrisoner(genName, destinationFid){
   const formerFids = Object.keys(G.generals).filter(fid =>
     fid !== destinationFid && G.generals[fid].some(g => g.name === genName));
   if(formerFids.length){
@@ -2318,17 +2313,28 @@ function releaseGen(genName, releaserFid){
     if(G.genFactionMod) delete G.genFactionMod[genName];
     if(G.genFactionModLog) delete G.genFactionModLog[genName];
   }
-  if(origFacAlive){
+  if(destinationFid){
     if(G.wildPool.includes(genName)) G.wildPool = G.wildPool.filter(name => name !== genName);
     const genData = GEN_MAP[genName];
-    if(genData && !(G.generals[origFid]||[]).some(g=>g.name===genName)){
-      { const _cloned = _deepCloneGen(genData); G.generals[origFid].push(_cloned); GEN_MAP[_cloned.name] = _cloned; } // ★ v155fix P0
+    if(genData && !(G.generals[destinationFid]||[]).some(g=>g.name===genName)){
+      { const _cloned = _deepCloneGen(genData); G.generals[destinationFid].push(_cloned); GEN_MAP[_cloned.name] = _cloned; } // ★ v155fix P0
     }
-    addGenChronicle(genName, `被俘后蒙释，重归${getFactionDef(origFid)?.full||origFid}麾下，感念恩德。`);
   } else {
     if(!getWildGenDef(genName) && GEN_MAP[genName]) addWildGenDef({ ...GEN_MAP[genName], minTurn: G.turn });
     if(!G.wildPool.includes(genName)) G.wildPool.push(genName);
-    if(!G.genChronicle[genName]) G.genChronicle[genName] = [];
+  }
+}
+
+/** 武将释放 */
+function releaseGen(genName, releaserFid){
+  // 君主获释回当前势力；其他武将沿用原籍势力规则。
+  const origFid = getPrisonerRulerFaction(genName) ?? getGenOrigFac(genName);
+  const origFacAlive = origFid && (G.generals[origFid]||[]).length > 0;
+  const destinationFid = origFacAlive ? origFid : null;
+  relocateReleasedPrisoner(genName, destinationFid);
+  if(origFacAlive){
+    addGenChronicle(genName, `被俘后蒙释，重归${getFactionDef(origFid)?.full||origFid}麾下，感念恩德。`);
+  } else {
     addGenChronicle(genName, '被俘后获释，流落江湖，待价而沽。');
   }
   const releaserRuler = (G.generals[releaserFid]||[]).find(g=>g.role==='ruler');

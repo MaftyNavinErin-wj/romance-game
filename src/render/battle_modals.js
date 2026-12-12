@@ -1953,7 +1953,7 @@ function playerDisposePrisoner(action, button){
       const origFid = getGenOrigFac(name);
       const origFacAlive = origFid && (G.generals[origFid]||[]).length>0;
       if(!origFacAlive){
-        if(!G.wildPool.includes(name)) G.wildPool.push(name);
+        relocateReleasedPrisoner(name, null);
       }
       addGenChronicle(name, '被俘后拒绝归降，宁死不屈，自行离去。');
       log('💨 ' + name + ' 拒绝归降', 'battle');
