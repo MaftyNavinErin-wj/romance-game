@@ -1,9 +1,9 @@
 // node han-build.cjs output.html [--portable]
 const fs=require('node:fs'),path=require('node:path'),read=(s,k='utf8')=>fs.readFileSync(path.join(__dirname,s),k);
-const js=['relief.js','fort.js','column.js','groves.js','han-gl.js','han-view.js'].map(n=>read(n)).join('\n');
+const js=['relief.js','fort.js','column.js','groves.js','alluvium.js','hamlets.js','han-gl.js','han-view.js'].map(n=>read(n)).join('\n');
 const html=read('han.html').replace('@CODE',()=>js).replace('@TERRAIN',()=>read('terrain.webp','base64')).replace('@SPRITES',()=>read('../atlas/qinling-figures.webp','base64'));
 fs.writeFileSync(process.argv[2],html);
-// Include fixed-angle captures of both scenes for devices without WebGL 2.
+// Include fixed-angle captures of all scenes for devices without WebGL 2.
 async function portable(){
  const {chromium}=require('playwright-core'),{pathToFileURL}=require('node:url');
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
@@ -15,7 +15,7 @@ async function portable(){
   const images=await page.evaluate(()=>{
    live=false;troops=false;
    const cv=$('land');cv.width=DX;cv.height=DY;
-   return [1,2].map(m=>{
+   return [1,2,3].map(m=>{
     paint({cx:X0+DX/2,cy:Y0+DY/2,w:DX,h:DY,zoom:1,az:0,el:baseAngle},m,0,[],0);
     return cv.toDataURL('image/webp',.88);
    })

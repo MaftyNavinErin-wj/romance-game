@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>襄阳 · 汉水行军 | 山河试镜</title>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>襄阳 · 汉水行军 | 山河重绘</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#f9efd6;background:#1f2926;overflow:hidden;font:14px "Microsoft YaHei",sans-serif;--serif:STKaiti,KaiTi,SimSun,serif;--gold:#e7c48a;--edge:22px;user-select:none}main,canvas,.shade{position:absolute;inset:0;width:100%;height:100%}main{isolation:isolate}
 canvas{display:block}#ink{touch-action:none;cursor:grab}#ink:active{cursor:grabbing}
@@ -28,24 +28,25 @@ nav b{font:italic 17px Georgia;color:#e6bf83}nav .on b{color:#524128}
 #swipe span{position:absolute;top:50%;left:0;height:38px;width:38px;display:grid;place-items:center;background:#1e2b2a;border-radius:50%;border:1px solid #e2c589;color:#ffe4a9;font:bold 18px Georgia;box-shadow:0 2px 12px #0007}
 #swipe em{position:absolute;white-space:nowrap;bottom:19%;color:#f4deac;font:13px "Microsoft YaHei";background:#15211fe5;padding:6px 9px;border:1px solid #b99f6b77}
 #swipe em:first-child{right:27px}#swipe em:last-child{left:27px}
-#load{position:absolute;inset:0;display:grid;place-items:center;font:20px var(--serif);letter-spacing:.18em;background:#192522;z-index:5}
+#load{position:absolute;inset:0;display:grid;place-items:center;font:20px var(--serif);letter-spacing:.18em;background:#192522 center / cover;z-index:5;text-shadow:0 2px 6px black}
+#load div{text-align:center;padding:22px}#load strong{display:block;color:#f4e4c1;font:600 32px var(--serif);letter-spacing:.18em}#load small{display:block;letter-spacing:.26em;margin:16px 0 6px;font-size:13px}#load small::before{content:'';display:block;height:1px;background:linear-gradient(90deg,transparent,#dbc392,transparent);margin-bottom:20px}
 #load[hidden],main.clean .ui,[hidden]{display:none!important}#show{display:none;position:absolute;right:12px;bottom:12px;border:1px solid #dfc58b8c;background:#152523aa}main.clean #show{display:flex}
 @media(max-width:1100px){body{--edge:12px}.bar{gap:1px;padding:4px}button{padding:0 7px;font-size:13px}nav button{font-size:14px;min-width:95px}h1{font-size:22px}.icon{width:30px}#lens{min-width:42px}#indicator{font-size:11px}}
 @media(max-width:860px){body{--edge:9px}#bottom{bottom:calc(var(--edge) + 55px)}#seal{width:32px;height:37px;font-size:19px}header{gap:7px}h1{font-size:19px}small{font-size:10px}#right{gap:6px}nav button{min-width:85px}#compass{width:38px;height:38px}#compass svg{width:31px;height:31px}}
-@media(max-width:680px){nav{top:58px}header{top:10px}nav button{min-width:92px}#indicator{max-width:94vw;overflow:hidden;text-overflow:ellipsis}button{min-height:33px;padding:0 6px;font-size:12px}.icon{width:27px}#left svg:not(#play svg):not(#restart svg){display:none}#left{gap:0}#left button{gap:2px}#view .sep{display:none}#lens{min-width:36px;font-size:13px}#right{top:10px}#swipe em{bottom:30%}}
+@media(max-width:680px){nav{top:58px}header{top:10px}nav button{min-width:88px}#indicator{max-width:94vw;overflow:hidden;text-overflow:ellipsis}button{min-height:33px;padding:0 6px;font-size:12px}.icon{width:27px}#left svg:not(#play svg):not(#restart svg){display:none}#left{gap:0}#left button{gap:2px}#view .sep{display:none}#lens{min-width:36px;font-size:13px}#right{top:10px}#swipe em{bottom:30%}}
 @media(max-width:400px){#left button{padding:0 5px}#left .sep{margin:0 1px}#lens{display:none}#view .icon{width:26px}#left .icon{width:25px}#bottom{bottom:59px}#swipe em{font-size:11px}}
-@media(max-height:510px) and (min-width:610px){#indicator{display:none}#bottom{bottom:var(--edge)}#left button{padding:0 4px}#left .sep,#lens{display:none}#left button svg{display:none}#left #play svg{display:block}#right small{display:none}#bottom button{font-size:12px;padding:0 5px}}
+@media(max-height:510px) and (min-width:610px){#indicator{display:none}#bottom{bottom:var(--edge)}#left button{padding:0 4px}#left .sep,#lens{display:none}#left button svg{display:block}#right small{display:none}#bottom button{font-size:12px;padding:0 5px}}
 </style>
 <main id="app">
 <canvas id="land"></canvas><canvas id="ink"></canvas><div class="shade"></div>
-<div id="swipe" hidden><em>A　手绘</em><span>↔</span><em id="rightLabel">B　混合</em></div>
+<div id="swipe" hidden><em id="leftLabel">C　原版</em><span>↔</span><em id="rightLabel">D　新版</em></div>
 <header class="ui"><div id="seal">襄</div><div><h1>汉水行军</h1><small>荆州　/　襄阳城外</small></div></header>
-<nav class="bar ui"><button data-mode="0"><b>A</b> 手绘 2D</button><button data-mode="1"><b>B</b> 混合 2.5D</button><button data-mode="2"><b>C</b> 地形 3D</button></nav>
+<nav class="bar ui"><button data-mode="1"><b>B</b> 混合 2.5D</button><button data-mode="2"><b>C</b> 原版 3D</button><button data-mode="3"><b>D</b> 新版 3D</button></nav>
 <div id="right" class="ui"><div><div id="fps">— FPS</div><small id="status">山河试镜</small></div><button id="compass" title="复位朝向" aria-label="复位朝向"><svg viewBox="0 0 40 40"><path d="M20 2L27 30L20 24L13 30Z" fill="#f6d797"/><path fill="#9b452a" d="M20 2L20 24L13 30Z"/><path d="M4 20h4m24 0h4M20 31v5"/></svg></button></div>
 <div class="bar ui" id="left"><button class="icon" id="play" title="暂停或继续行军" aria-label="暂停或继续行军"></button><button class="icon" id="restart" title="行军重播" aria-label="行军重播"><svg viewBox="0 0 24 24"><path d="M5 9a8 8 0 1 1 0 7M5 4v6h6"/></svg></button><div class="sep"></div><button id="troops">军阵</button><button id="paths">路线</button><button id="compare">对照</button></div>
 <div id="bottom" class="ui"><div id="indicator"></div><div class="bar"><button data-shot="0">全景</button><button data-shot="1">城楼</button><button data-shot="2">渡口</button><button data-shot="3">山林</button></div></div>
 <div id="view" class="bar ui"><button class="icon" id="minus" aria-label="拉远"><svg><path d="M2 10h15"/></svg></button><div id="lens"></div><button class="icon" id="plus" aria-label="拉近"><svg><path d="M2 10h15M9.5 2v16"/></svg></button><div class="sep"></div><button id="tilt">俯仰</button><button class="icon" id="hide" aria-label="隐藏界面" title="净景 · 空格键"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
-<button id="show" class="icon" aria-label="显示界面">☰</button><div id="load">正在铺开荆襄山河…</div></main>
+<button id="show" class="icon" aria-label="显示界面">☰</button><div id="load"><div><strong>襄阳 · 汉水行军</strong><small>正在铺开荆襄山河…</small></div></div></main>
 <script>
 'use strict';
 @CODE

@@ -1,6 +1,6 @@
 const backup=null;
 const $=id=>document.getElementById(id),app=$('app'),ink=$('ink'),c=ink.getContext('2d'),photo=new Image(),sprites=new Image(),baseAngle=Math.asin(pitch);
-let mode=1,live=true,troops=true,paths=false,compare=false,cut=.46,clean=false,shot=0,selected=-1,clock=5,ready=false,paint,frameId=0,dpr,az=0,el=baseAngle,cx=592,cy=393,w,h,zoom=1,min=1,max=4,anim,last=0,prevLayout=[],lastfps=0,frames=0,rate=0,tilt=0,flat=false;
+let mode=3,reference=2,live=true,troops=true,paths=false,compare=false,cut=.46,clean=false,shot=0,selected=-1,clock=5,ready=false,paint,frameId=0,dpr,az=0,el=baseAngle,cx=592,cy=393,w,h,zoom=1,min=1,max=4,anim,last=0,prevLayout=[],lastfps=0,frames=0,rate=0,tilt=0,flat=false;
 const shots=[[600,419,1],[478,389,2.92],[550,517,2.65],[1058,269,1.88]];
 const center=(x,y,z=0)=>{
  let u=x-cx,v=(y-cy)/pitch;
@@ -40,23 +40,28 @@ function magnify(k,x=w/2,y=h/2){
 }
 function state(el,value){el.classList.toggle('on',value);el.setAttribute('aria-pressed',String(value))}
 function ui(){
- document.querySelectorAll('[data-mode]').forEach(o=>state(o,+o.dataset.mode===mode));
+ document.querySelectorAll('[data-mode]').forEach(o=>state(o,+o.dataset.mode===mode||compare&&+o.dataset.mode===reference));
  document.querySelectorAll('[data-shot]').forEach(o=>state(o,+o.dataset.shot===shot));
  for(const [id,v]of Object.entries({paths,compare,troops,tilt:!!tilt}))state($(id),v);
- $('paths').disabled=!troops;$('compare').disabled=mode===0;$('tilt').disabled=mode===0||flat||compare;
+ $('paths').disabled=!troops;$('tilt').disabled=flat;
  $('play').innerHTML='<svg viewBox="0 0 24 24" fill="#f7d595">'+(live?'<path d="M7 5v14M16 5v14" stroke-width="3.8"/>':'<path d="M6 4v16l14-8Z" fill="currentColor"/>')+'</svg>';
- $('swipe').hidden=!compare||clean;$('swipe').style.left=cut*100+'%';$('rightLabel').textContent=mode===1?'B　混合':'C　立体';
- $('status').textContent=flat?'兼容预览 · 固定视角':mode===0?'平面原画':mode===1?'手绘山河 · 立体城军':'立体地貌 · 动态光影';
- $('indicator').textContent=selected>=0?tracks[selected].name+'　·　'+(tracks[selected].horse?'骑兵':'步兵')+'　/　示意行军':compare?'拖动分界线　·　左侧为手绘原版':w<680?'双指缩放　·　点军旗看路线':mode&&!flat?'滚轮缩放　·　右键拖动看侧面　·　点旗选军':'滚轮缩放　·　拖动地图　·　点旗选军';
+ $('swipe').hidden=!compare||clean;$('swipe').style.left=cut*100+'%';$('leftLabel').textContent=reference===1?'B　混合':'C　原版';
+ $('status').textContent=flat?'兼容预览 · 固定视角':mode===1?'手绘山河 · 立体城军':mode===2?'初版地貌 · 立体城军':'山川林野 · 实时渲染';
+ $('indicator').textContent=selected>=0?tracks[selected].name+'　·　'+(tracks[selected].horse?'骑兵':'步兵')+'　/　示意行军':compare?'拖动分界线　·　点 B / C 更换左侧':w<680?'双指缩放　·　点军旗看路线':mode&&!flat?'滚轮缩放　·　右键拖动看侧面　·　点旗选军':'滚轮缩放　·　拖动地图　·　点旗选军';
  app.classList.toggle('clean',clean);draw()
 }
 function switchMode(m){
- mode=m;if(!m)compare=false;
- anim=null;if(!m){el=baseAngle;az=0;tilt=0;}range();ui()
+ if(m!==3)reference=m;
+ if(m===3)compare=false;
+ mode=compare?3:m;range();ui()
+}
+function ground(x,y){
+ const m=compare&&center(x,y)[0]<w*cut?reference:mode;
+ return m===3?ridge(x,y):relief(x,y)*(m===1?.57:1)
 }
 function pathLine(a,i){
  const active=i===selected;
- let pts=a.line.map(([x,y])=>center(x,y,(mode===0?0:(mode===1?.57:1)*relief(x,y))+.6));
+ let pts=a.line.map(([x,y])=>center(x,y,(ground(x,y))+.6));
  c.save();c.globalAlpha=active?.94:.67;c.lineCap='round';c.beginPath();pts.forEach(([x,y])=>c.lineTo(x,y));
  c.strokeStyle='#392d18';c.lineWidth=4;c.stroke();c.setLineDash([7,4]);c.strokeStyle='#ffdb91';c.lineWidth=2.1;c.stroke();
  const [x,y]=pts.at(-1);c.fillStyle='#ffe4a0';c.beginPath();c.arc(x,y,3.9,0,7);c.fill();c.restore();
@@ -71,7 +76,7 @@ function flatRanks(p,a){
  }c.restore();
 }
 function banner(a,i,p){
- const [x,y]=center(p.x,p.y,mode===0?0:(mode===1?.57:1)*relief(p.x,p.y));
+ const [x,y]=center(p.x,p.y,ground(p.x,p.y));
  let k=clamp(Math.sqrt(zoom)*.95,.82,1.25),ht=clamp(zoom*12,8,42)+40*k;
  let side=i%2===0?-1:1;
  const X=x+side*13*k,Y=y-ht;
@@ -87,23 +92,23 @@ function banner(a,i,p){
  c.font='bold 19px KaiTi,serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=2.8;c.strokeStyle='#201b13';c.strokeText(a.sign,14*side,15);c.fillStyle='#fff1c6';c.fillText(a.sign,14*side,15);c.restore()
 }
 function label(){
- const [x,y]=center(478,344,mode?19:3);c.save();c.translate(x,y-14);c.textAlign='center';c.font='bold 20px KaiTi,serif';
+ const [x,y]=center(478,344,19);c.save();c.translate(x,y-14);c.textAlign='center';c.font='bold 20px KaiTi,serif';
  const g=c.createLinearGradient(-49,0,49,0);for(const [i,v]of [[0,'#1a211800'],[.28,'#162019d9'],[.72,'#162019d9'],[1,'#16201900']])g.addColorStop(i,v);
  c.fillStyle=g;c.fillRect(-49,-16,98,30);c.fillStyle='#ffedbe';c.shadowBlur=3;c.shadowColor='black';c.fillText('襄 阳',0,6);c.restore()
 }
 function render(t){
  frameId=0;
- const dt=Math.min(.09,(t-last)/1000||0);last=t;
+ const dt=clamp((t-last)/1000||0,0,.09);last=t;
  if(anim){let a=clamp((t-anim.start)/400,0,1),v=a*a*(3-2*a);[cx,cy,zoom,el,az]=anim.from.map((x,i)=>mix(x,anim.dst[i],v));range();if(a>=1)anim=null}
  if(live)clock+=dt;
  const time=Math.min(1,clock/27),units=troops?tracks.map(a=>position(a,time)):[];
  const v={cx,cy,w,h,zoom,el,az};
  paint(v,mode,clock,units,0);
- if(compare)paint(v,0,clock,units,cut);
+ if(compare)paint(v,reference,clock,units,cut);
  c.clearRect(0,0,w,h);prevLayout=[];
  if(troops){
  if(paths||selected>=0)tracks.forEach((a,i)=>{if(paths||selected===i)pathLine(a,i)});
- if(mode===0||compare||flat){c.save();if(compare&&!flat){c.beginPath();c.rect(0,0,w*cut,h);c.clip()}units.forEach((p,i)=>flatRanks(p,tracks[i]));c.restore()}
+ if(flat){c.save();units.forEach((p,i)=>flatRanks(p,tracks[i]));c.restore()}
  }
  if(!clean){label();units.forEach((p,i)=>banner(tracks[i],i,p))}
  if(clock>=27&&live){live=false;ui()}
@@ -113,11 +118,11 @@ function render(t){
 }
 document.querySelectorAll('[data-mode]').forEach(o=>o.onclick=()=>switchMode(+o.dataset.mode));
 document.querySelectorAll('[data-shot]').forEach(o=>o.onclick=()=>go(+o.dataset.shot));
-$('play').onclick=()=>{if(clock>=27)clock=0;live=!live;ui()};
-$('restart').onclick=()=>{clock=0;live=true;ui()};
+$('play').onclick=()=>{if(clock>=27)clock=0;live=!live;frames=0;last=lastfps=performance.now();ui()};
+$('restart').onclick=()=>{clock=0;live=true;frames=0;last=lastfps=performance.now();ui()};
 $('troops').onclick=()=>{troops=!troops;selected=-1;ui()};
 $('paths').onclick=()=>{paths=!paths;ui()};
-$('compare').onclick=()=>{compare=!compare;tilt=0;anim=null;el=baseAngle;az=0;range();ui()};
+$('compare').onclick=()=>{compare=!compare;mode=3;range();ui()};
 $('compass').onclick=()=>{tilt=0;glide(cx,cy,zoom,baseAngle,0);ui()};
 $('tilt').onclick=()=>{tilt=(tilt+1)%3;glide(cx,cy,zoom,[baseAngle,.64,1.075][tilt],[0,-.12,.13][tilt]);ui()};
 $('hide').onclick=$('show').onclick=()=>{clean=!clean;ui()};
@@ -135,7 +140,7 @@ ink.onpointermove=e=>{
  if(!drag&&Math.hypot(dx,dy)<4)return;
  drag=true;fingers.set(e.pointerId,[e.clientX,e.clientY]);shot=-1;
  if(fingers.size===2){let [u,v]=[...fingers.values()],d=Math.hypot(u[0]-v[0],u[1]-v[1]);if(dist0>3)zoom=clamp(zoom*d/dist0,min,max);dist0=d}
- else if(e.buttons===2&&mode&&!compare&&!flat){az=clamp(az+dx*.003,-.29,.29);el=clamp(el-dy*.003,.61,1.16)}
+ else if(e.buttons===2&&mode&&!flat){az=clamp(az+dx*.003,-.29,.29);el=clamp(el-dy*.003,.61,1.16)}
  else move(-dx,-dy);
  range();ui()
 };
@@ -148,7 +153,7 @@ ink.onpointerup=ink.onpointercancel=e=>{
 };
 window.onkeydown=e=>{
  if(e.code==='Space'){e.preventDefault();$('hide').click()}
- if(/^[123]$/.test(e.key))switchMode(+e.key-1);
+ if(/^[123]$/.test(e.key))switchMode(+e.key);
  if(e.key==='Escape'){clean=false;compare=false;selected=-1;ui()}
 };
 window.onresize=resize;
@@ -156,6 +161,12 @@ photo.src='data:image/webp;base64,@TERRAIN';
 sprites.src='data:image/webp;base64,@SPRITES';
 (async()=>{
  try{
+ if(backup){
+  const cover=new Image();cover.src=backup[2];
+  await cover.decode();
+  $('load').style.backgroundImage='linear-gradient(#101f20bc,#101d1ee0),url('+cover.src+')';
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+ }
  await Promise.all([photo.decode(),sprites.decode()]);
  try{paint=renderer($('land'),photo)}catch(e){if(!backup)throw e;console.warn(e)}
  if(!paint){

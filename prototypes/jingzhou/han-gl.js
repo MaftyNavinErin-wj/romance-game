@@ -40,24 +40,121 @@ function renderer(canvas,photo){
  float a=texture(shadows,vec3(uv,ref));
  return mix(.645,1.,a);
  }
+
+// Refined surface materials are evaluated in world space, including the crags.
+uniform sampler2D delta,plots,foliage,detail;
+float nn(vec2 u){return texture(detail,(u+.5)/256.).r;}
+float strata(vec2 u){
+ vec2 v=mat2(.83,-.55,.55,.83)*u;
+ return nn(u)*.48+nn(v*2.17)*.265+nn(u*4.61)*.15+nn(v*9.4)*.075+nn(u*19.31)*.03;
+}
+float fold(vec2 p){return 1.-abs(2.*nn(p)-1.);}
+vec3 province(vec2 p,vec3 N,float sh){
+ vec3 n=normalize(N);
+ float h=pos.z;
+ float sunlit=dot(n,normalize(vec3(-.66,-.43,1.)));
+ float slope=1.-n.z;
+ vec2 wav=vec2(strata(p*.0087),strata(p*.011+97.))-.5;
+ float broad=strata(p*.0053),brush=strata(p*vec2(.084,.143)),grain=nn(p*1.39)-.5;
+ float tuft=strata(p*.030+wav*.68);
+ vec2 wind=vec2(nn(p*.34),nn(p*.24+51.))-.5;
+ vec2 uv=st+(wav*vec2(32.,19.)+wind*.46)/vec2(2640.,1880.);
+ vec3 field=texture(plots,uv).rgb;
+ vec3 furrow=field-textureLod(plots,uv,2.1).rgb;
+ field+=clamp(furrow*.27,vec3(-.041),vec3(.046));
+ vec3 grass=mix(vec3(.294,.339,.212),vec3(.586,.558,.391),smoothstep(.19,.87,broad+.37*(tuft-.5)));
+ vec3 route=texture(delta,st+wind*.00049).rgb;
+ float ao=route.r;
+ float wet=route.b;
+ float ditch=smoothstep(.01,.47,wet);
+ float plains=1.-smoothstep(2.,9.,h+10.*(broad-.52)+4.*(brush-.5));
+ float tillage=smoothstep(.22,.506,tuft*.42+broad*.58)*plains;
+ float district=strata(p*.0029+51.);
+ field*=mix(vec3(.828,.916,.94),vec3(1.043,.971,.942),smoothstep(.23,.73,district));
+ vec3 c=mix(grass,field,tillage*(1.-ditch));
+ vec2 rows=vec2(p.x*.092,p.y*.662+p.x*.112);
+ float blades2=nn(p*vec2(.92,1.51)+wind*1.28);
+ float tufted=strata(p*vec2(.124,.188));
+ c*=.863+.19*tufted+.085*blades2;
+ c+=(nn(rows+wav*10.)-.5)*.045*tillage;
+ float blades=nn(p*vec2(1.63,2.12)+wav*2.5);
+ c*=.724+.29*tuft+.18*brush+.18*grain+.116*blades;
+ c*=vec3(.934,.975,1.011);
+ c+=vec3(.033,.027,.021)*smoothstep(.48,.6,blades)*smoothstep(.46,.63,brush);
+ c=mix(c,vec3(.216,.284,.183)*(.58+tuft*.76+brush*.38),max(ditch*.81,smoothstep(.02,.77,ao+(brush-.5)*.094)*.91));
+ // Moss traces concave ground. Sharp exposed planes pick up broken mineral bands.
+ vec2 f=vec2(p.x+p.y*.37,p.y*.82-h*.8);
+ vec2 stoneUV=vec2(f.x*.058,(f.y+f.x*.29)*.128)+wav*.91+wind*.09;
+ float bands=fold(stoneUV)*.51+fold(stoneUV*2.4)*.28+fold(stoneUV*4.66)*.14+fold(stoneUV*9.4)*.07;
+ float mineral=strata(stoneUV*.43);
+ float mass=smoothstep(2.,19.,h+5.*(tuft-.44));
+ float rock=smoothstep(.041,.37,slope+(mineral-.57)*.39+(bands-.5)*.13+.00091*h);
+ vec3 moss=mix(vec3(.149,.206,.154),vec3(.47,.48,.316),smoothstep(.27,.74,tuft*.6+broad*.4));
+ vec3 limestone=mix(vec3(.26,.302,.261),vec3(.622,.594,.483),smoothstep(.11,.96,mineral*.61+bands*.39));
+ float fracture=fold(stoneUV*7.6+wind*.21);
+ limestone*=.51+.51*bands+.19*brush+.22*grain+.28*fracture;
+ vec3 crag=mix(moss*(.74+.28*brush+.18*bands+.2*grain),limestone,rock);
+ c=mix(c,crag,mass);
+ c*=1.+mass*(.27*(blades2-.5)+.17*(brush-.5));
+ float path=clamp(route.g+(brush-.5)*.31+grain*.18,0.,1.);
+ float track=smoothstep(.26,.83,path);
+ c=mix(c,vec3(.345,.325,.226),.43*smoothstep(.05,.37,path));
+ c=mix(c,mix(vec3(.511,.467,.363),vec3(.889,.801,.61),tuft*.8+.2*brush)*(.96+.29*grain),track*.76);
+ float wheel=smoothstep(.61,.72,path)*(1.-smoothstep(.72,.87,path));
+ c*=1.+.061*wheel-.117*smoothstep(.79,.96,path);
+ c*=1.-.081*smoothstep(.11,.26,path)*(1.-smoothstep(.26,.45,path));
+ float bank=wet+(brush-.5)*.127+(tuft-.5)*.08+grain*.048;
+ c=mix(c,vec3(.591,.531,.402)*(.5+.58*tuft+.49*brush+.28*grain),smoothstep(.265,.45,bank));
+ float rim=smoothstep(.413,.501,bank);
+ c=mix(c,vec3(.22,.251,.205)*(.64+.76*brush),rim);
+ float daylight=clamp(.1+sunlit,0.,1.);
+ c*=mix(vec3(.565,.605,.633),vec3(1.106,1.078,1.021),daylight);
+ c*=mix(vec3(.71,.782,.81),vec3(1.),smoothstep(.64,1.,sh));
+ c*=1.-ao*.255;
+ float clod=nn(p*vec2(2.41,2.52));
+ c+=(clod-.5)*.052;
+ float rut=smoothstep(.022,.101,abs(furrow.r));
+ c+=rut*.046*sign(furrow.r)*tillage*(1.-path);
+ float river=smoothstep(.446,.527,bank);
+ if(river>.001){
+  float b=nn(p*vec2(.14,1.25)+vec2(-time*.34,time*.17));
+  float w=nn(p*vec2(.237,1.59)+vec2(-time*.43,.001));
+  float glint=smoothstep(.705,.966,w*.46+b*.54);
+  vec3 deep=mix(vec3(.243,.336,.355),vec3(.452,.529,.592),smoothstep(.27,.78,tuft*.39+broad*.61));
+  float shade=texture(delta,st-vec2(.0008,.0045+.001*b)).r;
+  vec3 shallow=mix(vec3(.381,.412,.34),vec3(.283,.399,.41),b);
+  vec3 water=mix(shallow,deep,smoothstep(.48,.826,bank));
+  water+=vec3(.145,.136,.122)*(b-.5)+(w-.5)*.074+grain*.043+vec3(.289,.276,.242)*glint;
+  water+=vec3(.23,.21,.153)*(1.-smoothstep(.48,.56,bank))*(.45+brush);
+  water*=1.-shade*.38;
+  float nearBoat=min(length((p-vec2(555.,516.))*vec2(.35,1.)),length((p-vec2(542.,532.))*vec2(.35,1.)));
+  water*=.63+.37*smoothstep(1.,5.,nearBoat);
+  c=mix(c,water*mix(.52,1.,sh),river);
+ }
+ vec2 q=abs(p-vec2(478.,385.));
+ float dist=length(max(q-vec2(76.,37.),vec2(0.)));
+ c*=.71+.29*smoothstep(0.,21.,dist);
+ return c;
+}
  void main(){
  vec4 twigs=vec4(0);
  if(leaf.z>.5){
-  twigs=texture(leaves,leaf.xy);twigs.rgb/=max(.34,twigs.a);
-  if(twigs.a<.44)discard;
+  twigs=mode>2.5?texture(foliage,leaf.xy):texture(leaves,leaf.xy);twigs.rgb/=mode>2.5?max(.34,twigs.a*.93+.07):max(.34,twigs.a);
+  if(twigs.a<(mode>2.5?.295:.44))discard;
  }
  if(pass>.5){o=vec4(1);return;}
  vec2 p=pos.xy;
  vec2 tex=(p+vec2(1560.,324.))/vec2(3552.,2704.);
  if(mode>.5&&mode<1.5)tex.y-=pos.z*.46/2704.;
- vec3 painted=texture(base,tex).rgb;
+ vec3 painted=mode<1.5?texture(base,tex).rgb:vec3(0);
  vec3 normal=normalize(N);
  vec3 light=normalize(vec3(-.66,-.431,1.));
  float diff=max(dot(normal,light),0.);
  float sh=mode<.5?1.:sun(pos);
  vec3 c;
  float rough=ns(p*1.32)-.5;
- if(kind<.5){
+ if(kind<.5&&mode>2.5)c=province(p,normal,sh);
+ else if(kind<.5){
  vec2 m=texture(mask,st).rg;
  float water=m.r;
  if(mode<1.5){
@@ -113,10 +210,34 @@ function renderer(canvas,photo){
  }
  if(leaf.z>.5)c=twigs.rgb*(.79+.16*sh)*(.90+.10*twigs.a)+vec3(.009,.019,.018);
  }
+ if(mode>2.5&&kind>.5&&kind<1.5){
+  if(leaf.z>.5){
+   float bright=nn(p*.078);
+   c*=vec3(.886,.936,.915)*(.82+.235*bright);
+   c+=vec3(.009,.019,.026);
+  }else{
+   vec2 wall=vec2(dot(p,vec2(1.,1.35)),pos.z);
+   float side=1.-smoothstep(.04,.45,normal.z);
+   float facet=nn(wall*.67);
+   float courses=abs(fract(wall.y*.74)-.5);
+   float blocks=abs(fract(wall.x*.24+.5*mod(floor(wall.y*.74),2.))-.5);
+   float mortar=smoothstep(.39,.5,max(courses,blocks));
+   c*=.94+.12*facet-side*mortar*.17;
+   c+=vec3(.027,.023,.012)*smoothstep(.28,.6,normal.z);
+   c*=.91+.09*smoothstep(0.,7.,pos.z);
+  }
+ }
  float cloud=fb((p+vec2(4.,1.7)*time)*.0038);
  c*=1.035-.114*smoothstep(.43,.72,cloud);
  float fog=smoothstep(285.,-270.,p.y)*.14;
  c=mix(c,vec3(.70,.73,.70),fog);
+ if(mode>2.5){
+  float luma=dot(c,vec3(.28,.58,.14));
+  c=mix(vec3(luma),c,.832);
+  c=(c-.39)*1.054+.39;
+  c+=vec3(.023,.029,.038)*(1.-smoothstep(.08,.52,luma));
+  c=mix(c,vec3(.663,.728,.756),.113*(1.-smoothstep(8.,501.,p.y+pos.z*.3)));
+ }
  o=vec4(c,1.);
  }`.replace('smoothstep(285.,-270.,p.y)','(1.-smoothstep(-270.,285.,p.y))');
  function shader(src,type){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
@@ -141,9 +262,13 @@ function renderer(canvas,photo){
  }
  texture(0,'base',photo);texture(1,'mask',masks.c);texture(2,'fields',fields);texture(3,'grain',null);texture(5,'leaves',leafAtlas());
  const SZ=2048;
+ function shadowMap(){
  const depth=gl.createTexture();bind(4);gl.bindTexture(gl.TEXTURE_2D,depth);
  gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,SZ,SZ);
  for(const [key,v]of [[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,key,v);
+ return depth;
+ }
+ const depth=shadowMap();
  gl.uniform1i(gl.getUniformLocation(pr,'shadows'),4);
  const frame=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,frame);
  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0);
@@ -152,19 +277,19 @@ function renderer(canvas,photo){
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  function mesh(data,indices){
  const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
- gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+ gl.bufferData(gl.ARRAY_BUFFER,data instanceof Float32Array?data:new Float32Array(data),gl.STATIC_DRAW);
  for(let a=0;a<3;a++){gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,a*12);gl.enableVertexAttribArray(a)}
- if(indices){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(indices),gl.STATIC_DRAW)}
+ if(indices){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices instanceof Uint32Array?indices:new Uint32Array(indices),gl.STATIC_DRAW)}
  return {vao,count:indices?indices.length:data.length/9,index:!!indices};
  }
  function height(x,y){return relief(x,y)*(1-ramp(0,140,masks.lookup(x,y)))}
- function landscape(){
- const step=8,w=DX/step,h=DY/step,idx=[],v=[],z=[];
- for(let j=0;j<=h;j++)for(let i=0;i<=w;i++)z.push(height(X0+i*step,Y0+j*step));
+ function landscape(step=8,alt=height){
+ const w=DX/step,h=DY/step,idx=new Uint32Array(w*h*6),v=new Float32Array((w+1)*(h+1)*9),z=[];let q=0;
+ for(let j=0;j<=h;j++)for(let i=0;i<=w;i++)z.push(alt(X0+i*step,Y0+j*step));
  for(let j=0;j<=h;j++)for(let i=0;i<=w;i++){
  const k=j*(w+1)+i,b=k+w+1;
- v.push(X0+i*step,Y0+j*step,z[k],((z[k-1]||0)-(z[k+1]||0))/16,((z[k-w-1]||0)-(z[b]||0))*pitch/16,1,1,1,1);
- if(i<w&&j<h)idx.push(k,k+1,b,b,k+1,b+1);
+ v.set([X0+i*step,Y0+j*step,z[k],((z[k-1]||0)-(z[k+1]||0))/(step*2),((z[k-w-1]||0)-(z[b]||0))*pitch/(step*2),1,1,1,1],k*9);
+ if(i<w&&j<h){idx.set([k,k+1,b,b,k+1,b+1],q);q+=6}
  }return mesh(v,idx);
  }
  function model(make){
@@ -201,35 +326,59 @@ function renderer(canvas,photo){
  }
  texture(6,'aoMap',shade);
  const stone=model(tri=>buildBridge(tri));
+ const height3=(x,y)=>ridge(x,y)*(1-ramp(0,140,masks.lookup(x,y)));
+ const upland=landscape(4,height3);
+ const start=footprints.length;
+ const plots=[];
+ const country=model(tri=>{
+  wildwood(tri,height3,masks.lookup);
+  buildHamlets(tri,height3,masks.lookup,(...args)=>plots.push(args));
+  outcrops(tri,height3,masks.lookup);
+  for(const [x,y] of plots)if(rnd()<.68){
+   const a=x-7-rnd()*4,b=y+rnd()*6-3;
+   if(!masks.lookup(a,b,0)&&!masks.lookup(a,b,1))canopy(tri,a,b,height3(a,b),1.8+rnd()*2.7)
+  }
+  riverLife(tri,height3,masks.lookup);
+ });
+ texture(7,'delta',valleyMap(start,plots));texture(8,'plots',paddies());
+ texture(9,'foliage',woodlandAtlas());texture(10,'detail',null);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
  function draw(obj,kind,x=0,y=0,z=0,scale=1,angle=0){
  f('kind',kind);gl.uniform4f(l.model,x,y,z,scale);gl.uniform2f(l.rotation,Math.cos(angle),Math.sin(angle));gl.bindVertexArray(obj.vao);
  if(obj.index)gl.drawElements(gl.TRIANGLES,obj.count,gl.UNSIGNED_INT,0);else gl.drawArrays(gl.TRIANGLES,0,obj.count);
  }
- let prev=-1;
+ const shadowCache=new Map([[1,depth]]);
+ function depthFor(m){
+  if(shadowCache.has(m))return shadowCache.get(m);
+  const d=shadowMap();shadowCache.set(m,d);return d;
+ }
+ const lit=new Set();
  function scenery(m){
- draw(land,0);
+ draw(m===3?upland:land,0);
  if(m===0)return;
  draw(fort,1,478,385,.35,8.38,-.075);
- draw(grove,1);draw(stone,1);
+ draw(m===3?country:grove,1);draw(stone,1);
  if(m===2)draw(extra,1);
  }
  return function paint(v,m,clock,units,cut){
  const {cx,cy,w,h,zoom,el,az}=v;
  f('mode',m);f('time',clock);
  gl.uniform4f(l.cam,cx,cy,zoom*2/w,zoom*2/h);gl.uniform2f(l.cs,Math.cos(el),Math.sin(el));gl.uniform2f(l.yaw,Math.cos(az),Math.sin(az));
- if(prev!==m&&m!==0){
+ bind(4);const target=depthFor(m);
+ if(!lit.has(m)){
  gl.disable(gl.SCISSOR_TEST);
- gl.bindFramebuffer(gl.FRAMEBUFFER,frame);bind(4);gl.bindTexture(gl.TEXTURE_2D,null);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,frame);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,target,0);gl.bindTexture(gl.TEXTURE_2D,null);
  gl.viewport(0,0,SZ,SZ);f('pass',1);
- gl.clear(gl.DEPTH_BUFFER_BIT);scenery(m);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,depth);prev=m;
+ gl.clear(gl.DEPTH_BUFFER_BIT);scenery(m);gl.bindFramebuffer(gl.FRAMEBUFFER,null);lit.add(m);
  }
+ gl.bindTexture(gl.TEXTURE_2D,target);
  f('pass',0);gl.viewport(0,0,canvas.width,canvas.height);
  if(cut){gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,Math.round(canvas.width*cut),canvas.height)}else gl.disable(gl.SCISSOR_TEST);
  gl.clearColor(.35,.385,.31,1);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
  scenery(m);
  if(m>0)for(const [i,p]of units.entries()){
- const x=p.x,y=p.y,z=height(x,y)*(m===1?.57:1)+.75;
+ const x=p.x,y=p.y,z=(m===3?height3:height)(x,y)*(m===1?.57:1)+.75;
  const obj=tracks[i].g[(Math.floor(clock*4)+i)%2];
  draw(obj,3,x,y,z,11.5,p.angle);draw(obj,2,x,y,z,11.5,p.angle)
  }
