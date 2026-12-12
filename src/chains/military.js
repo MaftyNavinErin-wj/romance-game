@@ -3331,6 +3331,7 @@ function processUnitMovement(){
             const destId = unit.movePath[unit.movePath.length - 1];
             if(cityId === destId) {
               unit.status = 'garrison';
+              unit._arrivedThisTurn = true;
               unit.hexPath = [];
               unit.movePath = [cityId];
              
