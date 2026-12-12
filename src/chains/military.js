@@ -6073,7 +6073,7 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
         if(u.fac !== G.playerFac){
           const curN = getUnitNodeId(u);
           u.movePath = curN ? [curN] : u.movePath;
-          u.status = G.cities[curN] ? 'garrison' : 'halt';
+          u.status = G.cities[curN]?.fac === u.fac ? 'garrison' : 'halt';
         }
       }
     });
