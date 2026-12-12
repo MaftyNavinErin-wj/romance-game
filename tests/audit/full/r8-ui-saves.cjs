@@ -17,7 +17,7 @@ async function main() {
     const remove = at('#spBtnDelete');
     const slot = number => at(`#saveSlotList [data-slot="${number}"]`);
     const withConfirm = async (button, expected, accept = false) => {
-      const confirmation = page.waitForEvent('dialog').then(async dialog => {
+      const confirmation = button.page().waitForEvent('dialog').then(async dialog => {
         const prompt = { type: dialog.type(), message: dialog.message() };
         if (accept) await dialog.accept();
         else await dialog.dismiss();
@@ -31,7 +31,14 @@ async function main() {
       await overlay.locator('[onclick="closeSaveLoadPanel()"]').click();
       await overlay.waitFor({ state: 'detached' });
     };
-    const gold = () => page.evaluate(() => G.factions[G.playerFac].res.gold);
+    const gold = (game = page) => game.evaluate(() => G.factions[G.playerFac].res.gold);
+    const openColdTitle = async () => {
+      const cold = await page.context().newPage();
+      cold.setDefaultTimeout(5000);
+      cold.on('pageerror', error => errors.push(error.message));
+      await cold.goto(page.url());
+      return cold;
+    };
 
     await load.waitFor();
     await page.waitForFunction(() => document.getElementById('tsLoadBtn').title === '暂无存档');
@@ -87,13 +94,14 @@ async function main() {
     assert.equal(await gold(), savedGold, 'cancelled overwrite preserves the saved state');
     assert.equal(await page.evaluate(() => G.playerFac), 'shu');
 
-    await page.reload();
-    await load.click();
-    await slot(2).click();
-    await withConfirm(action, /读取槽位 2/, true);
-    await overlay.waitFor({ state: 'detached' });
-    await at('#mapRoot').waitFor();
-    assert.equal(await gold(), savedGold + 700, 'a confirmed overwrite is restored from a cold title screen');
+    const cold = await openColdTitle();
+    await cold.locator('#tsLoadBtn').click();
+    await cold.locator('#saveSlotList [data-slot="2"]').click();
+    await withConfirm(cold.locator('#spBtnAction'), /读取槽位 2/, true);
+    await cold.locator('#saveOverlay').waitFor({ state: 'detached' });
+    await cold.locator('#mapRoot').waitFor();
+    assert.equal(await gold(cold), savedGold + 700, 'a confirmed overwrite is restored from a cold title screen');
+    await cold.close();
 
     await withConfirm(menu, /返回主菜单/, true);
     await load.click();
@@ -109,9 +117,10 @@ async function main() {
     await slot(2).locator('.slot-empty').waitFor();
     await closeSlots();
     assert.equal(await load.isDisabled(), true, 'deleting the last slot disables title load');
-    await page.reload();
-    await page.waitForFunction(() => document.getElementById('tsLoadBtn').title === '暂无存档');
-    assert.equal(await load.isDisabled(), true);
+    const empty = await openColdTitle();
+    await empty.waitForFunction(() => document.getElementById('tsLoadBtn')?.title === '暂无存档');
+    assert.equal(await empty.locator('#tsLoadBtn').isDisabled(), true);
+    await empty.close();
     assert.deepEqual(errors, []);
     console.log('PASS title exit and menu cancellation, save slot selection, overwrite cancellation, title load and slot deletion');
   } finally {
