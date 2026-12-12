@@ -2088,6 +2088,7 @@ function calcSurrenderRate(winnerFid, prisonerName){
  *    'natural_age' = §5.6 机制 2 自然死亡 (寿终 chronicle + 中性 log, 无 reaction; killerName 应为 null)
  */
 function killGen(genName, killerName, opts){
+  (G.deadGenerals ??= new Set()).add(genName);
   const trigger = (opts && opts.trigger) || 'battle';
   // ★ B1 处决事件钩子：移除前记录派系信息，再触发事件
   let killedMainFac = null;
