@@ -4816,7 +4816,7 @@ function getSynergyLine(a,b){
   return SYNERGY_LINES[idx](a,b);
 }
 
-function resolveBattle(attackers, defenders, terrain, { attackMultiplier = 1 } = {}){
+function resolveBattle(attackers, defenders, terrain, { attackMultiplier = 1, siegeAttackMoraleBonus = 0 } = {}){
   const rand = (lo,hi) => lo + Math.random()*(hi-lo);
   const ter = terrain || 'plain';
 
@@ -4853,6 +4853,17 @@ function resolveBattle(attackers, defenders, terrain, { attackMultiplier = 1 } =
       _skillLogs.push({icon:'🏴', gen:cmdName, name:'统帅增幅', desc:`全军士气+${cb.morale}`});
     }
   });
+
+  // SKILL_INLINE: xiandeng — 乐进先登：记录临时士气实加量，保留统帅士气。
+  const _lejinMoraleAdded = [];
+  if(siegeAttackMoraleBonus > 0){
+    attackers.forEach(u => u.squads.forEach(sq => {
+      const before = sq.morale;
+      sq.morale = Math.min(100, sq.morale + siegeAttackMoraleBonus);
+      const added = sq.morale - before;
+      if(added > 0) _lejinMoraleAdded.push({sq, added});
+    }));
+  }
 
   // SKILL_INLINE: hezhen — 张飞喝阵：直接mutate敌方士气-15，无恢复
   if(hasGenInUnits('张飞', attackers)){
@@ -5141,6 +5152,8 @@ function resolveBattle(attackers, defenders, terrain, { attackMultiplier = 1 } =
   // 胜败士气按还原后的数值结算，避免临时士气在上下限处抵消正常奖惩。
   _zhangliaoMoraleAdded.forEach(({sq, added}) => { sq.morale -= added; });
   _wanglangMoraleRestore.forEach(({sq, restore}) => { sq.morale += restore; });
+  // xiandeng restore: 还原实加量，随后统一结算胜败士气。
+  _lejinMoraleAdded.forEach(({sq, added}) => { sq.morale = sq.morale - added; });
   applyMorale(atkWins ? attackers : defenders, Math.floor(rand(5,12)));
   applyMorale(atkWins ? defenders : attackers, -Math.floor(rand(15,30)));
 
@@ -5865,18 +5878,7 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
     if(cb.morale > 0) u.squads.forEach(sq => { sq.morale = Math.min(100, sq.morale + cb.morale); });
   });
 
-  // SKILL_INLINE: xiandeng — 乐进先登：攻城临时士气+18，战后恢复
-  // D-041 fix: 跟张辽威风 weifeng L5034 v179fix P8 cap 对称模式 — 记录 actual added, 战后减实际加的量
-  // 否则 morale 接近 100 时, 战前 +18 cap to 100 (实际加 <18), 战后 -18 → 永久衰减 1-15
-  const _lejinMoraleAdded = [];
-  if(hasGenInUnits('乐进', attackers)){
-    attackers.forEach(u => u.squads.forEach(sq => {
-      const before = sq.morale;
-      sq.morale = Math.min(100, sq.morale + 18);
-      const added = sq.morale - before;
-      if(added > 0) _lejinMoraleAdded.push({sq, added});
-    }));
-  }
+  const lejinActive = hasGenInUnits('乐进', attackers);
 
   // SKILL_INLINE: qiaosi_atk — 刘晔巧思：当官时攻城部队ATK+5%
   const _liuyeAtkMult = (atkFac && hasFacGen(atkFac, '刘晔') && genHasOffice('刘晔', atkFac)) ? 1.05 : 1.0;
@@ -5909,10 +5911,12 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
   }));
 
   // 攻城战地形固定为 plain（城市节点）
-  const battleReport = resolveBattle(attackers, defenders, 'plain');
+  const battleReport = resolveBattle(attackers, defenders, 'plain', {
+    siegeAttackMoraleBonus: lejinActive ? 18 : 0,
+  });
 
   // 乐进先登日志注入（resolveBattle不感知siege context）
-  if(hasGenInUnits('乐进', attackers)){
+  if(lejinActive){
     if(!battleReport.skillLogs) battleReport.skillLogs = [];
     battleReport.skillLogs.unshift({icon:'🪜', gen:'乐进', name:'先登', desc:'攻城士气+18'});
   }
@@ -5941,10 +5945,6 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
   defenders.forEach(u => u.squads.forEach(sq => {
     delete sq._defBonus;
   }));
-  // SKILL_INLINE: xiandeng restore (D-041 fix: 还原"实加量"而非硬编码 18, 跟张辽威风 L5128 同模式)
-  _lejinMoraleAdded.forEach(({sq, added}) => {
-    sq.morale = Math.max(10, sq.morale - added);
-  });
 
   const losers  = battleReport.atkWins ? defenders : attackers;
   const winners = battleReport.atkWins ? attackers : defenders;
