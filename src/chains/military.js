@@ -2082,6 +2082,9 @@ function aiDefenderDecision(fid) {
   });
 
   besiegedCities.forEach(city => {
+    const sortieKey = 'sortie|' + fid + '|' + city.id;
+    if (_aiBattleProcessedThisTurn.has(sortieKey)) return;
+
     const cdef = CITY_MAP[city.id];
     if (!cdef) return;
 
@@ -2113,59 +2116,44 @@ function aiDefenderDecision(fid) {
     });
 
     const decay = city.siegeDecay || 0;
-    const defMult = getSiegeDefMult(city);
     const winRate = fuzzyEstimateWinRate(defenders, attackers, fid);
+    const overwhelming = winRate >= 0.80;
+    if (!overwhelming && (hasReinforcement || decay < 0.70 || winRate < 0.20 || winRate > 0.50)) return;
 
-    // 决策逻辑
-    // v111: 胜率>80%时主动出城消灭弱敌（1万人不该看700人围城）
-    if (winRate >= 0.80) {
-      // 压倒性优势 → 出城歼灭
-      const gname = defenders[0]?.squads[0]?.genName || '?';
-      log(`⚔ [AI-${fid}] ${city.name}守军(${gname}部)主动出城迎击弱敌（胜率${(winRate*100).toFixed(0)}%）`, 'battle');
-      aiInitiateBattle(defenders[0]);
+
+    // 在能立即接敌的出口中，优先选择远离攻方中心的空格。
+    const moved = [];
+    if (!overwhelming) {
+      const targets = attackers.filter(u => u.status !== 'ambush');
+      const atkCenter = {
+        q: Math.round(attackers.reduce((sum, a) => sum + (a.hq ?? 0), 0) / attackers.length),
+        r: Math.round(attackers.reduce((sum, a) => sum + (a.hr ?? 0), 0) / attackers.length),
+      };
+      const exits = hexNeighbors(cdef.q, cdef.r).filter(({ col, row }) => {
+        const terrain = getTerrainAt(col, row);
+        return !['impassable', 'water', 'deep_water', 'coastal_water'].includes(terrain) &&
+          targets.some(target => unitsContact({ hq: col, hr: row }, target));
+      }).sort((a, b) =>
+        hexDist(b.col, b.row, atkCenter.q, atkCenter.r) - hexDist(a.col, a.row, atkCenter.q, atkCenter.r)
+      );
+      for (const u of defenders) {
+        const exit = exits.find(({ col, row }) => !G.units.some(other => other.hq === col && other.hr === row));
+        if (!exit) break;
+        moved.push({ u, hq: u.hq, hr: u.hr, status: u.status });
+        Object.assign(u, { hq: exit.col, hr: exit.row, status: 'halt' });
+      }
+    }
+
+    // 没有可用出口时，仍可从城格迎击相邻敌军。
+    const guard = defenders[0];
+    if (!aiInitiateBattle(guard)) {
+      for (const { u, ...position } of moved) Object.assign(u, position);
       return;
     }
-    if (hasReinforcement) return; // 有援军 → 死守
-    if (decay < 0.70) return; // 城防加成还够 → 死守
-    if (winRate < 0.20) return; // 太弱了 → 死守到底（等城破突围判定）
-    if (winRate > 0.50) return; // 中等优势 → 不需要冒险出城
-
-    // 无援 + 城防衰减>70% + 胜率20-50% → 出城野战
-    defenders.forEach(u => {
-      u.status = 'halt'; // 出城准备野战
-      // 移到城外1格（攻方方向的反方向）
-      const atkCenter = attackers.reduce((acc, a) => ({
-        q: acc.q + (a.hq ?? 0), r: acc.r + (a.hr ?? 0)
-      }), { q: 0, r: 0 });
-      atkCenter.q = Math.round(atkCenter.q / attackers.length);
-      atkCenter.r = Math.round(atkCenter.r / attackers.length);
-      // 向远离攻方的方向出城1格
-      const nbs = hexNeighbors(cdef.q, cdef.r);
-      const best = nbs
-        .filter(nb => {
-          const t = getTerrainAt(nb.col, nb.row);
-          if(!t || t === 'impassable' || t === 'water' || t === 'deep_water') return false;
-          // ★ v101 Bug4修复：排除已被其他部队占据的格子
-          const occupied = G.units.some(ou =>
-            ou.id !== u.id && ou.hq === nb.col && ou.hr === nb.row
-          );
-          return !occupied;
-        })
-        .sort((a, b) => {
-          const da = hexDist(a.col, a.row, atkCenter.q, atkCenter.r);
-          const db = hexDist(b.col, b.row, atkCenter.q, atkCenter.r);
-          return db - da; // 远离攻方
-        })[0];
-      if (best) {
-        u.hq = best.col; u.hr = best.row;
-      }
-    });
-    const gname = defenders[0]?.squads[0]?.genName || '?';
-    log(`⚔ [AI-${fid}] ${city.name}守将${gname}率军出城迎战！（城防衰减${Math.round(decay*100)}%，胜率${Math.round(winRate*100)}%）`, 'battle');
-    // ★ v100: 出城后立即发起战斗（不再等下旬被动扫描）
-    if (defenders.length > 0) {
-      aiInitiateBattle(defenders[0]);
-    }
+    _aiBattleProcessedThisTurn.add(sortieKey);
+    const gname = guard.squads[0]?.genName || '?';
+    const action = moved.length ? '出城迎战' : '迎击围城军';
+    log(`⚔ [AI-${fid}] ${city.name}守将${gname}率军${action}！（城防衰减${Math.round(decay*100)}%，胜率${Math.round(winRate*100)}%）`, 'battle');
   });
 }
 

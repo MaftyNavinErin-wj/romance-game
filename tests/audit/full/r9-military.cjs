@@ -125,15 +125,27 @@ async function run(launch = launchGame) {
       const { q, r } = CITY_MAP[city.id];
       const attackHex = hexNeighbors(q, r).find(({ col, row }) =>
         !HEX_CITY[hkey(col, row)] && !['water', 'deep_water', 'impassable'].includes(getTerrainAt(col, row)));
+      const distantAttackHex = hexNeighbors(attackHex.col, attackHex.row).find(({ col, row }) =>
+        hexDist(q, r, col, row) === 2 &&
+        !['water', 'deep_water', 'impassable'].includes(getTerrainAt(col, row)));
       const originalRandom = Math.random;
       const originalFastForward = _fastForward;
 
-      function attempt(guardTroops, decay, hasAid = false, favorableDraws = 30) {
+      function attempt(guardTroops, decay, { hasAid = false, favorableDraws = 30,
+        exitBlock = false, distant = false } = {}) {
+        const siegeHex = distant ? distantAttackHex : attackHex;
         const guard = { ...enemy, hq: q, hr: r, status: 'garrison', _retreatedThisTurn: false,
           squads: [{ ...enemy.squads[0], type: 'heavy', troops: guardTroops }] };
-        const besieger = { ...player, hq: attackHex.col, hr: attackHex.row, status: 'siege',
+        const besieger = { ...player, hq: siegeHex.col, hr: siegeHex.row, status: 'siege',
           siegeTarget: city.id, squads: [{ ...player.squads[0], type: 'heavy', troops: 1000 }] };
         G.units = [guard, besieger];
+        if (exitBlock) {
+          for (const { col, row } of hexNeighbors(q, r)) {
+            if (col === besieger.hq && row === besieger.hr) continue;
+            G.units.push({ ...guard, id: 'blocker-' + hkey(col, row), hq: col, hr: row, status: 'halt',
+              squads: [{ ...guard.squads[0] }] });
+          }
+        }
         if (hasAid) G.units.push({ ...guard, id: 'aid', hq: q + 5, status: 'march',
           _aiTarget: city.id, hexPath: [attackHex] });
         city.siegeDecay = decay;
@@ -152,13 +164,19 @@ async function run(launch = launchGame) {
         Math.random = sample;
         const chance = fuzzyEstimateWinRate([guard], [besieger], city.fac);
         calls = 0;
+        G.logs = [];
         aiDefenderDecision(city.fac);
+        const beforeRetry = _pendingBattleConfirms.length;
+        const contact = unitsContact(guard, besieger);
+        calls = 0;
+        aiDefenderDecision(city.fac);
+        const sortieLog = G.logs.filter(entry => /出城迎战|迎击围城军/.test(entry.msg)).map(entry => entry.msg);
         const queued = _pendingBattleConfirms[0];
         const before = { status: guard.status, distance: hexDist(q, r, guard.hq, guard.hr) };
         const reportCount = _battleReports.length;
         if (queued) autoResolvePendingBattle(queued);
         const report = _battleReports.length > reportCount ? _battleReports.at(-1) : null;
-        return { chance, ...before, report: report && {
+        return { chance, ...before, beforeRetry, contact, sortieLog, report: report && {
           guardWon: report.atkWins,
           besiegerLost: report.defLost, besiegerAfter: getUnitTroops(besieger),
         },
@@ -169,8 +187,11 @@ async function run(launch = launchGame) {
       try {
         _fastForward = true;
         return { strong: attempt(15000, 0.2), intact: attempt(1000, 0.69),
-          aid: attempt(1000, 0.8, true), worn: attempt(1000, 0.8),
-          weak: attempt(1000, 0.8, false, 8), moderate: attempt(1000, 0.8, false, 52) };
+          aid: attempt(1000, 0.8, { hasAid: true }), worn: attempt(1000, 0.8),
+          weak: attempt(1000, 0.8, { favorableDraws: 8 }),
+          moderate: attempt(1000, 0.8, { favorableDraws: 52 }),
+          blocked: attempt(1000, 0.8, { exitBlock: true }),
+          outOfContact: attempt(1000, 0.8, { exitBlock: true, distant: true }) };
       } finally {
         _fastForward = originalFastForward;
         Math.random = originalRandom;
@@ -194,7 +215,25 @@ async function run(launch = launchGame) {
     assert.equal(sorties.worn.status, 'halt');
     assert.equal(sorties.worn.distance, 1);
     assert.equal(sorties.worn.owner, sorties.strong.owner);
-    console.log('PASS AI sorties under overwhelming advantage, city decay and reinforcement controls');
+    for (const outcome of [sorties.worn, sorties.blocked]) {
+      assert.equal(outcome.contact, true);
+      assert.equal(outcome.beforeRetry, 1);
+      assert.equal(outcome.count, 1);
+      assert.equal(outcome.aiAttacks, true);
+      assert.ok(outcome.report.besiegerLost > 0);
+      assert.ok(outcome.report.besiegerAfter <= 1000 - outcome.report.besiegerLost);
+      assert.equal(outcome.sortieLog.length, 1);
+    }
+    assert.match(sorties.worn.sortieLog[0], /出城迎战/);
+    assert.equal(sorties.blocked.status, 'garrison');
+    assert.equal(sorties.blocked.distance, 0);
+    assert.match(sorties.blocked.sortieLog[0], /迎击围城军/);
+    assert.equal(sorties.outOfContact.status, 'garrison');
+    assert.equal(sorties.outOfContact.distance, 0);
+    assert.equal(sorties.outOfContact.contact, false);
+    assert.equal(sorties.outOfContact.count, 0);
+    assert.deepEqual(sorties.outOfContact.sortieLog, []);
+    console.log('PASS AI sorties settle once, with adjacent exit, blocked exit, no contact and hold controls');
 
     console.log('PASS AI elite recruitment, advised ambush on hit and miss, and Zhang Fei defending');
   } finally {
