@@ -16,7 +16,7 @@ async function fight(page, { name, successor, feudRoll }) {
         surrenderGen('马超', 'wei');
         G.generals.wei = G.generals.wei.filter(g => g.name === '曹操' || g.name === '马超');
       }
-      killGen('曹操', null, 'natural_age');
+      killGen('曹操', null, { trigger: 'natural_age' });
       name = getFactionRuler('wei');
     }
     if (feudRoll !== undefined) addIntimacy('刘备', name, -200);
@@ -173,12 +173,12 @@ async function run() {
   const { browser, page, consoleCollector } = await launchGame('r8-ruler');
   try {
     for (const test of [
-      { name: '曹操', action: 'release' },
       { name: '张辽', action: 'surrender' },
       { successor: 'clan', action: 'release' },
       { successor: 'foreign', action: 'release' },
       { name: '曹操', feudRoll: 0.29, action: 'execute' },
       { name: '曹操', feudRoll: 0.30, action: 'release' },
+      { name: '曹操', action: 'release' },
     ]) {
       const ruler = await fight(page, test);
       const name = test.name ?? ruler;
