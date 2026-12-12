@@ -7646,6 +7646,7 @@ function _execDisband(fid, act) {
 function _execSetCamp(fid, act) {
   const unit = _findUnit(fid, act.leader);
   if (!unit) { console.warn('[ClaudeAI] set_camp: 找不到部队', act.leader); return false; }
+  if (isUnitOnWater(unit) || unit.status === 'camp') return false;
   if (unit.status === 'garrison') { console.warn('[ClaudeAI] set_camp: 城内驻守无需扎营', act.leader); return false; }
   if ((unit.mobilizingTurns || 0) > 0) { console.warn('[ClaudeAI] set_camp: 整备中', act.leader); return false; }
   // D-018 follow-up fix: 拔营中不能再 set_camp (玩家 setCamp 走 startCamp 路径有 status check, AI 路径补齐)
