@@ -53,7 +53,13 @@ const { launchGame, start214ShuDirect } = require('../../visual_common');
       const repeatAppoint = run('appoint_post', { general: official.name, post: post.name });
 
       G.recruitableGens[rival.name] = { fid: target };
+      fac.res.gold = 10000;
       G.genLoyalty[rival.name] = 20;
+      const stale = run('poach', { general: rival.name });
+      const afterStale = fac.res.gold;
+      G.turn = 12;
+      G.genJoinTurn[rival.name] = 1;
+      G.genLoyalty[rival.name] = 35;
       fac.res.gold = 10000;
       const topStat = Math.max(rival.com, rival.war, rival.int, rival.pol, rival.cha);
       const poachCost = Math.floor((topStat >= 90 ? 3000 : 1500) * (1 + getTechEffect(fid, 'poachCostMult')));
@@ -68,7 +74,7 @@ const { launchGame, start214ShuDirect } = require('../../visual_common');
       const opposed = run('enthrone');
       fac.ethos.mandate = 40;
       const enthroned = run('enthrone');
-      return { cancelled, released, repeatSiege, marched, march, dest: destination.id, ambushed, ambush,
+      return { stale, afterStale, cancelled, released, repeatSiege, marched, march, dest: destination.id, ambushed, ambush,
         cancelledAmbush, halted, disbanded, disband, troops, foreignStrategist, installed, selected,
         strategist: strategist.name, repeatStrategist, appointed, post: post.name,
         officialPost: G.genPost[official.name], repeatAppoint, poachCost, poached, recruit,
@@ -85,6 +91,7 @@ const { launchGame, start214ShuDirect } = require('../../visual_common');
     assert.deepEqual([result.foreignStrategist, result.installed, result.selected, result.repeatStrategist],
       [0, 1, result.strategist, 0]);
     assert.deepEqual([result.appointed, result.officialPost, result.repeatAppoint], [1, result.post, 0]);
+    assert.deepEqual([result.stale, result.afterStale], [0, 10000]);
     assert.deepEqual([result.poached, result.recruit], [1, [10000 - result.poachCost, true, false, 'poach', 'undefined']]);
     assert.deepEqual([result.early, result.opposed, result.enthroned, result.identity], [0, 0, 1, 'emperor']);
     console.log('PASS AI military orders, appointments, poaching and enthronement update game state');
