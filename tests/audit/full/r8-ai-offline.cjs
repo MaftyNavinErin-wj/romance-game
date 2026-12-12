@@ -35,6 +35,12 @@ const { launchGame, start214ShuDirect } = require('../../visual_common');
         const artifact = await testClaudeAI(fid, false);
         const mem = _claudeAI._strategyMemory[fid];
         G.turn = 2;
+        const lost = ['nanyang', 'xinye'];
+        for (const id of lost) G.cities[id].fac = 'shu';
+        _updateIntelHistory(fid);
+        const lossTurnIsStrategic = _isStrategicTurn(fid);
+        const lossTurnIntel = _buildIntelWarnings(fid);
+        G.turn = 3;
         const city = G.cities.xuchang;
         city.buildQueue.push({ id: 'farm', turnsLeft: 2 });
         const unit = G.units.find(u => u.fac === fid);
@@ -48,7 +54,7 @@ const { launchGame, start214ShuDirect } = require('../../visual_common');
         const corvee = fac.corveeId;
         const forms = [initial.fid, artifact.thinking, tactical.thinking, corvee, applied.executed,
           mem.strategy_intent, mem.stance, mem.contingency, _claudeAI._totalTokens];
-        return { forms, requests };
+        return { forms, requests, lossTurnIsStrategic, lossTurnIntel };
       } finally {
         window.fetch = nativeFetch;
       }
@@ -66,7 +72,10 @@ const { launchGame, start214ShuDirect } = require('../../visual_common');
     assert.equal(tactical.state.strategy, '保境');
     assert.ok(tactical.state.pending.includes('xuchang建farm(剩2旬)'));
     assert.ok(tactical.state.pending.some(entry => entry.includes('集结中(剩2旬)')));
-    assert.deepEqual(tactical.state.since_last_turn.recent_events, ['上一旬前线停战']);
+    assert.equal(result.lossTurnIsStrategic, true);
+    assert.ok(result.lossTurnIntel.some(warning => warning.includes('进攻轴线')));
+    assert.equal(tactical.state.since_last_turn.recent_events.filter(event => event.startsWith('失守')).length, 2);
+    assert.ok(tactical.state.since_last_turn.recent_events.includes('上一旬前线停战'));
     console.log('PASS offline Artifact and proxied replies cover strategic and tactical prompts');
   } finally {
     await browser.close();
