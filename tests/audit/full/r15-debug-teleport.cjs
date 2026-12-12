@@ -56,6 +56,23 @@ async function run(launch = launchGame) {
     await button.click();
     assert.deepEqual(await read(), before);
     await arm();
+    const outside = await page.evaluate(() => {
+      const box = document.querySelector('#mapSvg').getBoundingClientRect();
+      return box.left > 6 && box.top > 6 && !document.elementFromPoint(6, 6)?.closest('#mapSvg');
+    });
+    assert.equal(outside, true);
+    await page.mouse.click(6, 6);
+    assert.deepEqual(await read(), { ...before, mode: { unitId: playerId } });
+    assert.match(await page.locator('#_dbg_toast').innerText(), /未找到hex位置/);
+    const margin = await page.evaluate(() => {
+      const svg = document.querySelector('#mapSvg');
+      const point = new DOMPoint(10, 370).matrixTransform(svg.getScreenCTM());
+      const target = document.elementFromPoint(point.x, point.y);
+      return { x: point.x, y: point.y, svgHit: !!target?.closest('#mapSvg') };
+    });
+    assert.equal(margin.svgHit, true);
+    await page.mouse.click(margin.x, margin.y);
+    assert.deepEqual(await read(), { ...before, mode: { unitId: playerId } });
     await clickDestination(page, target);
     assert.deepEqual(await read(), {
       ...before, pos: [target.col, target.row], status: 'halt', hexPath: [], movePath: [],

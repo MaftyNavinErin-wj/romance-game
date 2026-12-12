@@ -610,6 +610,7 @@
     _dbgCancelTeleport();
   }
   function _dbgPickHexFromEvent(e){
+    if(!e.target.closest?.('#mapSvg')) return null;
     // 复用游戏自身的 svgEventCoords(处理了 viewBox + _mapTx/_mapTy/_mapScale)
     // 否则 zoom/pan 后坐标会偏。
     if(typeof svgEventCoords === 'function' && typeof pixelToHex === 'function'){
@@ -618,7 +619,13 @@
         if(co && Number.isFinite(co.mx) && Number.isFinite(co.my)){
           const cr = pixelToHex(co.mx, co.my);
           if(cr && cr.col != null && cr.row != null){
-            return {q: cr.col, r: cr.row};
+            // pixelToHex 在地图边缘外也会返回最近格，瞬移只接受格内落点。
+            const center = hexToPixel(cr.col, cr.row);
+            const dx = Math.abs(co.mx - center.x);
+            const dy = Math.abs(co.my - center.y);
+            if(dy <= HEX_H / 2 && dx + dy / Math.sqrt(3) <= HEX_SIZE){
+              return {q: cr.col, r: cr.row};
+            }
           }
         }
       }catch(_){}
