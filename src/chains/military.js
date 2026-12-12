@@ -5132,20 +5132,17 @@ function resolveBattle(attackers, defenders, terrain, { attackMultiplier = 1 } =
     const rates = calcLossRates(atkATK_val, atkDEF_val, defATK_val, defDEF_val);
     ({ winnerLost: atkLost, loserLost: defLost, annihilated } =
       settleBattleLosses(attackers, defenders, rates, rand, cpRatio));
-    applyMorale(attackers, +Math.floor(rand(5,12)));
-    applyMorale(defenders, -Math.floor(rand(15,30)));
   } else {
     const rates = calcLossRates(defATK_val, defDEF_val, atkATK_val, atkDEF_val);
     ({ winnerLost: defLost, loserLost: atkLost, annihilated } =
       settleBattleLosses(defenders, attackers, rates, rand, cpRatio));
-    applyMorale(defenders, +Math.floor(rand(5,12)));
-    applyMorale(attackers, -Math.floor(rand(15,30)));
   }
 
-  // 恢复张辽「威风」临时士气加成（★ v179fix P8: 还原"实加量"而非硬编码 20）
-  _zhangliaoMoraleAdded.forEach(({sq, added}) => {
-    sq.morale = Math.max(10, sq.morale - added);
-  });
+  // 胜败士气按还原后的数值结算，避免临时士气在上下限处抵消正常奖惩。
+  _zhangliaoMoraleAdded.forEach(({sq, added}) => { sq.morale -= added; });
+  _wanglangMoraleRestore.forEach(({sq, restore}) => { sq.morale += restore; });
+  applyMorale(atkWins ? attackers : defenders, Math.floor(rand(5,12)));
+  applyMorale(atkWins ? defenders : attackers, -Math.floor(rand(15,30)));
 
   // 经验值：由 applyBattleExp 在战报关闭后统一发放（D2）
 
@@ -5203,8 +5200,6 @@ function resolveBattle(attackers, defenders, terrain, { attackMultiplier = 1 } =
     u.squads.forEach(sq => { delete sq._xiaoyi_atk; delete sq._defBonus; });
   });
   // ★ v167fix #21: 庞德抬棺_defBonus冗余清理已删（上方全量delete已覆盖）
-  // 王朗经义 士气恢复（临时debuff战后还原）
-  _wanglangMoraleRestore.forEach(({sq, restore}) => { sq.morale = Math.min(100, sq.morale + restore); });
 
   // SKILL_INLINE: congzheng_count — 韩当·从征：胜利计数
   {
