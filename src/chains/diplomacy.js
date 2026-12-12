@@ -1861,15 +1861,15 @@ function _execBreakAlliance(fid, act) {
 
 function _execDiploGift(fid, act) {
   const target = _resolveFacId(act.target);
-  const level = act.level || 1;
-  if (!target || target === fid) return false;
+  const level = act.level === undefined ? 1 : act.level;
+  if (!target || target === fid || ![1, 2, 3].includes(level)) return false;
   const costs = { 1: 500, 2: 1000, 3: 2000 };
   const baseGains = { 1: 5, 2: 10, 3: 18 };
-  const cost = costs[level] || 500;
+  const cost = costs[level];
   const fac = G.factions[fid];
   if (fac.res.gold < cost) return false;
   const _geBuff = fac._postBuffs?.giftEffect || 0;
-  const gain = Math.max(1, Math.round((baseGains[level] || 5) * _repGiftMult(fid) * (1 + _geBuff)));
+  const gain = Math.max(1, Math.round(baseGains[level] * _repGiftMult(fid) * (1 + _geBuff)));
   safeSub(fac.res, 'gold', cost);
   addDiplo(fid, target, gain);
   log(`🎁 [AI] ${getFactionDef(fid)?.name}遣使送礼予${getFactionDef(target)?.name}，友好度+${gain}`, 'diplo');

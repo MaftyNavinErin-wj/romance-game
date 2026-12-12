@@ -14,11 +14,14 @@ const { launchGame, start214ShuDirect } = require('../../visual_common');
       const gift = { type: 'diplo_gift', level: 2 };
       const wolf = { type: 'scheme_drive_wolf', targetA: 'wu', targetB: 'toString' };
       const invalid = ['toString', 'constructor', ['shu'], 'not-a-faction'];
-      const before = { gold: fac.res.gold, wolf: G.strategyCD[fid].driveWolf };
+      const snapshot = () => ({ gold: fac.res.gold, wolf: G.strategyCD[fid].driveWolf,
+        relations: [G.diplo['wei-shu'].rel, G.diplo['shu-wei'].rel] });
+      const before = snapshot();
       const rejected = executeClaudeActions(fid, [
         ...invalid.map(target => ({ ...gift, target })), wolf,
+        ...['toString', 0, 4, null].map(level => ({ ...gift, target: 'shu', level })),
       ]);
-      const after = { gold: fac.res.gold, wolf: G.strategyCD[fid].driveWolf };
+      const after = snapshot();
       G.diplo['wei-shu'].rel = 0;
       G.diplo['shu-wei'].rel = 0;
       const gain = Math.max(1, Math.round(10 * _repGiftMult(fid) * (1 + (fac._postBuffs?.giftEffect || 0))));
@@ -27,7 +30,7 @@ const { launchGame, start214ShuDirect } = require('../../visual_common');
         relations: [G.diplo['wei-shu'].rel, G.diplo['shu-wei'].rel] };
     });
     assert.equal(result.rejected.executed, 0);
-    assert.equal(result.rejected.skipped, 5);
+    assert.equal(result.rejected.skipped, 9);
     assert.deepEqual(result.after, result.before);
     assert.equal(result.accepted.executed, 1);
     assert.equal(result.gold, result.before.gold - 1000);
