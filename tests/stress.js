@@ -115,6 +115,7 @@ function saveProjection(window, G) {
     scenario: G.scenarioId, player: G.playerFac,
     turn: top.turn, year: top.year, season: top.seasonIdx,
     rulers: Object.fromEntries(Object.keys(factions).map(fid => [fid, window.getFactionRuler(fid)])),
+    wildPool: [...G.wildPool], deadGenerals: [...(G.deadGenerals || [])].sort(),
     factions, cities, generals, units,
   };
 }
