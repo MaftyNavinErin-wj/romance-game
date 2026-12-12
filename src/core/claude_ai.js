@@ -369,7 +369,7 @@ function _buildConstraints(fid) {
       if (!ci.buildings?.[bid] && usedSlots >= ts.slots) return;
       const lvDef = bld.levels?.[curLv];
       if (!lvDef) return;
-      if (Object.entries(lvDef.c).every(([r, amt]) => (fac.res[r] || 0) >= amt)) anyAffordable = true;
+      if (Object.entries(_getBuildCosts(fid, bld, lvDef)).every(([r, amt]) => (fac.res[r] || 0) >= amt)) anyAffordable = true;
     });
     if (anyAffordable) canBuildCities++;
     else if (usedSlots >= ts.slots) noSlotCities.push(ci.id);
@@ -688,7 +688,7 @@ function getGameState(fid) {
         if (!c.buildings?.[bid] && usedSlots >= ts.slots) return;
         const lvDef = bld.levels?.[curLv];
         if (!lvDef) return;
-        if (!Object.entries(lvDef.c).every(([r, amt]) => (fac.res[r] || 0) >= amt)) return;
+        if (!Object.entries(_getBuildCosts(fid, bld, lvDef)).every(([r, amt]) => (fac.res[r] || 0) >= amt)) return;
         canBuild.push(bid);
       });
     }

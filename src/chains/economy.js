@@ -1790,6 +1790,12 @@ function deductMat(fid, matCost){
 //    建设/赋税/徭役/调粮/补给开关 — v181 L13383-L13455 verbatim
 // ════════════════════════════════════════════════════════════════════
 
+function _getBuildCosts(fid, bld, levelDef){
+  const discount = bld.cat === 'mil' ? getCourtDecreeBuffs(fid).milBuildCost : 0;
+  if(!discount || !Object.hasOwn(levelDef.c, 'gold')) return levelDef.c;
+  return { ...levelDef.c, gold: Math.max(100, Math.floor(levelDef.c.gold * (1 + discount))) };
+}
+
 function _execBuild(fid, act) {
   const cityId = _resolveCityId(act.city);
   const city = G.cities[cityId];
@@ -1809,15 +1815,11 @@ function _execBuild(fid, act) {
   const lvDef = bld.levels?.[curLv];
   if (!lvDef) { console.warn('[ClaudeAI] build: 等级定义不存在', bldId, 'lv', curLv); return false; }
   const fac = G.factions[fid];
-  const _milBldDiscount = (bld.cat === 'mil') ? (getCourtDecreeBuffs(fid).milBuildCost || 0) : 0;
-  for (const [res, amt] of Object.entries(lvDef.c)) {
-    const adj = (res === 'gold' && _milBldDiscount) ? Math.max(100, Math.floor(amt * (1 + _milBldDiscount))) : amt;
-    if ((fac.res[res] || 0) < adj) { console.warn('[ClaudeAI] build: 资源不足', cityId, bldId, res, `${Math.round(fac.res[res]||0)}<${adj}`); return false; }
+  const costs = Object.entries(_getBuildCosts(fid, bld, lvDef));
+  for (const [res, amt] of costs) {
+    if ((fac.res[res] || 0) < amt) { console.warn('[ClaudeAI] build: 资源不足', cityId, bldId, res, `${Math.round(fac.res[res]||0)}<${amt}`); return false; }
   }
-  for (const [res, amt] of Object.entries(lvDef.c)) {
-    const adj = (res === 'gold' && _milBldDiscount) ? Math.max(100, Math.floor(amt * (1 + _milBldDiscount))) : amt;
-    fac.res[res] -= adj;
-  }
+  for (const [res, amt] of costs) fac.res[res] -= amt;
   city.buildQueue.push({ id: bldId, targetLevel: curLv + 1, turnsLeft: lvDef.t, totalTurns: lvDef.t });
   log(`🏗 [AI] ${city.name}开始建设${bld.name}Lv${curLv + 1}（${lvDef.t}旬）`, 'economy');
   return true;
