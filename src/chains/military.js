@@ -5100,6 +5100,7 @@ function resolveBattle(attackers, defenders, terrain, { attackMultiplier = 1 } =
     const ctx = {unit: u, terrain: ter};
     for (const sk of SKILL_REGISTRY) {
       if (sk.trigger !== 'onCalcATK' && sk.trigger !== 'onCalcDEF') continue;
+      if (u._isNavalBattle && NAVAL_BLOCKED_SKILLS.has(sk.id)) continue;
       try {
         if (!sk.condition(ctx)) continue;
         const fx = sk.effect(ctx);
