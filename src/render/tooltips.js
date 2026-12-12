@@ -427,7 +427,7 @@ function showBreakdown(e, type, cityId){
     if(city.occupied > 0) html += `<div class="bd-row"><span class="bd-label">占领中</span><span class="bd-val neg">→归零（质量停止恢复）</span></div>`;
     if(hasHostile) html += `<div class="bd-row"><span class="bd-label">附近敌军</span><span class="bd-val neg">→归零（战乱停止恢复）</span></div>`;
     // TEMPERAMENT: generous太守质量恢复+0.02
-    if(city.prefect && (GEN_TAGS[city.prefect]||{}).temperament === 'generous' && qd > 0){
+    if(city.prefect && (GEN_TAGS[city.prefect]||{}).temperament === 'generous'){
       qd += 0.02;
       html += `<div class="bd-row"><span class="bd-label">🧠 ${city.prefect}·仁厚</span><span class="bd-val pos">+0.02/旬（性情加成）</span></div>`;
     }
