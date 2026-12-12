@@ -275,9 +275,15 @@ function _triggerMajorRebellion(city){
       const toDef = CITY_MAP[nearest.id];
       if(fromDef && toDef){
         const hexR = hexAstar(fromDef.q, fromDef.r, toDef.q, toDef.r, 'light');
-        if(hexR){ u.hexPath = hexR.path.slice(1); u.movePath=[nearest.id]; u.status='march'; }
+        if(hexR){
+          u.hexPath = hexR.path.slice(1);
+          u.movePath = [nearest.id];
+          u.status = 'march';
+          return;
+        }
       }
     }
+    if(u.status === 'garrison') u.status = 'halt';
   });
   log(`🔥🔥 ${city.name}爆发大乱！城池易主为叛乱势力，原驻军被驱逐！`, 'event');
 }
