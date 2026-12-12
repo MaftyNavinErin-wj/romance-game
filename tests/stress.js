@@ -59,6 +59,14 @@ function inspect(window, G) {
       throw new Error('ruler mismatch for ' + fid + ': accessor=' + ruler + ', roster=' + JSON.stringify(rulers));
     }
   }
+  const pool = new Set();
+  for (const name of G.wildPool) {
+    if (pool.has(name) || roster.has(name)) throw new Error('duplicate wild general ' + name);
+    pool.add(name);
+  }
+  for (const name of G.deadGenerals || []) {
+    if (pool.has(name) || roster.has(name)) throw new Error('deceased general returned ' + name);
+  }
   const unitIds = new Set();
   const deployed = new Map();
   for (const unit of G.units) {
