@@ -7592,10 +7592,19 @@ function _execRecruit(fid, act) {
   if (Object.values(G.cities).some(c => c.fac === fid && c.prefect === genName)) { console.warn('[ClaudeAI] recruit: 武将是太守', genName); return false; }
   const tech = G.factions[fid]?._tech;
   if (tech?.current?.genName === genName) { console.warn('[ClaudeAI] recruit: 武将在研究中', genName); return false; }
-  const troopType = act.troop_type || 'light';
-  const troops = Math.min(act.troops || 3000, Math.floor(city.pop * 0.10), 5000);
+  const troopType = act.troop_type === undefined ? 'light' : act.troop_type;
+  if (typeof troopType !== 'string' || !Object.hasOwn(TROOP_TYPES, troopType)) return false;
+  const troopDef = TROOP_TYPES[troopType];
+  if (troopDef.elite) {
+    if (troopDef.homeCity !== cityId) return false;
+    const eliteCount = G.units.filter(u => u.fac === fid).flatMap(u => u.squads).filter(sq => sq.type === troopType).length;
+    if (eliteCount >= (troopDef.maxSquads || 3)) return false;
+  }
+  const requested = act.troops === undefined ? 3000 : act.troops;
+  const troops = Math.min(requested, Math.floor(city.pop * 0.10), 5000);
+  if (!Number.isInteger(requested) || !Number.isFinite(troops)) return false;
   if (troops < 500) { console.warn('[ClaudeAI] recruit: 人口不足', city.name, city.pop); return false; }
-  const goldCost = calcRecruitCost(fid, cityId, troops, TROOP_TYPES[troopType]?.costMult || 1.0); // D-006 fix: 6 修正 (此前裸价)
+  const goldCost = calcRecruitCost(fid, cityId, troops, troopDef.costMult || 1.0); // D-006 fix: 6 修正 (此前裸价)
   const fac = G.factions[fid];
   if (fac.res.gold < goldCost) { console.warn('[ClaudeAI] recruit: 金钱不足', fac.res.gold, '<', goldCost); return false; }
   // 兵种资源检查
@@ -7609,7 +7618,7 @@ function _execRecruit(fid, act) {
   const unit = createUnit({ fac: fid, spawnCityId: cityId, squads });
   // D-035 fix: 设 unit.level（v116 特色兵种 eliteLevel + 玩家路径同公式 v181.html:9314-9315）
   // createUnit 默认 level=1 → AI 永远 Lv.1 出厂；玩家路径 max(eliteLevel, getInitLevel(city))
-  const _eliteLv = TROOP_TYPES[troopType]?.eliteLevel || 0;
+  const _eliteLv = troopDef.eliteLevel || 0;
   unit.level = _eliteLv > 0 ? Math.max(_eliteLv, getInitLevel(city)) : getInitLevel(city);
   unit.mobilizingTurns = 3;
   unit._apRemaining = 0;
