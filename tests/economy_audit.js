@@ -114,13 +114,17 @@ async function checkFieldSalary(page) {
     const row = [...document.querySelectorAll('#bdTip .bd-row')]
       .find(row => row.querySelector('.bd-label')?.textContent === '野战军饷');
     const salaryText = row.querySelector('.bd-val').textContent;
+    const billetText = [...document.querySelectorAll('#bdTip .bd-row')]
+      .find(row => row.querySelector('.bd-label')?.textContent === '屯田军饷')
+      .querySelector('.bd-val').textContent;
     const before = fac.res.gold;
     processUnitSalary();
-    return { salaryText, actual: before - fac.res.gold };
+    return { salaryText, billetText, actual: before - fac.res.gold };
   });
   console.log('#30', outcome);
-  assert.equal(outcome.actual, 75);
+  assert.equal(outcome.actual, 79);
   assert.match(outcome.salaryText, /^-75\/旬/);
+  assert.match(outcome.billetText, /^-4\/旬/);
 }
 
 async function checkGoldTaxes(page) {

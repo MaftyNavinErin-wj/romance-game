@@ -80,7 +80,7 @@ function renderLeft(){
     const buffedWood = Math.floor(woodNet * _feiyiBuff);
     const buffedIron = Math.floor(ironNet * _feiyiBuff);
     const garSalDisplay=Math.floor(totalGar*GAR_SALARY_RATE);
-    const unitSalDisplay=getFieldArmySalary(fid);
+    const unitSalDisplay=getFacUnitSalary(fid);
     const postSalDisplay=calcPostSalary(fid); // ★ v92: 补上官职俸禄
     const _tradeAgrDisplay=calcTradeAgrIncome(fid); // ★ v165: 通商收入
     const goldNet=buffedGold+_tradeAgrDisplay-garSalDisplay-unitSalDisplay-postSalDisplay

@@ -59,13 +59,14 @@ async function run(launch = launchGame) {
         processUnitSalary();
         return snap();
       }
-      const halfway = pay(charge / 2);
+      const fullWages = charge + 5;
+      const halfway = pay(fullWages / 2);
       fac.res.gold = 100;
       const reinforceHalfway = getReinforcementPreview(guard);
       const short = pay(1);
       fac.res.gold = 100;
       const reinforceShort = getReinforcementPreview(guard);
-      const recovered = pay(charge);
+      const recovered = pay(fullWages);
 
       const unpaid = [];
       for (let i = 0; i < 10; ++i) {
@@ -73,7 +74,7 @@ async function run(launch = launchGame) {
         unpaid.push(pay(0));
       }
       G.units = [];
-      const noFieldArmy = pay(0);
+      const noFieldArmy = pay(5);
       // Replay the branch where an incoming army means the treasury still owes field salaries.
       fac._salaryDebtTurns = 10;
       const incoming = [];
@@ -93,9 +94,9 @@ async function run(launch = launchGame) {
     assert.ok(result.withArmy.garrison > 0);
     assert.equal(result.charge, charge);
     assert.equal(result.remainingAfterFullPay, result.withArmy.gold - charge);
-    assert.equal(result.totalWithoutBillet, 112);
-    assert.equal(result.beforeArrival, 114);
-    assert.equal(result.afterArrival, 117);
+    assert.equal(result.totalWithoutBillet, charge);
+    assert.equal(result.beforeArrival, charge + 2);
+    assert.equal(result.afterArrival, charge + 5);
     assert.deepEqual(result.halfway, { troops: [8005, 6005], morale: [84, 89], debt: 0.5,
       turns: 1, gold: 0, pool: ['ready', 'on-road'] });
     assert.equal(result.reinforceHalfway[0], false);

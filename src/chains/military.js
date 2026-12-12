@@ -3755,21 +3755,25 @@ function processUnitFood() {
   return starvedUnitIds;
 }
 
-/** 势力野战部队本旬总军饷 */
-function getFacUnitSalary(fid){
-  let s = G.units.filter(u=>u.fac===fid).reduce((s,u)=>s+Math.floor(getUnitTroops(u)*getUnitSalaryRate(u)),0);
-  // ★ v113: billetPool粮饷（1/5费率）（★ v167fix: 行军中条目免算）
+/** 休整兵员到达后，每支按正常军饷的 1/5 取整。 */
+function getBilletSalary(fid){
+  let s = 0;
   Object.values(G.cities).filter(c=>c.fac===fid).forEach(c=>{
     (c.billetPool||[]).forEach(bp=>{ if((bp.readyTurn||0) <= G.turn) s+=Math.floor(bp.troops*0.008*0.20); });
   });
   return s;
 }
-/** 实际发饷只结算野战部队，逐支应用维护费和科技修正后取整。 */
+/** 野战部队逐支应用维护费和科技修正后取整。 */
 function getFieldArmySalary(fid, units = G.units.filter(u=>u.fac===fid)){
   const upkeep = G.factions[fid]?._postBuffs?.upkeep || 0;
   const technology = getTechEffect(fid, 'salaryMult');
   return units.reduce((sum, unit) =>
     sum + Math.floor(getUnitTroops(unit) * getUnitSalaryRate(unit) * (1 + upkeep + technology)), 0);
+}
+
+/** 本旬野战和休整部队共需的军饷，供预算、展示和实扣共用。 */
+function getFacUnitSalary(fid, units){
+  return getFieldArmySalary(fid, units) + getBilletSalary(fid);
 }
 
 function processUnitSalary() {
@@ -3781,7 +3785,7 @@ function processUnitSalary() {
     const fac=G.factions[fid];
     const units=G.units.filter(u=>u.fac===fid);
 
-    const needed=getFieldArmySalary(fid, units);
+    const needed=getFacUnitSalary(fid, units);
 
     const available=fac.res.gold;
     fac.res.gold=Math.max(0, available-needed);

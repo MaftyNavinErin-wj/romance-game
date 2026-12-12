@@ -677,11 +677,12 @@ function showFacBreakdown(e, type, fid){
     if(type==='storage') return b.storage - a.storage;
     return 0;
   });
-  // v45：城防+野战军饷分开计算
+  // 城防、野战和休整兵员的军饷分开显示。
   const totalGarrisonFac = cities.reduce((s,c)=>s+c.garrison,0);
   const garSalaryFac = Math.floor(totalGarrisonFac*GAR_SALARY_RATE);
   const unitSalaryFac = getFieldArmySalary(fid);
-  const salary = garSalaryFac + unitSalaryFac;  // 总军饷（兼容下方net计算）
+  const billetSalaryFac = getBilletSalary(fid);
+  const salary = garSalaryFac + unitSalaryFac + billetSalaryFac;
   let html = '';
 
   if(type==='food'){
@@ -722,6 +723,9 @@ function showFacBreakdown(e, type, fid){
     if(buffedGrossGold !== goldIncome) html += `<div class="bd-row"><span class="bd-label">加成后金产</span><span class="bd-val pos">+${fmt(buffedGrossGold)}/旬</span></div>`;
     html += `<div class="bd-row"><span class="bd-label">城防军饷</span><span class="bd-val neg">-${fmt(garSalaryFac)}/旬（城防${fmt(totalGarrisonFac)}兵×0.001）</span></div>`;
     html += `<div class="bd-row"><span class="bd-label">野战军饷</span><span class="bd-val neg">-${fmt(unitSalaryFac)}/旬（兵力×0.008，含维护费修正）</span></div>`;
+    if(billetSalaryFac > 0){
+      html += `<div class="bd-row"><span class="bd-label">屯田军饷</span><span class="bd-val neg">-${fmt(billetSalaryFac)}/旬（到达后按1/5计费）</span></div>`;
+    }
     if(postSalaryFac>0){
       html += `<div class="bd-row"><span class="bd-label">官职俸禄</span><span class="bd-val neg">-${fmt(postSalaryFac)}/旬</span></div>`;
       const posts = getFacPosts(fid);
