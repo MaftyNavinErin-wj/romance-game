@@ -901,9 +901,10 @@ function hideBreakdown(){
 // ★ v136: 外交关系breakdown弹窗
 function formatDiploRelation(relation, status){
   const rounded = Math.round(relation);
-  // Keep an ineligible neutral relationship visibly below the alliance threshold.
-  if(status === 'neutral' && rounded === 75 && relation < 75){
-    return Math.min(74.99, Number(relation.toFixed(2)));
+  // Avoid rounding up to a still-locked market, trade or alliance threshold.
+  const trade = status !== 'enemy' && (rounded === 30 || rounded === 50);
+  if((trade || (status === 'neutral' && rounded === 75)) && relation < rounded){
+    return Math.min(rounded - 0.01, Number(relation.toFixed(2)));
   }
   return rounded;
 }
