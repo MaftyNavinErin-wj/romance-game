@@ -18,6 +18,18 @@ const mutations = [
     "if(getPrisonerRulerFaction(prisonerName)) return 'release';", '', /surrender/],
   ['r7-battle-succession', 'chains/general.js',
     'clanCandidates[0] || foundingCandidates[0]', 'foundingCandidates[0] || clanCandidates[0]', /程昱/],
+  ['r10-ai-timeout', 'core/tick.js',
+    'controller.abort();', '', /false !== true|old/],
+  ['r12-ai-siege-move', 'chains/military.js',
+    "if (unit.status === 'siege') { console.warn('[ClaudeAI] move: 围城中需先 cancel_siege', act.leader); return false; }",
+    '', /deep-equal/],
+  ['r12-siege-relief-arrival', 'chains/military.js',
+    '              unit._arrivedThisTurn = true;', '', /xuchang/],
+  ['r12-gentry-pressure-decay', 'chains/general.js',
+    'total += decay.perTurn;', '', /row.total|0\.3|delta/i],
+  ['r13-prefect-ruler', 'chains/general.js',
+    "if(genName && city.fac && !G.generals[city.fac]?.some(g => g.name === genName && g.role !== 'ruler')) return false;",
+    '', /denied|afterDenied/],
 ];
 
 const root = path.resolve(__dirname, '..');
