@@ -105,6 +105,7 @@ async function main() {
     await withConfirm(remove, /删除槽位 2/, true);
     await slot(2).locator('.slot-empty').waitFor();
     await closeSlots();
+    assert.equal(await load.isDisabled(), true, 'deleting the last slot disables title load');
     await page.reload();
     await page.waitForFunction(() => document.getElementById('tsLoadBtn').title === '暂无存档');
     assert.equal(await load.isDisabled(), true);

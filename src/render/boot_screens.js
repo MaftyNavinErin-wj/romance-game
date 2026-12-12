@@ -80,7 +80,7 @@ async function _checkSavesForTitle(){
     const btn = document.getElementById('tsLoadBtn');
     if(btn){
       btn.disabled = !hasAny;
-      if(!hasAny) btn.title = '暂无存档';
+      btn.title = hasAny ? '' : '暂无存档';
     }
   } catch(e){
     // storage不可用，按钮保持disabled
@@ -1108,10 +1108,14 @@ async function _onSlotLoad(){
 async function _onSlotDelete(){
   if(_saveLoadSelSlot < 1) return;
   if(!confirm(`确定删除槽位 ${_saveLoadSelSlot} 的存档？此操作不可恢复。`)) return;
+  const panel = document.getElementById('saveOverlay');
   const ok = await deleteSlot(_saveLoadSelSlot);
   if(ok){
     showNotif('已删除', 'success');
-    await _refreshSlotList();
+    await Promise.all([
+      panel === document.getElementById('saveOverlay') && _refreshSlotList(),
+      document.getElementById('tsLoadBtn') && _checkSavesForTitle(),
+    ]);
   }
 }
 
