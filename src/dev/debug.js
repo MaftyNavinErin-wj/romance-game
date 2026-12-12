@@ -566,9 +566,11 @@
   }
 
   // ── 瞬移 ─────────────────────────────────────────────
+  let _dbgTeleportUnit = null;
   function _dbgStartTeleport(){
     const u = _dbgGetSelUnit(); if(!u){ _dbgToast('无选中'); return; }
     if(_debug.teleportMode){ _dbgCancelTeleport(); return; }
+    _dbgTeleportUnit = u;
     _debug.teleportMode = {unitId: u.id};
     const btn = document.getElementById('_dbg_un_tp');
     if(btn){ btn.textContent = '取消瞬移'; btn.classList.add('dbg-active'); }
@@ -580,6 +582,7 @@
   }
   function _dbgCancelTeleport(){
     _debug.teleportMode = null;
+    _dbgTeleportUnit = null;
     document.removeEventListener('click', _dbgTeleportClickHandler, true);
     const btn = document.getElementById('_dbg_un_tp');
     if(btn){ btn.textContent = '瞬移'; btn.classList.remove('dbg-active'); }
@@ -594,9 +597,10 @@
     // 找hex坐标
     const hex = _dbgPickHexFromEvent(e);
     if(!hex){ _dbgToast('未找到hex位置,请点地图区域'); return; }
+    const u = _dbgTeleportUnit;
+    // 读档或新开局会重新创建部队，同 ID 也不能沿用原瞬移指令。
+    if(!G.units?.includes(u)){ _dbgCancelTeleport(); _dbgToast('部队已不存在'); return; }
     e.stopPropagation(); e.preventDefault();
-    const u = (G.units||[]).find(function(x){ return x.id === _debug.teleportMode.unitId; });
-    if(!u){ _dbgCancelTeleport(); _dbgToast('部队已不存在'); return; }
     _dbgSafe(function(){
       u.hq = hex.q; u.hr = hex.r;
       // 状态合理化:siege/camp/ambush改为halt
@@ -1224,6 +1228,7 @@
       if(!data) throw new Error('槽位为空');
       if(typeof _deserializeG !== 'function') throw new Error('_deserializeG不存在');
       _deserializeG(data);
+      if(_debug.teleportMode) _dbgCancelTeleport();
     }, 'Slot'+n+' 已读');
   }
   function _dbgSlotDelete(n){
@@ -1277,6 +1282,7 @@
       if(!obj.data) throw new Error('格式错误:无data字段');
       if(typeof _deserializeG !== 'function') throw new Error('_deserializeG不存在');
       _deserializeG(obj.data);
+      if(_debug.teleportMode) _dbgCancelTeleport();
       if(typeof renderAll === 'function') renderAll();
       if(typeof invalidateFogCache === 'function') invalidateFogCache();
       _dbgToast('✓ 载入: 第'+obj.turn+'旬 '+(getFactionDef(obj.fac)?.name||obj.fac));
