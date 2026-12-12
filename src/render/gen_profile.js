@@ -252,7 +252,7 @@ function openGenProfile(genName, fid){
 
   const trendIcon = _approxDelta > 0.1 ? '↑' : _approxDelta < -0.1 ? '↓' : '→';
   const trendCol = _approxDelta > 0.1 ? '#1a7a3a' : _approxDelta < -0.1 ? '#c03030' : '#888';
-  const isPoachable = !!G.recruitableGens?.[genName];
+  const isPoachable = !!getPoachableRecord(genName);
 
   // ★ v74 派系修正明细HTML（折叠式，仅当有实质影响时显示）
   const _facMod = _fac2Breakdown.currentMod;

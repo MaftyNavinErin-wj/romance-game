@@ -80,7 +80,7 @@ function renderLeft(){
     const buffedWood = Math.floor(woodNet * _feiyiBuff);
     const buffedIron = Math.floor(ironNet * _feiyiBuff);
     const garSalDisplay=Math.floor(totalGar*GAR_SALARY_RATE);
-    const unitSalDisplay=getFieldArmySalary(fid);
+    const unitSalDisplay=getFacUnitSalary(fid);
     const postSalDisplay=calcPostSalary(fid); // ★ v92: 补上官职俸禄
     const _tradeAgrDisplay=calcTradeAgrIncome(fid); // ★ v165: 通商收入
     const goldNet=buffedGold+_tradeAgrDisplay-garSalDisplay-unitSalDisplay-postSalDisplay
@@ -453,8 +453,7 @@ function _renderCityDetail(c){
     const bld=BLDS[bid];
     const lv=city.buildings[bid]||0;
     const inQ=city.buildQueue.find(q=>q.id===bid);
-    const _rtags=[...(city.tags||[])]; if(_canBuildTradePost(city.id))_rtags.push('_tradepost'); // ★ v164
-    const restricted=bld.restrict.length&&!bld.restrict.some(req=>_rtags.includes(req));
+    const restricted=!_isBuildingAllowedInCity(city, bld);
     const maxed=lv>=3;
     const cls=maxed?'maxed':inQ?'building':restricted?'locked':'';
     const prog=inQ?((inQ.totalTurns-inQ.turnsLeft)/inQ.totalTurns*100).toFixed(0):0;
@@ -677,7 +676,7 @@ function renderGenTab(c){
   // ── 可挖角武将区块（仅玩家势力 tab 显示）──
   const poachSection = isPlayer ? (()=>{
     const poachables = Object.entries(G.recruitableGens||{})
-      .filter(([name,rec]) => rec.fid !== G.playerFac);
+      .filter(([name]) => getPoachableRecord(name, G.playerFac));
     if(!poachables.length) return '';
 
     const cards = poachables.map(([name, rec]) => {

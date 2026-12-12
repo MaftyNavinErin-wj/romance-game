@@ -333,7 +333,7 @@ function renderUnitsOnMap(mode = 'all'){
       if (fogLv !== FOG_VISIBLE) return; // 不渲染
     }
     // ★ v134: 敌方伏兵隐身——ambush状态的非己方部队不渲染
-    if (u.status === 'ambush' && u.fac !== G.playerFac && !canSeeFactionData(G.playerFac, u.fac)) return;
+    if (isEnemyAmbushHidden(u)) return;
     const k = hkey(u.hq??0, u.hr??0);
     if(!byPos[k]) byPos[k]=[];
     byPos[k].push(u);
@@ -730,7 +730,12 @@ function renderUnitDetail(c){
       </div>
       <div class="ud-stat-row clickable-val" onclick="showUnitBreakdown(event,'reinforce','${unit.id}')">
         <span>补员速度 <span style="font-size:9px;opacity:.5">▸</span></span>
-        <b>${(()=>{ const _terr=_buildTerritoryMap(); const _tk=hkey(unit.hq??0,unit.hr??0); const _t=_terr[_tk]; if(!_t||_t.fac!==unit.fac) return '<span style="color:rgba(92,74,50,.35)">领土外停止</span>'; const nearCity=G.cities[_t.cityId]; if(!nearCity) return '<span style="color:rgba(92,74,50,.35)">领土外停止</span>'; const inCity=_t.dist<=1; const BASE=200; const inCityM=inCity?1.5:1.0; const frontPopM=Math.min(3.0,Math.max(0.5,nearCity.pop/150000)); const _fTP=Object.values(G.cities).filter(c=>c.fac===unit.fac).reduce((s,c)=>s+c.pop,0); const rearPopM=Math.min(2.0,Math.max(0.5,_fTP/2500000)); const _pol=POLICY.find(p=>p.id===(G.factions[unit.fac]?.policyId||'bal'))||POLICY[1]; const _rb=G.factions[unit.fac]?._postBuffs?.reinforce||0; const fr=Math.floor(BASE*frontPopM*inCityM*_pol.front*0.68*(1+_rb)); const rr=Math.floor(BASE*rearPopM*2.0*_pol.rear*(1+_rb)); const t=getCityFoodTurns(nearCity); const fm=t<2?0:t<5?0.5:1.0; const eff=Math.floor(Math.max(BASE,fr+rr)*fm); return fmt(eff)+'兵/旬/队'+(inCity?' 🏠':''); })()}</b>
+        <b>${(()=>{
+          const preview = getReinforcementPreview(unit);
+          if(!preview) return '<span style="color:rgba(92,74,50,.35)">领土外停止</span>';
+          const total = preview.squads.reduce((sum, squad) => sum + squad.recover, 0);
+          return fmt(total)+'兵/旬'+(preview.inCity?' 🏠':'');
+        })()}</b>
       </div>
       <div class="ud-stat-row"><span>行动力</span><b>AP ${ap}/旬</b></div>
       <div class="ud-stat-row"><span>粮耗</span><b class="neg">${fmt(foodCost)}/旬${

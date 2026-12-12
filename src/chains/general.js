@@ -1136,7 +1136,7 @@ function aiDoRecruitTalent(fid){
 
   // 来源2: 可挖角武将池
   Object.entries(G.recruitableGens || {}).forEach(([name, rec]) => {
-    if(rec.fid === fid) return;
+    if(!getPoachableRecord(name, fid)) return;
     const gen = GEN_MAP[name]; // ★ v167fix #33: O(1)查找替代flat().find()
     if(!gen) return;
     const topStat = Math.max(gen.com, gen.war, gen.int, gen.pol, gen.cha);
@@ -1163,7 +1163,8 @@ function aiDoRecruitTalent(fid){
 function _aiDoPoach(genName, fid, srcFid, cost){
   const fac = G.factions[fid];
   const gen = GEN_MAP[genName]; // ★ v167fix #33
-  if(!gen || !fac) return;
+  const record = getPoachableRecord(genName, fid);
+  if(!gen || !fac || !record || record.fid !== srcFid) return;
   safeSub(fac.res, 'gold', cost);
 
   // ★ batch-23 D-065: 改用 _calcPoachRate 共享 helper (5 项 buff 与玩家路径对称)
@@ -1403,6 +1404,17 @@ function calcLoyaltyDelta(genName, fid){
     }
   }
 
+  const pendingDecay = G._factionLoyaltyDecay;
+  if(pendingDecay && Object.keys(pendingDecay).length){
+    for(const factionId of getGenFactions(genName, fid)){
+      const decay = pendingDecay[factionId + '_' + fid];
+      if(decay?.remaining > 0){
+        items.push({label:'士族逼宫：拖延', val:decay.perTurn});
+        total += decay.perTurn;
+      }
+    }
+  }
+
   return { items, total };
 }
 
@@ -1515,6 +1527,9 @@ function _removeGeneralToWild(fid, g){
  */
 function checkLoyaltyThresholds(){
   if(!G.recruitableGens) G.recruitableGens = {};
+  for(const name of Object.keys(G.recruitableGens)){
+    if(!getPoachableRecord(name)) delete G.recruitableGens[name];
+  }
 
   Object.keys(G.generals).forEach(fid => {
     const gens = G.generals[fid] || [];
@@ -1541,18 +1556,7 @@ function checkLoyaltyThresholds(){
 
       // ── 可挖角（忠诚<45，或任何敌方势力有唯才是举科技时<50）──
       // ★ v124: 投机标签阈值+10（更容易被挖）
-      const _specMeta = getGenMeta(name);
-      const _isSpeculator = ((_specMeta.values||[]).includes('投机'));
-      let _poachThr = _isSpeculator ? 55 : 45;
-      // ★ v131: B3④挖角脆弱标记——不予理会的武将阈值提高
-      const _vuln = G._poachVulnerable?.[name];
-      if(_vuln) _poachThr = Math.max(_poachThr, _vuln.threshold);
-      getScenarioFactions().forEach(otherFid => {
-        if(otherFid === fid) return; // 己方科技不影响己方武将被挖
-        const pt = getTechEffect(otherFid, 'poachThreshold'); // 负值如-5
-        // D-055 fix: 用实际 _poachThr 当基线（投机 55 / 普通 45），不再硬编码 45 失效投机标签科技 buff
-        if(pt < 0) _poachThr -= pt; // pt<0 → _poachThr += |pt|，科技抬高阈值
-      });
+      const _poachThr = getPoachLoyaltyThreshold(name, fid);
       if(loy < _poachThr){
         if(!G.recruitableGens[name]){
           G.recruitableGens[name] = { fid, since: G.turn };
@@ -1566,6 +1570,35 @@ function checkLoyaltyThresholds(){
       }
     });
   });
+}
+
+function getPoachLoyaltyThreshold(name, fid){
+  const _specMeta = getGenMeta(name);
+  const _isSpeculator = ((_specMeta.values||[]).includes('投机'));
+  let _poachThr = _isSpeculator ? 55 : 45;
+  // ★ v131: B3④挖角脆弱标记——不予理会的武将阈值提高
+  const _vuln = G._poachVulnerable?.[name];
+  if(_vuln) _poachThr = Math.max(_poachThr, _vuln.threshold);
+  getScenarioFactions().forEach(otherFid => {
+    if(otherFid === fid) return; // 己方科技不影响己方武将被挖
+    const pt = getTechEffect(otherFid, 'poachThreshold'); // 负值如-5
+    // D-055 fix: 用实际 _poachThr 当基线（投机 55 / 普通 45），不再硬编码 45 失效投机标签科技 buff
+    if(pt < 0) _poachThr -= pt; // pt<0 → _poachThr += |pt|，科技抬高阈值
+  });
+  return _poachThr;
+}
+
+/** 旧记录可能指向已离开、阵亡或继位的武将，使用当前名册和忠诚复核。 */
+function getPoachableRecord(name, buyerFid){
+  const record = G.recruitableGens?.[name];
+  if(!record || record.fid === buyerFid) return null;
+  const gen = G.generals[record.fid]?.find(g => g.name === name);
+  if(!gen || gen.role === 'ruler' || !GEN_MAP[name]) return null;
+  if(Object.keys(G.generals).some(fid => fid !== record.fid && hasFacGen(fid, name))) return null;
+  if(G.turn - (G.genJoinTurn?.[name] ?? 0) < 9) return null;
+  const loyalty = G.genLoyalty[name] ?? 80;
+  if(loyalty < 25 || loyalty >= getPoachLoyaltyThreshold(name, record.fid)) return null;
+  return record;
 }
 
 /**
@@ -1601,8 +1634,8 @@ function _calcPoachRate(genName, byFid){
  * 玩家挖角操作：花钱挖角可挖角武将
  */
 function poachGen(genName){
-  const rec = G.recruitableGens[genName];
-  if(!rec) return showNotif(`${genName}忠诚已回升，不再可被挖角`, 'warn');
+  const rec = getPoachableRecord(genName);
+  if(!rec) return showNotif(`${genName}当前不可挖角`, 'warn');
 
   const srcFid = rec.fid;
   if(srcFid === G.playerFac) return showNotif('此将已在我方麾下', 'warn');
@@ -1699,7 +1732,7 @@ function setPrefect(cityId, genName){
   const city = G.cities[cityId];
   if(!city) return false;
   // ★ v179fix P49: 归属性防御 — 防止 stale ctx 把死人/已叛逃武将任命为太守（结合 P27 事件 ctx 不验证 genName 的问题）
-  if(genName && city.fac && !_genInFac(genName, city.fac)) return false;
+  if(genName && city.fac && !G.generals[city.fac]?.some(g => g.name === genName && g.role !== 'ruler')) return false;
   if(genName !== city.prefect && isResearchHost(city.fac, genName)){
     if(city.fac === G.playerFac) showNotif(`${genName}正在主持研究，暂不可任太守`, 'warn');
     return false;
@@ -2066,6 +2099,7 @@ function calcSurrenderRate(winnerFid, prisonerName){
  *    'natural_age' = §5.6 机制 2 自然死亡 (寿终 chronicle + 中性 log, 无 reaction; killerName 应为 null)
  */
 function killGen(genName, killerName, opts){
+  (G.deadGenerals ??= new Set()).add(genName);
   const trigger = (opts && opts.trigger) || 'battle';
   // ★ B1 处决事件钩子：移除前记录派系信息，再触发事件
   let killedMainFac = null;
@@ -2087,6 +2121,7 @@ function killGen(genName, killerName, opts){
     }
   });
 
+  if(G.recruitableGens) delete G.recruitableGens[genName];
   setRetainers(genName, 0); // ★ v163: 阵亡/处决→部曲归零
   Object.keys(G.generals).forEach(fid=>{
     G.generals[fid] = (G.generals[fid]||[]).filter(g=>g.name!==genName);
@@ -2171,6 +2206,7 @@ function succeedRuler(fid, deadRulerName){
 
   // 设为君主
   successor.role = 'ruler';
+  if(G.recruitableGens) delete G.recruitableGens[successor.name];
   G.genLoyalty[successor.name] = 100;
   if(G.loyaltyAccum) G.loyaltyAccum[successor.name] = 100;
 
@@ -2204,6 +2240,7 @@ function succeedRuler(fid, deadRulerName){
 
 /** 武将归降（劝降成功） */
 function surrenderGen(genName, targetFid){
+  if(G.recruitableGens) delete G.recruitableGens[genName];
   // ★ v119fix: 归降前清除原势力太守/军师
   clearPrefectByGen(genName);
   getScenarioFactions().forEach(f => { if(G.factions[f]?.strategist === genName) G.factions[f].strategist = null; });
@@ -2213,6 +2250,7 @@ function surrenderGen(genName, targetFid){
   G.wildPool = (G.wildPool||[]).filter(n=>n!==genName);
   const genData = GEN_MAP[genName];
   if(genData){
+    removePrisonerSquads(genName, targetFid);
     if(!G.generals[targetFid]) G.generals[targetFid] = [];
     if(!G.generals[targetFid].some(x=>x.name===genName)){
       { const _cloned = _deepCloneGen(genData); G.generals[targetFid].push(_cloned); GEN_MAP[_cloned.name] = _cloned; } // ★ v155fix P0
@@ -2252,20 +2290,62 @@ function surrenderGen(genName, targetFid){
   }
 }
 
+/** 查找俘虏担任君主的当前势力（含继任）。 */
+function getPrisonerRulerFaction(name){
+  return Object.keys(G.generals).find(fid => G.generals[fid].some(g => g.name === name && g.role === 'ruler'));
+}
+
+/** 移除易主武将在旧势力的分队，保留其他分队的战后兵数。 */
+function removePrisonerSquads(genName, destinationFid){
+  const emptied = new Set();
+  G.units.forEach(unit => {
+    if(unit.fac === destinationFid || !unit.squads.some(sq => sq.genName === genName)) return;
+    unit.squads = unit.squads.filter(sq => sq.genName !== genName);
+    if(!unit.squads.some(sq => sq.troops > 0)) emptied.add(unit.id);
+  });
+  G.units = G.units.filter(unit => !emptied.has(unit.id));
+  if(emptied.has(G.selUnitId)) G.selUnitId = null;
+}
+
+function relocateReleasedPrisoner(genName, destinationFid){
+  const formerFids = Object.keys(G.generals).filter(fid =>
+    fid !== destinationFid && G.generals[fid].some(g => g.name === genName));
+  if(formerFids.length){
+    for(const fid of formerFids){
+      G.generals[fid] = G.generals[fid].filter(g => g.name !== genName);
+      if(G.factions[fid]?.strategist === genName) G.factions[fid].strategist = null;
+    }
+    Object.values(G.cities).forEach(city => {
+      if(city.fac !== destinationFid && city.prefect === genName) city.prefect = null;
+    });
+    clearAllPostsByGen(genName);
+    removePrisonerSquads(genName, destinationFid);
+    if(G.recruitableGens) delete G.recruitableGens[genName];
+    if(G.genFactionMod) delete G.genFactionMod[genName];
+    if(G.genFactionModLog) delete G.genFactionModLog[genName];
+  }
+  if(destinationFid){
+    if(G.wildPool.includes(genName)) G.wildPool = G.wildPool.filter(name => name !== genName);
+    const genData = GEN_MAP[genName];
+    if(genData && !(G.generals[destinationFid]||[]).some(g=>g.name===genName)){
+      { const _cloned = _deepCloneGen(genData); G.generals[destinationFid].push(_cloned); GEN_MAP[_cloned.name] = _cloned; } // ★ v155fix P0
+    }
+  } else {
+    if(!getWildGenDef(genName) && GEN_MAP[genName]) addWildGenDef({ ...GEN_MAP[genName], minTurn: G.turn });
+    if(!G.wildPool.includes(genName)) G.wildPool.push(genName);
+  }
+}
+
 /** 武将释放 */
 function releaseGen(genName, releaserFid){
-  // §8.4 W6-pending-3: origFac lookup → getGenOrigFac
-  const origFid = getGenOrigFac(genName);
+  // 君主获释回当前势力；其他武将沿用原籍势力规则。
+  const origFid = getPrisonerRulerFaction(genName) ?? getGenOrigFac(genName);
   const origFacAlive = origFid && (G.generals[origFid]||[]).length > 0;
+  const destinationFid = origFacAlive ? origFid : null;
+  relocateReleasedPrisoner(genName, destinationFid);
   if(origFacAlive){
-    const genData = GEN_MAP[genName];
-    if(genData && !(G.generals[origFid]||[]).some(g=>g.name===genName)){
-      { const _cloned = _deepCloneGen(genData); G.generals[origFid].push(_cloned); GEN_MAP[_cloned.name] = _cloned; } // ★ v155fix P0
-    }
     addGenChronicle(genName, `被俘后蒙释，重归${getFactionDef(origFid)?.full||origFid}麾下，感念恩德。`);
   } else {
-    if(!G.wildPool.includes(genName)) G.wildPool.push(genName);
-    if(!G.genChronicle[genName]) G.genChronicle[genName] = [];
     addGenChronicle(genName, '被俘后获释，流落江湖，待价而沽。');
   }
   const releaserRuler = (G.generals[releaserFid]||[]).find(g=>g.role==='ruler');
@@ -2282,6 +2362,7 @@ function aiDisposePrisoner(prisonerName, capturerFid){
   const isDeadEnemy = intimacy <= -60;
   // 死敌：30%处决，不劝降，直接释放
   if(isDeadEnemy) return Math.random() < 0.30 ? 'execute' : 'release';
+  if(getPrisonerRulerFaction(prisonerName)) return 'release';
   // 其余：始终尝试劝降（成功就赚，失败=释放，无额外损耗）
   const rate = calcSurrenderRate(capturerFid, prisonerName);
   return Math.random() < rate ? 'surrender' : 'release';
@@ -2395,21 +2476,22 @@ function _execSetStrategist(fid, act) {
 
 function _execRecruitWild(fid, act) {
   const genName = act.general;
-  if (!genName) return false;
-  if (!G.wildPool.includes(genName)) return false;
+  if (!genName || !G.wildPool.includes(genName) || !getWildGenDef(genName)) return false;
   const cdData = G.wildRecruitCD[genName];
   if (cdData && cdData.until > G.turn) return false;
   const failCount = cdData?.failCount || 0;
   const cost = 1500 + failCount * 500;
   if ((G.factions[fid].res.gold || 0) < cost) return false;
-  return _doRecruitWild(genName, fid, true);
+  // 扣费后即已执行指令，招募失败不应再触发规则 AI。
+  _doRecruitWild(genName, fid, true);
+  return true;
 }
 
 function _execPoach(fid, act) {
   const genName = act.general;
   if (!genName) return false;
-  const rec = G.recruitableGens?.[genName];
-  if (!rec || rec.fid === fid) return false;
+  const rec = getPoachableRecord(genName, fid);
+  if (!rec) return false;
   const gen = GEN_MAP[genName]; // ★ v167fix #33
   if (!gen) return false;
   const topStat = Math.max(gen.com, gen.war, gen.int, gen.pol, gen.cha);

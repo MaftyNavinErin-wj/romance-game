@@ -1,0 +1,201 @@
+剧本	种子尾号	早期版（同 45efafe 游戏代码）首次异常旬	早期版首个异常	6f7c105 首次异常旬	6f7c105 首个异常	cf41139 已完成旬	cf41139 末次存读对照
+190	0					300	通过
+190	1					300	通过
+190	2					300	通过
+190	3	230	unit u10 (taoqian) garrisoned in xuchang (caocao)			300	通过
+190	4					300	通过
+190	5	229	unit rebel_hefei_229 (rebel) garrisoned in shouchun (sunjian)			300	通过
+190	6					300	通过
+190	7					300	通过
+190	8					300	通过
+190	9					300	通过
+190	10					300	通过
+190	11	215	unit rebel_hefei_215 (rebel) garrisoned in shouchun (sunjian)			300	通过
+190	12					300	通过
+190	13					300	通过
+190	14					300	通过
+190	15					300	通过
+190	16					300	通过
+190	17					300	通过
+190	18					300	通过
+190	19					300	通过
+190	20					300	通过
+190	21					300	通过
+190	22	205	duplicate roster general 赵云 in caocao and caocao			300	通过
+190	23					300	通过
+190	24	293	unit rebel_hefei_293 (rebel) garrisoned in shouchun (sunjian)			300	通过
+190	25					300	通过
+190	26	154	unit u51 (hanfu) garrisoned in chenliu (caocao)			300	通过
+190	27					300	通过
+190	28	280	duplicate roster general 卫兹 in sunjian and sunjian			300	通过
+190	29					300	通过
+190	30					300	通过
+190	31					300	通过
+190	32					300	通过
+190	33					300	通过
+190	34	239	unit rebel_hefei_239 (rebel) garrisoned in shouchun (taoqian)			300	通过
+190	35	277	unit rebel_shouchun_277 (rebel) garrisoned in hefei (yuanshu)			300	通过
+190	36					300	通过
+190	37	206	unit rebel_hefei_206 (rebel) garrisoned in shouchun (sunjian)			300	通过
+190	38	245	unit rebel_hefei_245 (rebel) garrisoned in shouchun (sunjian)			300	通过
+190	39					300	通过
+190	40					300	通过
+190	41	256	unit rebel_hefei_256 (rebel) garrisoned in shouchun (taoqian)			300	通过
+190	42					300	通过
+190	43	202	unit rebel_hefei_202 (rebel) garrisoned in shouchun (taoqian)			300	通过
+190	44	227	unit rebel_hefei_227 (rebel) garrisoned in shouchun (sunjian)			300	通过
+190	45					300	通过
+190	46					300	通过
+190	47					300	通过
+190	48					300	通过
+190	49					300	通过
+190	50					300	通过
+190	51	301	duplicate roster general 审配 in caocao and caocao			300	通过
+190	52					300	通过
+190	53					300	通过
+190	54					300	通过
+190	55					300	通过
+190	56					300	通过
+190	57					300	通过
+190	58	248	unit rebel_shouchun_248 (rebel) garrisoned in hefei (yuanshu)			300	通过
+190	59	281	unit rebel_hefei_281 (rebel) garrisoned in shouchun (sunjian)			300	通过
+190	60					300	通过
+190	61	207	unit rebel_hefei_207 (rebel) garrisoned in shouchun (dongzhuo)			300	通过
+190	62					300	通过
+190	63	29	unit u65 (dongzhuo) garrisoned in nanyang (yuanshu)	29	unit u65 (dongzhuo) garrisoned in nanyang (yuanshu)	300	通过
+190	64					300	通过
+190	65	220	duplicate roster general 程奂 in liubiao and liubiao			300	通过
+190	66					300	通过
+190	67	111	unit rebel_hefei_111 (rebel) garrisoned in shouchun (yuanshu)			300	通过
+190	68	268	duplicate roster general 毛玠 in taoqian and taoqian			300	通过
+190	69					300	通过
+190	70					300	通过
+190	71					300	通过
+190	72					300	通过
+190	73	207	unit rebel_hefei_207 (rebel) garrisoned in shouchun (sunjian)			300	通过
+190	74	199	unit rebel_hefei_199 (rebel) garrisoned in shouchun (yuanshu)			300	通过
+190	75					300	通过
+190	76					300	通过
+190	77	286	unit rebel_shouchun_286 (rebel) garrisoned in hefei (caocao)			300	通过
+190	78	235	duplicate roster general 程奂 in caocao and liuyan			300	通过
+190	79					300	通过
+190	80					300	通过
+190	81	278	unit rebel_hefei_278 (rebel) garrisoned in shouchun (sunjian)			300	通过
+190	82					300	通过
+190	83	240	unit rebel_hefei_240 (rebel) garrisoned in shouchun (sunjian)			300	通过
+190	84	237	unit rebel_hefei_237 (rebel) garrisoned in shouchun (liubiao)			300	通过
+190	85	156	unit rebel_hefei_156 (rebel) garrisoned in shouchun (taoqian)			300	通过
+190	86	178	unit rebel_hefei_178 (rebel) garrisoned in shouchun (yuanshu)			300	通过
+190	87	292	duplicate roster general 许褚 in liubiao and taoqian			300	通过
+190	88					300	通过
+190	89	248	unit rebel_hefei_248 (rebel) garrisoned in shouchun (sunjian)			300	通过
+190	90					300	通过
+190	91	26	unit u68 (dongzhuo) garrisoned in nanyang (yuanshu)	26	unit u68 (dongzhuo) garrisoned in nanyang (yuanshu)	300	通过
+190	92					300	通过
+190	93	250	unit rebel_hefei_250 (rebel) garrisoned in shouchun (liubiao)			300	通过
+190	94					300	通过
+190	95					300	通过
+190	96					300	通过
+190	97					300	通过
+190	98	247	unit rebel_hefei_247 (rebel) garrisoned in shouchun (taoqian)			300	通过
+190	99	35	unit u65 (dongzhuo) garrisoned in nanyang (yuanshu)	35	unit u65 (dongzhuo) garrisoned in nanyang (yuanshu)	300	通过
+214	0					300	通过
+214	1					300	通过
+214	2					300	通过
+214	3					300	通过
+214	4					300	通过
+214	5					300	通过
+214	6					300	通过
+214	7	246	duplicate roster general 韩遂 in wei and wei			300	通过
+214	8					300	通过
+214	9					300	通过
+214	10					300	通过
+214	11					300	通过
+214	12					300	通过
+214	13					300	通过
+214	14					300	通过
+214	15					300	通过
+214	16	260	duplicate roster general 刘璋 in shu and shu			300	通过
+214	17					300	通过
+214	18					300	通过
+214	19					300	通过
+214	20	222	duplicate roster general 刘璋 in wei and wei			300	通过
+214	21					300	通过
+214	22	186	duplicate roster general 田畴 in wei and wei			300	通过
+214	23					300	通过
+214	24	273	duplicate roster general 刘璋 in wei and wei			300	通过
+214	25					300	通过
+214	26					300	通过
+214	27					300	通过
+214	28	159	duplicate roster general 田畴 in wei and wei			300	通过
+214	29	283	duplicate roster general 陈泰 in wu and wu			300	通过
+214	30	186	duplicate roster general 田畴 in wei and wei			300	通过
+214	31					300	通过
+214	32					300	通过
+214	33					300	通过
+214	34					300	通过
+214	35					300	通过
+214	36					300	通过
+214	37					300	通过
+214	38					300	通过
+214	39	281	unit rebel_shouchun_281 (rebel) garrisoned in hefei (wei)			300	通过
+214	40					300	通过
+214	41	225	duplicate roster general 鲁肃 in wei and wei			300	通过
+214	42	227	duplicate roster general 田畴 in shu and shu			300	通过
+214	43					300	通过
+214	44					300	通过
+214	45					300	通过
+214	46					300	通过
+214	47					300	通过
+214	48	269	unit rebel_shouchun_269 (rebel) garrisoned in hefei (wei)			300	通过
+214	49	188	unit rebel_hefei_188 (rebel) garrisoned in shouchun (wei)			300	通过
+214	50					300	通过
+214	51	219	duplicate roster general 阎行 in wei and wei			300	通过
+214	52					300	通过
+214	53	300	duplicate roster general 田畴 in wei and wei			300	通过
+214	54	135	duplicate roster general 韩遂 in wei and wei			300	通过
+214	55	62	unit u24 (wu) garrisoned in xuzhou (wei)			300	通过
+214	56					300	通过
+214	57					300	通过
+214	58					300	通过
+214	59					300	通过
+214	60					300	通过
+214	61					300	通过
+214	62					300	通过
+214	63	214	duplicate roster general 刘璋 in wu and wu			300	通过
+214	64					300	通过
+214	65	195	unit u53 (wu) garrisoned in jiaozhou (rebel)			300	通过
+214	66					300	通过
+214	67	299	duplicate roster general 刘璋 in shu and shu			300	通过
+214	68					300	通过
+214	69	282	duplicate roster general 田畴 in wei and wei			300	通过
+214	70					300	通过
+214	71					300	通过
+214	72					300	通过
+214	73					300	通过
+214	74					300	通过
+214	75					300	通过
+214	76	273	duplicate roster general 刘璋 in wei and wei			300	通过
+214	77					300	通过
+214	78					300	通过
+214	79					300	通过
+214	80			47	unit u21 (shu) garrisoned in xiangyang (wei)	300	通过
+214	81					300	通过
+214	82					300	通过
+214	83					300	通过
+214	84	255	duplicate roster general 田畴 in wei and wei			300	通过
+214	85					300	通过
+214	86					300	通过
+214	87	210	duplicate roster general 韩遂 in wei and wei			300	通过
+214	88					300	通过
+214	89					300	通过
+214	90					300	通过
+214	91					300	通过
+214	92					300	通过
+214	93					300	通过
+214	94					300	通过
+214	95					300	通过
+214	96					300	通过
+214	97					300	通过
+214	98					300	通过
+214	99					300	通过

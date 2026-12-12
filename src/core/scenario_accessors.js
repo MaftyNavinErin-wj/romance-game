@@ -104,11 +104,14 @@ function getDiploInit() {
 // ── wild general accessors (1d-c: collection backing → G._wildGenDefs, meta 保留 WILD_GEN_META const) ──
 
 function getWildGenDef(name) {
+  if (G?.deadGenerals?.has(name)) return null;
   return (G && G._wildGenDefs && G._wildGenDefs[name]) || null;
 }
 
 function getAllWildGenDefs() {
-  return (G && G._wildGenDefs) ? Object.values(G._wildGenDefs) : [];
+  return (G && G._wildGenDefs)
+    ? Object.values(G._wildGenDefs).filter(g => !G.deadGenerals?.has(g.name))
+    : [];
 }
 
 function addWildGenDef(genData) {

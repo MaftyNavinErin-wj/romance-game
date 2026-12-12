@@ -427,7 +427,7 @@ function showBreakdown(e, type, cityId){
     if(city.occupied > 0) html += `<div class="bd-row"><span class="bd-label">占领中</span><span class="bd-val neg">→归零（质量停止恢复）</span></div>`;
     if(hasHostile) html += `<div class="bd-row"><span class="bd-label">附近敌军</span><span class="bd-val neg">→归零（战乱停止恢复）</span></div>`;
     // TEMPERAMENT: generous太守质量恢复+0.02
-    if(city.prefect && (GEN_TAGS[city.prefect]||{}).temperament === 'generous' && qd > 0){
+    if(city.prefect && (GEN_TAGS[city.prefect]||{}).temperament === 'generous'){
       qd += 0.02;
       html += `<div class="bd-row"><span class="bd-label">🧠 ${city.prefect}·仁厚</span><span class="bd-val pos">+0.02/旬（性情加成）</span></div>`;
     }
@@ -483,7 +483,6 @@ function showUnitBreakdown(e, type, unitId){
   const tip = document.getElementById('bdTip');
   const unit = G.units.find(u=>u.id===unitId);
   if(!unit) return;
-  const pol = POLICY.find(p=>p.id===(G.factions[unit.fac]?.policyId||'bal'))||POLICY[1];
   let html='';
 
   if(type==='combat'){
@@ -558,55 +557,32 @@ function showUnitBreakdown(e, type, unitId){
   }
 
   else if(type==='reinforce'){
-    // ★ v147: 改用领土归属判定
-    const territory = _buildTerritoryMap();
-    const tk = hkey(unit.hq??0, unit.hr??0);
-    const terr = territory[tk];
-    const nearCity = (terr && terr.fac === unit.fac) ? G.cities[terr.cityId] : null;
+    const preview = getReinforcementPreview(unit);
     html = `<div class="bd-title">🔄 补员速度计算</div>`;
-    if(!nearCity){
-      html += `<div class="bd-row"><span class="bd-label">位置</span><span class="bd-val" style="color:#c03030">不在己方领土内</span></div>`;
-      html += `<div class="bd-row"><span class="bd-label">结论</span><span class="bd-val" style="color:#c03030">本旬不补员</span></div>`;
+    if(!preview){
+      html += `<div class="bd-row"><span class="bd-label">位置</span><span class="bd-val neg">不在己方领土内</span></div>`;
+      html += `<div class="bd-row"><span class="bd-label">结论</span><span class="bd-val neg">本旬不补员</span></div>`;
     } else {
-      const inCity  = terr.dist <= 1;
-      // ★ v136: 同步processReinforcement实际参数
-      const BASE_R = 200; // v133: 500→200
-      const inCityM = inCity ? 1.5 : 1.0;
-      const frontPopM = Math.min(3.0, Math.max(0.5, nearCity.pop / 150000));
-      const _facTotPop = Object.values(G.cities).filter(c=>c.fac===unit.fac).reduce((s,c)=>s+c.pop,0);
-      const rearPopM = Math.min(2.0, Math.max(0.5, _facTotPop / 2500000));
-      const _rBuff = G.factions[unit.fac]?._postBuffs?.reinforce || 0;
-      const frontCalc = Math.floor(BASE_R * frontPopM * inCityM * pol.front * 0.68 * (1 + _rBuff)); // v116: ×0.68
-      const rearCalc  = Math.floor(BASE_R * rearPopM * 2.0 * pol.rear * (1 + _rBuff)); // v116: ×2.0
-      const unitRecoverCalc = Math.max(BASE_R, frontCalc + rearCalc);
-      const turns = getCityFoodTurns(nearCity);
-      const foodMult = turns < 2 ? 0 : turns < 5 ? 0.5 : 1.0;
-      const effRecover = Math.floor(unitRecoverCalc * foodMult);
-
+      const { nearCity, terr, inCity, base, pol, buff, frontPopMult, frontAmt, rearAmt, turns, debtStops, squads } = preview;
+      if(debtStops) html += `<div class="bd-row"><span class="bd-label">欠饷超过50%</span><span class="bd-val neg">本旬不补员</span></div>`;
       html += `<div class="bd-row"><span class="bd-label">所属领土</span><span class="bd-val">${nearCity?.name||'?'}（距城${terr.dist}格）</span></div>`;
       html += `<div class="bd-row"><span class="bd-label">位置类型</span><span class="bd-val">${inCity?'🏠 城中休整（×1.5）':'🏕 己方领土内'}</span></div>`;
-      html += `<div class="bd-row"><span class="bd-label">城市人口</span><span class="bd-val">${fmt(nearCity.pop)}（人口系数×${frontPopM.toFixed(2)}）</span></div>`;
+      html += `<div class="bd-row"><span class="bd-label">城市人口</span><span class="bd-val">${fmt(nearCity.pop)}（人口系数×${frontPopMult.toFixed(2)}）</span></div>`;
       html += `<div class="bd-row"><span class="bd-label">存粮状态</span><span class="bd-val" style="color:${turns<2?'#c03030':turns<5?'#e8a840':'#80c040'}">${turns===Infinity?'充裕':turns<2?'危机（停止补员）':turns<5?'偏紧（减半）':turns+'旬余粮'}</span></div>`;
       html += `<div class="bd-sep"></div>`;
-      html += `<div class="bd-row"><span class="bd-label">基准</span><span class="bd-val">${BASE_R}兵/旬</span></div>`;
-      html += `<div class="bd-row"><span class="bd-label">就地补员</span><span class="bd-val">${fmt(frontCalc)}兵/旬（${pol.name} ${pol.front*100}%）</span></div>`;
-      html += `<div class="bd-row"><span class="bd-label">后方补员</span><span class="bd-val">${fmt(rearCalc)}兵/旬（${pol.name} ${pol.rear*100}%）</span></div>`;
-      if(_rBuff > 0) html += `<div class="bd-row"><span class="bd-label">官职加成</span><span class="bd-val pos">+${(_rBuff*100).toFixed(0)}%</span></div>`;
-      html += `<div class="bd-row"><span class="bd-total">每队补员上限</span><span class="bd-total pos">${fmt(effRecover)}兵/旬</span></div>`;
+      html += `<div class="bd-row"><span class="bd-label">基准</span><span class="bd-val">${base}兵/旬</span></div>`;
+      html += `<div class="bd-row"><span class="bd-label">就地补员</span><span class="bd-val">${fmt(frontAmt)}兵/旬（${pol.name} ${pol.front*100}%）</span></div>`;
+      html += `<div class="bd-row"><span class="bd-label">后方补员</span><span class="bd-val">${fmt(rearAmt)}兵/旬（${pol.name} ${pol.rear*100}%）</span></div>`;
+      if(buff > 0) html += `<div class="bd-row"><span class="bd-label">官职加成</span><span class="bd-val pos">+${(buff*100).toFixed(0)}%</span></div>`;
       html += `<div class="bd-row"><span class="bd-label">补员金消耗</span><span class="bd-val">0.05金/兵</span></div>`;
       html += `<div class="bd-sep"></div>`;
       unit.squads.forEach((sq,i)=>{
-        const cap=sq.maxTroops||sq.troops;
-        const missing=cap-sq.troops;
-        if(missing<=0){
-          html+=`<div class="bd-row"><span class="bd-label">${i===0?'主将':'副将'}·${sq.genName}</span><span class="bd-val pos">满员 ${fmt(cap)}</span></div>`;
-          return;
-        }
-        const recover=Math.min(missing, effRecover);
-        const goldCost = (recover * 0.05).toFixed(0);
-        html+=`<div class="bd-row"><span class="bd-label">${i===0?'主将':'副将'}·${sq.genName}</span><span class="bd-val">${fmt(sq.troops)}/${fmt(cap)}（缺${fmt(missing)}）</span></div>`;
-        html+=`<div class="bd-row"><span class="bd-label">　本旬补员</span><span class="bd-val pos">+${fmt(recover)}兵（耗金${goldCost}）</span></div>`;
-        if(i<unit.squads.length-1) html+=`<div class="bd-sep"></div>`;
+        const { cap, missing, recover, goldCost, limit } = squads[i];
+        const limitLabel = sq._musterTarget ? '已集结上限' : '编制上限';
+        html += `<div class="bd-row"><span class="bd-label">${i===0?'主将':'副将'}·${sq.genName}</span><span class="bd-val">${fmt(sq.troops)}/${fmt(cap)}（${limitLabel}，缺${fmt(missing)}）</span></div>`;
+        html += `<div class="bd-row"><span class="bd-label">分队补员上限</span><span class="bd-val">${fmt(limit)}兵/旬</span></div>`;
+        html += `<div class="bd-row"><span class="bd-label">　本旬补员</span><span class="bd-val pos">+${fmt(recover)}兵（耗金${Number(goldCost.toFixed(2))}）</span></div>`;
+        if(i<unit.squads.length-1) html += `<div class="bd-sep"></div>`;
       });
     }
   }
@@ -701,11 +677,12 @@ function showFacBreakdown(e, type, fid){
     if(type==='storage') return b.storage - a.storage;
     return 0;
   });
-  // v45：城防+野战军饷分开计算
+  // 城防、野战和休整兵员的军饷分开显示。
   const totalGarrisonFac = cities.reduce((s,c)=>s+c.garrison,0);
   const garSalaryFac = Math.floor(totalGarrisonFac*GAR_SALARY_RATE);
   const unitSalaryFac = getFieldArmySalary(fid);
-  const salary = garSalaryFac + unitSalaryFac;  // 总军饷（兼容下方net计算）
+  const billetSalaryFac = getBilletSalary(fid);
+  const salary = garSalaryFac + unitSalaryFac + billetSalaryFac;
   let html = '';
 
   if(type==='food'){
@@ -746,6 +723,9 @@ function showFacBreakdown(e, type, fid){
     if(buffedGrossGold !== goldIncome) html += `<div class="bd-row"><span class="bd-label">加成后金产</span><span class="bd-val pos">+${fmt(buffedGrossGold)}/旬</span></div>`;
     html += `<div class="bd-row"><span class="bd-label">城防军饷</span><span class="bd-val neg">-${fmt(garSalaryFac)}/旬（城防${fmt(totalGarrisonFac)}兵×0.001）</span></div>`;
     html += `<div class="bd-row"><span class="bd-label">野战军饷</span><span class="bd-val neg">-${fmt(unitSalaryFac)}/旬（兵力×0.008，含维护费修正）</span></div>`;
+    if(billetSalaryFac > 0){
+      html += `<div class="bd-row"><span class="bd-label">屯田军饷</span><span class="bd-val neg">-${fmt(billetSalaryFac)}/旬（到达后按1/5计费）</span></div>`;
+    }
     if(postSalaryFac>0){
       html += `<div class="bd-row"><span class="bd-label">官职俸禄</span><span class="bd-val neg">-${fmt(postSalaryFac)}/旬</span></div>`;
       const posts = getFacPosts(fid);
@@ -899,6 +879,16 @@ function hideBreakdown(){
 }
 
 // ★ v136: 外交关系breakdown弹窗
+function formatDiploRelation(relation, status){
+  const rounded = Math.round(relation);
+  // Avoid rounding up to a still-locked market, trade or alliance threshold.
+  const trade = status !== 'enemy' && (rounded === 30 || rounded === 50);
+  if((trade || (status === 'neutral' && rounded === 75)) && relation < rounded){
+    return Math.min(rounded - 0.01, Number(relation.toFixed(2)));
+  }
+  return rounded;
+}
+
 function showDiploBreakdown(e, otherFid){
   e.stopPropagation();
   const tip = document.getElementById('bdTip');
@@ -910,7 +900,7 @@ function showDiploBreakdown(e, otherFid){
   const sc = {ally:'#1a7a3a', neutral:'#6b5530', enemy:'#c03030', vassal:'#8060c0'};
 
   let html = `<div class="bd-title">📜 对${getFactionDef(otherFid)?.name} · 外交关系</div>`;
-  html += `<div class="bd-row"><span class="bd-label">当前友好度</span><span class="bd-val" style="font-weight:700;color:${rel>=70?'#1a7a3a':rel>=40?'#6b5530':'#c03030'}">${Math.round(rel)}</span></div>`;
+  html += `<div class="bd-row"><span class="bd-label">当前友好度</span><span class="bd-val" style="font-weight:700;color:${rel>=70?'#1a7a3a':rel>=40?'#6b5530':'#c03030'}">${formatDiploRelation(rel, d.status)}</span></div>`;
   html += `<div class="bd-row"><span class="bd-label">当前状态</span><span class="bd-val" style="color:${sc[d.status]||'#6b5530'}">${sm[d.status]||d.status}</span></div>`;
 
   // 每旬自动漂移
@@ -1232,7 +1222,7 @@ function showPopBreakdown(e, cityId){
 function showUnitTip(e,unitId){
   const unit=G.units.find(u=>u.id===unitId);if(!unit)return;
   // ★ v134: 敌方伏兵不显示tooltip（理论上不会触发，因为SVG不渲染，但作为安全兜底）
-  if (unit.status === 'ambush' && unit.fac !== G.playerFac && !canSeeFactionData(G.playerFac, unit.fac)) return;
+  if (isEnemyAmbushHidden(unit)) return;
   const total=getUnitTroops(unit);
   const ap=calcUnitAP(unit);
   const troopType=getMainTroopType(unit);
@@ -1268,7 +1258,7 @@ function showUnitTip(e,unitId){
   // 同格其他部队
   const stackKey=hkey(unit.hq??0, unit.hr??0);
   const stackMates=G.units.filter(u=>{
-    return u.id!==unitId && hkey(u.hq??0, u.hr??0)===stackKey;
+    return u.id!==unitId && !isEnemyAmbushHidden(u) && hkey(u.hq??0, u.hr??0)===stackKey;
   });
 
   let tip=document.getElementById('_tip');

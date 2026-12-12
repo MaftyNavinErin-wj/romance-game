@@ -114,13 +114,17 @@ async function checkFieldSalary(page) {
     const row = [...document.querySelectorAll('#bdTip .bd-row')]
       .find(row => row.querySelector('.bd-label')?.textContent === '野战军饷');
     const salaryText = row.querySelector('.bd-val').textContent;
+    const billetText = [...document.querySelectorAll('#bdTip .bd-row')]
+      .find(row => row.querySelector('.bd-label')?.textContent === '屯田军饷')
+      .querySelector('.bd-val').textContent;
     const before = fac.res.gold;
     processUnitSalary();
-    return { salaryText, actual: before - fac.res.gold };
+    return { salaryText, billetText, actual: before - fac.res.gold };
   });
   console.log('#30', outcome);
-  assert.equal(outcome.actual, 75);
+  assert.equal(outcome.actual, 79);
   assert.match(outcome.salaryText, /^-75\/旬/);
+  assert.match(outcome.billetText, /^-4\/旬/);
 }
 
 async function checkGoldTaxes(page) {
@@ -158,8 +162,8 @@ async function checkGoldTaxes(page) {
   });
   console.log('#29', outcomes);
   const cases = [
-    [outcomes.attached, 1, [0, 123, 294], ['+0/旬', '+123/旬', '+294/旬']],
-    [outcomes.neutral, 0, [-1, 122, 293], ['-1/旬', '+122/旬', '+293/旬']],
+    [outcomes.attached, 1, [-4, 119, 290], ['-4/旬', '+119/旬', '+290/旬']],
+    [outcomes.neutral, 0, [-5, 118, 289], ['-5/旬', '+118/旬', '+289/旬']],
   ];
   for (const [outcome, tribute, actual, totals] of cases) {
     assert.deepEqual(outcome.map(row => row.actual), actual);
@@ -169,7 +173,7 @@ async function checkGoldTaxes(page) {
       row.details.tribute === (tribute ? '+1/旬' : null) &&
       row.payer.tribute === (tribute ? '-1/旬' : null)));
   }
-  assert.equal(outcomes.releasedCard, '+293/旬');
+  assert.equal(outcomes.releasedCard, '+289/旬');
 }
 
 async function checkUnitSupply(page) {

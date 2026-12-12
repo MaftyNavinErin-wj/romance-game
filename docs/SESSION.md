@@ -8,7 +8,7 @@
 
 ## 在做什么
 
-0 - 制作人统筹排期和交付，1 - 主程序直接管理 1.1 体检与 1.2 调试，3 - 主策划的太守更替首稿待拍板，设计台账见 [.workbuddy/design-mechanics/docs/MECHANISM_DESIGN.md](../.workbuddy/design-mechanics/docs/MECHANISM_DESIGN.md)，实施待本轮调试签收及用户批准；1.2 原 59 项及 #64、#65 和研究工期已签收，三项定案已实装，调试版 caa5afb 全套 123/123 通过，外置函数实际进入 3709/4244（87.4%），见 [上轮全量签收](memory/2026-12-06-r4-signoff.md)；[通使专项](memory/2026-12-07-envoy-save.md) 后，连续战斗五项修复及 13 项回归已在本地 debug/all@fb14aed 签收，驻地规则待 0、3 判定，见 [战斗验收记录](memory/2026-12-07-continuous-battles.md)。最新本地签收 `debug/all@83063aa`，新增七项战斗与继位修复，130/130 通过，外置函数实际进入 3,741/4,248（88.1%），见 [验收及未覆盖项](memory/2026-12-07-raid-queue-succession.md)。桌面 main 为 9b502a3。
+主程序已签收第 8 至 19 轮调试（游戏及测试 `5e46c2b`，验收记录 `6ba2e73`），见[第八轮](memory/2026-12-11-long-campaigns.md)、[第九轮](memory/2026-12-11-branch-audit.md)与[后十轮](memory/2026-12-12-series.md)。247 项回归通过，跨版本千旬长测 999/1,000 局通过。214 种子 592 无人继位及驻地规则待制作人与主策划判定，行军点击插桩超时由主程序跟踪。主美术的襄阳「晨岚」样区在 `art/corridor-playtest@1f92806` 独立试制，太守更替方案待用户拍板。
 
 ## 已定（制作人认可，可作为实现依据）
 

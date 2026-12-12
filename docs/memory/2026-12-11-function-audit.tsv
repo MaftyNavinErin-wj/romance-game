@@ -1,0 +1,512 @@
+上轮位置	名称	上轮记录	代码路径或触发条件	复核位置	157个自动用例内	命中用例示例
+src/data/events.js:145:11	effect	0次	事件选项及任职状态判断	145:11	已进入	tests/audit/full/r8-events.cjs
+src/data/events.js:222:5	aiChoose	0次	事件选项及任职状态判断	222:5	已进入	tests/audit/full/r8-events.cjs
+src/data/events.js:241:91	<anonymous>	0次	事件选项及任职状态判断	241:91	已进入	tests/audit/full/r8-events.cjs
+src/data/events.js:295:5	aiChoose	0次	玩家事件快进自动选择	295:5	已进入	tests/audit/full/r8-events.cjs
+src/data/events.js:708:5	aiChoose	0次	玩家事件快进自动选择	708:5	已进入	tests/audit/full/r8-events.cjs
+src/data/events.js:786:5	aiChoose	0次	玩家事件快进自动选择	786:5	已进入	tests/audit/full/r8-events.cjs
+src/data/events.js:834:15	<anonymous>	0次	低金豪族事件，本地太守候选排序及研究主持冲突	834:15	已进入	tests/audit/full/r8-events.cjs
+src/data/events.js:863:35	<anonymous>	0次	低金豪族事件，本地太守候选排序及研究主持冲突	863:35	已进入	tests/audit/full/r8-events.cjs
+src/data/events.js:1434:59	<anonymous>	0次	三分天下与近期城池易手	1434:59	已进入	tests/audit/full/r8-events.cjs
+src/data/events.js:1484:5	aiChoose	0次	三分天下与近期城池易手	1484:5	已进入	tests/audit/full/r8-events.cjs
+src/data/events.js:1673:5	narrative	0次	献帝归属与玩家选项	1673:5	已进入	tests/audit/full/r8-events.cjs
+src/data/events.js:1688:11	effect	0次	献帝归属与玩家选项	1688:11	已进入	tests/audit/full/r8-events.cjs
+src/data/events.js:1699:11	effect	0次	献帝归属与玩家选项	1699:11	已进入	tests/audit/full/r8-events.cjs
+src/data/events.js:1830:5	aiChoose	0次	献帝归属与玩家选项	1830:5	已进入	tests/audit/full/r8-events.cjs
+src/data/events.js:2114:5	narrative	0次	水灾或围城选项的实际对象	2114:5	已进入	tests/audit/full/r8-events.cjs
+src/data/events.js:2142:11	effect	0次	水灾或围城选项的实际对象	2142:11	已进入	tests/audit/full/r8-events.cjs
+src/data/events.js:2144:43	<anonymous>	无匹配范围	水灾或围城选项的实际对象	2144:43	已进入	tests/audit/full/r8-events.cjs
+src/data/events.js:2312:5	narrative	0次	围城叙事定位目标部队	2312:5	已进入	tests/audit/full/r8-events.cjs
+src/data/events.js:2314:30	<anonymous>	无匹配范围	围城叙事定位目标部队	2314:30	已进入	tests/audit/full/r8-events.cjs
+src/data/cities.js:48:1	isQingxu	0次	臧霸补员，最近己方城位于青徐	48:1	已进入	tests/scenario_advance.js
+src/core/scenario_accessors.js:70:1	getPlayableFactions	0次	未见生产调用，剧本接口	70:1	未进入
+src/core/scenario_accessors.js:74:1	isPlayableFaction	0次	未见生产调用，剧本接口	74:1	未进入
+src/core/scenario_accessors.js:90:1	getAllFactionIdentities	0次	未见生产调用，剧本接口	90:1	未进入
+src/core/scenario_accessors.js:119:1	getWildGenMeta	0次	剧本物化前的在野人物元数据回退	119:1	未进入
+src/core/hubs.js:136:67	<anonymous>	0次	旬推进检查允诺授官	136:67	未进入
+src/core/hubs.js:138:67	<anonymous>	0次	旬推进检查允诺授官	138:67	未进入
+src/core/hubs.js:140:23	<anonymous>	0次	降将编入部队的承诺	140:23	未进入
+src/core/hubs.js:140:55	<anonymous>	无匹配范围	降将编入部队的承诺	140:55	未进入
+src/core/claude_ai.js:167:32	<anonymous>	0次	失城记录和进攻方向预警	167:32	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:215:51	<anonymous>	0次	失城记录和进攻方向预警	215:51	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:216:22	<anonymous>	0次	失城记录和进攻方向预警	216:22	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:225:32	<anonymous>	0次	失城记录和进攻方向预警	225:32	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:367:38	<anonymous>	0次	已有建筑排队	367:38	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:439:1	_recordWarJournal	0次	战争日志及战略决策时点	439:1	已进入	tests/audit/full/r8-ai-claims.cjs
+src/core/claude_ai.js:461:28	<anonymous>	0次	战争日志及战略决策时点	461:28	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:463:48	<anonymous>	0次	战争日志及战略决策时点	463:48	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:475:1	_buildDeltaSnapshot	0次	战术摘要中的军队、情报、建筑或日志筛选	475:1	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:480:51	<anonymous>	无匹配范围	战术摘要中的军队、情报、建筑或日志筛选	480:51	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:481:34	<anonymous>	无匹配范围	战术摘要中的军队、情报、建筑或日志筛选	481:34	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:484:34	<anonymous>	无匹配范围	战术摘要中的军队、情报、建筑或日志筛选	484:34	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:495:20	<anonymous>	无匹配范围	战术摘要中的军队、情报、建筑或日志筛选	495:20	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:503:19	<anonymous>	无匹配范围	战术摘要中的军队、情报、建筑或日志筛选	503:19	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:513:20	<anonymous>	无匹配范围	战术摘要中的军队、情报、建筑或日志筛选	513:20	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:514:34	<anonymous>	无匹配范围	战术摘要中的军队、情报、建筑或日志筛选	514:34	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:525:47	<anonymous>	无匹配范围	战术摘要中的军队、情报、建筑或日志筛选	525:47	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:533:29	<anonymous>	无匹配范围	战术摘要中的军队、情报、建筑或日志筛选	533:29	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:542:42	<anonymous>	无匹配范围	战术摘要中的军队、情报、建筑或日志筛选	542:42	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:545:49	<anonymous>	无匹配范围	战术摘要中的军队、情报、建筑或日志筛选	545:49	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:545:79	<anonymous>	无匹配范围	同旬失城强制战略决策，跳过战术快照	545:79	未进入
+src/core/claude_ai.js:546:53	<anonymous>	无匹配范围	战术摘要中的军队、情报、建筑或日志筛选	546:53	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:546:84	<anonymous>	无匹配范围	战术摘要中的军队、情报、建筑或日志筛选	546:84	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:554:21	<anonymous>	无匹配范围	战术摘要中的军队、情报、建筑或日志筛选	554:21	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:558:61	<anonymous>	无匹配范围	战术摘要中的军队、情报、建筑或日志筛选	558:61	未进入
+src/core/claude_ai.js:558:112	<anonymous>	无匹配范围	战术摘要中的军队、情报、建筑或日志筛选	558:112	未进入
+src/core/claude_ai.js:559:24	<anonymous>	无匹配范围	战术摘要中的军队、情报、建筑或日志筛选	559:24	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:560:41	<anonymous>	无匹配范围	战术摘要中的军队、情报、建筑或日志筛选	560:41	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:573:1	_tacticalSystemPrompt	0次	战术摘要中的军队、情报、建筑或日志筛选	573:1	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:676:59	<anonymous>	0次	战略摘要中的队列、前线、侦察或挖角名单	676:59	未进入
+src/core/claude_ai.js:677:48	<anonymous>	0次	战略摘要中的队列、前线、侦察或挖角名单	677:48	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:686:39	<anonymous>	0次	战略摘要中的队列、前线、侦察或挖角名单	686:39	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:722:24	<anonymous>	0次	战略摘要中的队列、前线、侦察或挖角名单	722:24	未进入
+src/core/claude_ai.js:730:68	<anonymous>	无匹配范围	战略摘要中的队列、前线、侦察或挖角名单	730:68	未进入
+src/core/claude_ai.js:734:22	<anonymous>	0次	战略摘要中的队列、前线、侦察或挖角名单	734:22	未进入
+src/core/claude_ai.js:867:66	<anonymous>	0次	战略摘要中的队列、前线、侦察或挖角名单	867:66	未进入
+src/core/claude_ai.js:867:117	<anonymous>	0次	战略摘要中的队列、前线、侦察或挖角名单	867:117	未进入
+src/core/claude_ai.js:884:69	<anonymous>	0次	核实AI 战略摘要中的挖角名单	885:13	已进入	tests/audit/full/r8-poach.cjs
+src/core/claude_ai.js:884:103	<anonymous>	0次	原挖角忠诚检查合入共用资格判断，无独立 map 回调	合入 885:13	已合并，未计命中
+src/core/claude_ai.js:901:50	<anonymous>	0次	兼容旧 _log，当前日志写 G.logs	899:50	未进入
+src/core/claude_ai.js:901:75	<anonymous>	0次	兼容旧 _log，当前日志写 G.logs	899:75	未进入
+src/core/claude_ai.js:914:54	<anonymous>	0次	战略摘要读取战争日志	912:54	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:1332:1	callClaudeArtifact	0次	控制台诊断或本地模拟请求	1330:1	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:1405:1	testClaudeAI	0次	控制台诊断或本地模拟请求	1403:1	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:1423:34	<anonymous>	无匹配范围	控制台诊断或本地模拟请求	1421:34	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:1429:1	inspectState	0次	控制台诊断或本地模拟请求	1427:1	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/claude_ai.js:1436:1	setClaudeKey	0次	控制台诊断或本地模拟请求	1434:1	已进入	tests/audit/full/r8-ai-offline.cjs
+src/core/tick.js:199:46	<anonymous>	0次	外部 AI 请求超时回调	199:46	未进入
+src/core/tick.js:516:49	<anonymous>	0次	士族逼宫拖延后持续降低忠诚	516:49	未进入
+src/core/tick.js:523:23	<anonymous>	无匹配范围	士族逼宫拖延后持续降低忠诚	523:23	未进入
+src/core/tick.js:525:44	<anonymous>	无匹配范围	士族逼宫拖延后持续降低忠诚	525:44	未进入
+src/core/tick.js:668:43	<anonymous>	0次	快进待选事件，跳过禁用选项	668:43	已进入	tests/death_hook.js
+src/core/tick.js:715:43	<anonymous>	0次	动画队列异常回调	715:43	未进入
+src/core/map.js:865:1	pointInPoly	0次	未见生产调用，旧多边形检测	865:1	未进入
+src/core/map.js:866:37	<anonymous>	无匹配范围	未见生产调用，旧多边形检测	866:37	未进入
+src/core/map.js:919:22	sampleLine	0次	SVG 直线段兼容，当前河流路径用曲线	919:22	未进入
+src/chains/gentry.js:277:61	<anonymous>	0次	县份额总和偏差超过 0.001，初始化矫正	277:61	未进入
+src/chains/gentry.js:478:40	<anonymous>	0次	旧数据缺县时重建和归一化	478:40	未进入
+src/chains/gentry.js:483:44	<anonymous>	0次	旧数据缺县时重建和归一化	483:44	未进入
+src/chains/gentry.js:484:59	<anonymous>	0次	旧数据缺县时重建和归一化	484:59	未进入
+src/chains/gentry.js:657:24	<anonymous>	0次	豪族开城时守军少于 200	665:24	未进入
+src/chains/politics.js:375:1	getQualifiedStates	0次	未见生产调用，旧州资格查询	375:1	未进入
+src/chains/politics.js:377:37	<anonymous>	无匹配范围	未见生产调用，旧州资格查询	377:37	未进入
+src/chains/politics.js:426:47	<anonymous>	0次	多州同分按人口决胜	426:47	未进入
+src/chains/politics.js:427:47	<anonymous>	0次	多州同分按人口决胜	427:47	未进入
+src/chains/politics.js:526:35	<anonymous>	0次	阶段叙事，多个合格州或排除小州	526:35	未进入
+src/chains/politics.js:540:61	<anonymous>	0次	阶段叙事，多个合格州或排除小州	540:61	未进入
+src/chains/politics.js:1108:51	<anonymous>	0次	规则 AI 称帝与其他势力城数比较	1108:51	未进入
+src/chains/politics.js:1109:61	<anonymous>	0次	规则 AI 称帝与其他势力城数比较	1109:61	未进入
+src/chains/politics.js:1109:77	<anonymous>	0次	规则 AI 称帝与其他势力城数比较	1109:77	未进入
+src/chains/politics.js:1109:111	<anonymous>	无匹配范围	规则 AI 称帝与其他势力城数比较	1109:111	未进入
+src/chains/politics.js:1118:1	_execEnthrone	0次	离线 AI 称帝、任免或研究前置条件	1118:1	已进入	tests/audit/full/r8-ai-orders.cjs
+src/chains/politics.js:1132:1	_execAppointPost	0次	离线 AI 称帝、任免或研究前置条件	1132:1	已进入	tests/audit/full/r8-ai-orders.cjs
+src/chains/politics.js:1137:44	<anonymous>	无匹配范围	离线 AI 称帝、任免或研究前置条件	1137:44	已进入	tests/audit/full/r8-ai-orders.cjs
+src/chains/politics.js:1139:34	<anonymous>	无匹配范围	离线 AI 称帝、任免或研究前置条件	1139:34	已进入	tests/audit/full/r8-ai-orders.cjs
+src/chains/politics.js:1150:65	<anonymous>	无匹配范围	离线 AI 称帝、任免或研究前置条件	1150:65	已进入	tests/audit/full/r8-ai-orders.cjs
+src/chains/politics.js:1151:31	<anonymous>	无匹配范围	离线 AI 称帝、任免或研究前置条件	1151:31	已进入	tests/audit/full/r8-ai-orders.cjs
+src/chains/politics.js:1158:1	_execDismissPost	0次	离线 AI 称帝、任免或研究前置条件	1158:1	已进入	tests/audit/full/r8-ai-dismiss.cjs
+src/chains/politics.js:1179:25	<anonymous>	0次	离线 AI 称帝、任免或研究前置条件	1179:25	未进入
+src/chains/diplomacy.js:354:1	diploAlly	0次	玩家结盟、准备宣称或解盟	354:1	已进入	tests/audit/full/r8-diplo-ui.cjs
+src/chains/diplomacy.js:390:1	startClaimPrepUI	0次	玩家结盟、准备宣称或解盟	390:1	已进入	tests/audit/full/r8-diplo-ui.cjs
+src/chains/diplomacy.js:411:1	diploBreakAlliance	0次	玩家结盟、准备宣称或解盟	411:1	已进入	tests/audit/full/r8-diplo-ui.cjs
+src/chains/diplomacy.js:421:67	<anonymous>	无匹配范围	玩家结盟、准备宣称或解盟	421:67	已进入	tests/audit/full/r8-diplo-ui.cjs
+src/chains/diplomacy.js:473:1	_execDeclareWar	0次	AI 宣战和结盟	473:1	已进入	tests/audit/full/r8-ai-claims.cjs
+src/chains/diplomacy.js:508:1	_execProposeAlliance	0次	AI 宣战和结盟	512:1	已进入	tests/audit/full/r8-ai-costs.cjs
+src/chains/diplomacy.js:733:40	<anonymous>	0次	规则 AI 选择弱宣称	737:40	未进入
+src/chains/diplomacy.js:863:1	_applyDriveWolfWar	0次	驱虎吞狼成功使两方交战	867:1	已进入	tests/audit/full/r8-ai-costs.cjs
+src/chains/diplomacy.js:901:1	stratDriveWolf	0次	驱虎吞狼成功使两方交战	905:1	已进入	tests/audit/full/r8-diplo-ui.cjs
+src/chains/diplomacy.js:996:54	<anonymous>	0次	流言未指定城时回退人口排序	1000:54	未进入
+src/chains/diplomacy.js:1012:1	stratScout	0次	细作邻接及重复侦察	1016:1	已进入	tests/audit/full/r8-diplo-ui.cjs
+src/chains/diplomacy.js:1024:51	<anonymous>	无匹配范围	细作邻接及重复侦察	1028:51	已进入	tests/audit/full/r8-diplo-ui.cjs
+src/chains/diplomacy.js:1025:31	<anonymous>	无匹配范围	细作邻接及重复侦察	1029:31	已进入	tests/audit/full/r8-diplo-ui.cjs
+src/chains/diplomacy.js:1028:32	<anonymous>	无匹配范围	细作邻接及重复侦察	1032:32	未进入
+src/chains/diplomacy.js:1123:26	<anonymous>	0次	通使情报和首都揭雾	1127:26	未进入
+src/chains/diplomacy.js:1161:31	<anonymous>	0次	通使情报和首都揭雾	1165:31	未进入
+src/chains/diplomacy.js:1465:1	checkBloodFeud	0次	处决触发血仇、逐旬衰减	1469:1	已进入	tests/audit/full/r8-ruler.cjs
+src/chains/diplomacy.js:1478:39	<anonymous>	0次	处决触发血仇、逐旬衰减	1482:39	未进入
+src/chains/diplomacy.js:1840:1	_execBreakAlliance	0次	离线 AI 外交和计谋指令	1848:1	已进入	tests/audit/full/r8-ai-costs.cjs
+src/chains/diplomacy.js:1854:1	_execDiploGift	0次	离线 AI 外交和计谋指令	1862:1	已进入	tests/audit/full/r8-ai-faction-targets.cjs
+src/chains/diplomacy.js:1871:1	_execDiploArmistice	0次	离线 AI 外交和计谋指令	1879:1	已进入	tests/audit/full/r8-ai-costs.cjs
+src/chains/diplomacy.js:1893:1	_execStartClaim	0次	离线 AI 外交和计谋指令	1901:1	已进入	tests/audit/full/r8-ai-claims.cjs
+src/chains/diplomacy.js:1903:1	_execDemandVassal	0次	离线 AI 外交和计谋指令	1911:1	已进入	tests/audit/full/r8-ai-vassal.cjs
+src/chains/diplomacy.js:1910:1	_execSubmitVassal	0次	离线 AI 外交和计谋指令	1917:1	已进入	tests/audit/full/r8-ai-vassal.cjs
+src/chains/diplomacy.js:1917:1	_execReleaseVassal	0次	离线 AI 外交和计谋指令	1923:1	已进入	tests/audit/full/r8-ai-vassal.cjs
+src/chains/diplomacy.js:1926:1	_execSchemeDriveWolf	0次	离线 AI 外交和计谋指令	1931:1	已进入	tests/audit/full/r8-ai-costs.cjs
+src/chains/diplomacy.js:1947:1	_execSchemeTwoTigers	0次	离线 AI 外交和计谋指令	1952:1	已进入	tests/audit/full/r8-ai-costs.cjs
+src/chains/diplomacy.js:1967:1	_execSchemeSpy	0次	离线 AI 外交和计谋指令	1972:1	已进入	tests/audit/full/r8-ai-costs.cjs
+src/chains/diplomacy.js:1978:52	<anonymous>	无匹配范围	离线 AI 外交和计谋指令	1983:52	已进入	tests/audit/full/r8-ai-costs.cjs
+src/chains/diplomacy.js:1979:42	<anonymous>	无匹配范围	离线 AI 外交和计谋指令	1984:42	已进入	tests/audit/full/r8-ai-costs.cjs
+src/chains/diplomacy.js:2002:100	<anonymous>	0次	离线 AI 外交和计谋指令	2007:100	未进入
+src/chains/diplomacy.js:2017:1	_execSchemeScout	0次	离线 AI 外交和计谋指令	2022:1	已进入	tests/audit/full/r8-ai-costs.cjs
+src/chains/diplomacy.js:2027:51	<anonymous>	无匹配范围	离线 AI 外交和计谋指令	2032:51	已进入	tests/audit/full/r8-ai-costs.cjs
+src/chains/diplomacy.js:2028:31	<anonymous>	无匹配范围	离线 AI 外交和计谋指令	2033:31	已进入	tests/audit/full/r8-ai-costs.cjs
+src/chains/diplomacy.js:2029:86	<anonymous>	无匹配范围	离线 AI 外交和计谋指令	2034:86	未进入
+src/chains/diplomacy.js:2030:35	<anonymous>	无匹配范围	离线 AI 外交和计谋指令	2035:35	未进入
+src/chains/economy.js:718:1	_getDeployedGensForMorale	0次	未见生产调用，旧士气查询	718:1	未进入
+src/chains/economy.js:721:21	<anonymous>	无匹配范围	未见生产调用，旧士气查询	721:21	未进入
+src/chains/economy.js:721:41	<anonymous>	无匹配范围	未见生产调用，旧士气查询	721:41	未进入
+src/chains/economy.js:1503:29	<anonymous>	0次	通商已侦察目标去重	1503:29	未进入
+src/chains/economy.js:1690:32	<anonymous>	0次	建造受地域标签限制的建筑	1690:32	未进入
+src/chains/economy.js:1723:1	setPolicy	0次	玩家补员、徭役或取消长期补给	1723:1	已进入	tests/audit/full/r8-econ-orders.cjs
+src/chains/economy.js:1725:58	<anonymous>	无匹配范围	玩家补员、徭役或取消长期补给	1725:58	已进入	tests/audit/full/r8-econ-orders.cjs
+src/chains/economy.js:1726:25	<anonymous>	无匹配范围	玩家补员、徭役或取消长期补给	1726:25	已进入	tests/audit/full/r8-econ-orders.cjs
+src/chains/economy.js:1738:1	setCorvee	0次	玩家补员、徭役或取消长期补给	1738:1	已进入	tests/audit/full/r8-econ-orders.cjs
+src/chains/economy.js:1740:61	<anonymous>	无匹配范围	玩家补员、徭役或取消长期补给	1740:61	已进入	tests/audit/full/r8-econ-orders.cjs
+src/chains/economy.js:1741:24	<anonymous>	无匹配范围	玩家补员、徭役或取消长期补给	1741:24	已进入	tests/audit/full/r8-econ-orders.cjs
+src/chains/economy.js:1752:1	cancelSupplyLine	0次	玩家补员、徭役或取消长期补给	1752:1	已进入	tests/audit/full/r8-econ-supply.cjs
+src/chains/economy.js:1794:1	_execBuild	0次	离线 AI 建设、税率、徭役与补给指令	1794:1	已进入	tests/audit/full/r8-ai-costs.cjs
+src/chains/economy.js:1803:36	<anonymous>	无匹配范围	离线 AI 建设、税率、徭役与补给指令	1803:36	已进入	tests/audit/full/r8-ai-costs.cjs
+src/chains/economy.js:1804:50	<anonymous>	无匹配范围	离线 AI 建设、税率、徭役与补给指令	1804:50	未进入
+src/chains/economy.js:1829:109	<anonymous>	0次	离线 AI 建设、税率、徭役与补给指令	1829:109	未进入
+src/chains/economy.js:1836:1	_execSetCorvee	0次	离线 AI 建设、税率、徭役与补给指令	1836:1	已进入	tests/audit/full/r8-ai-offline.cjs
+src/chains/economy.js:1838:20	<anonymous>	无匹配范围	离线 AI 建设、税率、徭役与补给指令	1838:20	已进入	tests/audit/full/r8-ai-offline.cjs
+src/chains/economy.js:1838:124	<anonymous>	无匹配范围	离线 AI 建设、税率、徭役与补给指令	1838:124	未进入
+src/chains/economy.js:1840:63	<anonymous>	无匹配范围	离线 AI 建设、税率、徭役与补给指令	1840:63	已进入	tests/audit/full/r8-ai-offline.cjs
+src/chains/economy.js:1861:1	_execToggleResupply	0次	离线 AI 建设、税率、徭役与补给指令	1861:1	已进入	tests/audit/full/r8-ai-costs.cjs
+src/chains/event.js:394:31	<anonymous>	0次	快进无可用首选时回退首个可选项	394:31	未进入
+src/chains/military.js:2271:23	<anonymous>	0次	AI 解散不足 100 人的部队	2273:23	已进入	tests/rules/sequence.cjs 214 rules-A 4
+src/chains/military.js:2272:37	<anonymous>	无匹配范围	AI 解散不足 100 人的部队	2274:37	已进入	tests/rules/sequence.cjs 214 rules-A 4
+src/chains/military.js:2275:43	<anonymous>	0次	AI 解散不足 100 人的部队	2277:43	已进入	tests/rules/sequence.cjs 214 rules-A 4
+src/chains/military.js:2276:30	<anonymous>	0次	AI 解散不足 100 人的部队	2278:30	已进入	tests/rules/sequence.cjs 214 rules-A 4
+src/chains/military.js:2622:29	<anonymous>	0次	AI 征兵比较多个通用屯田项	2624:29	未进入
+src/chains/military.js:2977:5	effect	0次	武将技能实算或属县王佐加成	2979:5	已进入	tests/audit/full/r8-battle-skill-matrix.cjs
+src/chains/military.js:2997:5	effect	0次	武将技能实算或属县王佐加成	2999:5	已进入	tests/audit/full/r8-battle-skill-matrix.cjs
+src/chains/military.js:3010:5	effect	0次	武将技能实算或属县王佐加成	3012:5	未进入
+src/chains/military.js:3016:5	effect	0次	武将技能实算或属县王佐加成	3018:5	已进入	tests/audit/full/r8-battle-skill-matrix.cjs
+src/chains/military.js:3021:5	effect	0次	武将技能实算或属县王佐加成	3023:5	已进入	tests/audit/full/r8-battle-skill-matrix.cjs
+src/chains/military.js:3024:5	effect	0次	武将技能实算或属县王佐加成	3026:5	已进入	tests/audit/full/r8-battle-skill-matrix.cjs
+src/chains/military.js:3027:5	effect	0次	武将技能实算或属县王佐加成	3029:5	已进入	tests/audit/full/r8-battle-skill-matrix.cjs
+src/chains/military.js:3030:5	effect	0次	武将技能实算或属县王佐加成	3032:5	已进入	tests/audit/full/r8-battle-naval-skills.cjs
+src/chains/military.js:3033:5	effect	0次	武将技能实算或属县王佐加成	3035:5	已进入	tests/audit/full/r8-battle-naval-skills.cjs
+src/chains/military.js:3044:5	effect	0次	武将技能实算或属县王佐加成	3046:5	已进入	tests/audit/full/r8-battle-deng-ai.cjs
+src/chains/military.js:3047:5	effect	0次	武将技能实算或属县王佐加成	3049:5	已进入	tests/audit/full/r8-battle-deng-ai.cjs
+src/chains/military.js:3050:5	effect	0次	武将技能实算或属县王佐加成	3052:5	已进入	tests/audit/full/r8-battle-skill-matrix.cjs
+src/chains/military.js:3053:5	effect	0次	武将技能实算或属县王佐加成	3055:5	已进入	tests/audit/full/r8-battle-skill-matrix.cjs
+src/chains/military.js:3056:5	effect	0次	武将技能实算或属县王佐加成	3058:5	已进入	tests/audit/full/r8-battle-skill-matrix.cjs
+src/chains/military.js:3070:35	<anonymous>	0次	待设计，曹洪技能影响全队还是曹操分队	3072:35	未进入
+src/chains/military.js:3072:5	effect	0次	待设计，曹洪技能影响全队还是曹操分队	3074:5	未进入
+src/chains/military.js:3082:5	effect	0次	行军 AP 技能	3084:5	已进入	tests/audit/full/r8-battle-skill-matrix.cjs
+src/chains/military.js:3835:38	<anonymous>	0次	势力连续欠饷超过门槛	3837:38	未进入
+src/chains/military.js:3835:62	<anonymous>	0次	势力连续欠饷超过门槛	3837:62	未进入
+src/chains/military.js:4052:1	squadCP	0次	未见生产调用，旧版战力估算	4054:1	未进入
+src/chains/military.js:4111:1	calcCombatPower	0次	未见生产调用，旧版战力估算	4113:1	未进入
+src/chains/military.js:4824:18	calcCP	0次	未见生产调用，旧版战力估算	4826:18	未进入
+src/chains/military.js:4825:18	<anonymous>	无匹配范围	未见生产调用，旧版战力估算	4827:18	未进入
+src/chains/military.js:4883:23	<anonymous>	0次	张苞两侧士气	4896:23	未进入
+src/chains/military.js:4883:45	<anonymous>	无匹配范围	张苞两侧士气	4896:45	未进入
+src/chains/military.js:4887:23	<anonymous>	0次	张苞两侧士气	4900:23	未进入
+src/chains/military.js:4887:45	<anonymous>	无匹配范围	张苞两侧士气	4900:45	未进入
+src/chains/military.js:4925:19	<anonymous>	0次	贺齐山林作战	4938:19	未进入
+src/chains/military.js:4925:41	<anonymous>	无匹配范围	贺齐山林作战	4938:41	未进入
+src/chains/military.js:4931:3	applyPangde	0次	庞德兵力悬殊或王朗临时士气	4944:3	已进入	tests/audit/full/r8-battle-skill-matrix.cjs
+src/chains/military.js:4932:36	<anonymous>	无匹配范围	庞德兵力悬殊或王朗临时士气	4945:36	已进入	tests/audit/full/r8-battle-skill-matrix.cjs
+src/chains/military.js:4933:39	<anonymous>	无匹配范围	庞德兵力悬殊或王朗临时士气	4946:39	已进入	tests/audit/full/r8-battle-skill-matrix.cjs
+src/chains/military.js:4935:22	<anonymous>	无匹配范围	庞德兵力悬殊或王朗临时士气	4948:22	已进入	tests/audit/full/r8-battle-skill-matrix.cjs
+src/chains/military.js:4935:44	<anonymous>	无匹配范围	庞德兵力悬殊或王朗临时士气	4948:44	已进入	tests/audit/full/r8-battle-skill-matrix.cjs
+src/chains/military.js:4960:3	applyWanglangDebuff	0次	庞德兵力悬殊或王朗临时士气	4973:3	已进入	tests/audit/full/r8-battle-temporary-morale.cjs
+src/chains/military.js:4962:20	<anonymous>	无匹配范围	庞德兵力悬殊或王朗临时士气	4975:20	已进入	tests/audit/full/r8-battle-temporary-morale.cjs
+src/chains/military.js:4962:42	<anonymous>	无匹配范围	庞德兵力悬殊或王朗临时士气	4975:42	已进入	tests/audit/full/r8-battle-temporary-morale.cjs
+src/chains/military.js:4979:26	<anonymous>	0次	全琮或陈宫多部队协同	4992:26	未进入
+src/chains/military.js:4994:26	<anonymous>	0次	全琮或陈宫多部队协同	5007:26	未进入
+src/chains/military.js:5208:34	<anonymous>	0次	王朗临时效果恢复（改至战果前）	5156:34	已进入	tests/audit/full/r8-battle-temporary-morale.cjs
+src/chains/military.js:5434:1	canRetreat	0次	未见生产调用，旧撤退接口	5443:1	未进入
+src/chains/military.js:5560:41	<anonymous>	0次	撤退候选格被占用	5569:41	未进入
+src/chains/military.js:5889:43	<anonymous>	0次	攻城武将刘晔、徐盛、文聘的条件	5887:43	未进入
+src/chains/military.js:5889:65	<anonymous>	无匹配范围	攻城武将刘晔、徐盛、文聘的条件	5887:65	未进入
+src/chains/military.js:5896:25	<anonymous>	0次	攻城武将刘晔、徐盛、文聘的条件	5894:25	未进入
+src/chains/military.js:5896:47	<anonymous>	无匹配范围	攻城武将刘晔、徐盛、文聘的条件	5894:47	未进入
+src/chains/military.js:5904:23	<anonymous>	0次	攻城武将刘晔、徐盛、文聘的条件	5902:23	已进入	tests/death_hook.js
+src/chains/military.js:5904:45	<anonymous>	无匹配范围	攻城武将刘晔、徐盛、文聘的条件	5902:45	已进入	tests/death_hook.js
+src/chains/military.js:6445:34	<anonymous>	0次	AI 伏击战前位置	6444:34	未进入
+src/chains/military.js:7351:1	cancelSiege	0次	玩家撤围或发起移动	7350:1	已进入	tests/audit/full/r8-econ-orders.cjs
+src/chains/military.js:7352:29	<anonymous>	无匹配范围	玩家撤围或发起移动	7351:29	已进入	tests/audit/full/r8-econ-orders.cjs
+src/chains/military.js:7366:1	startMoveFromPanel	0次	玩家撤围或发起移动	7365:1	未进入
+src/chains/military.js:7367:24	<anonymous>	无匹配范围	玩家撤围或发起移动	7366:24	未进入
+src/chains/military.js:7431:29	<anonymous>	0次	非玩家出城支路，现有入口限定玩家	7430:29	未进入
+src/chains/military.js:7431:51	<anonymous>	无匹配范围	非玩家出城支路，现有入口限定玩家	7430:51	未进入
+src/chains/military.js:7432:48	<anonymous>	0次	非玩家出城支路，现有入口限定玩家	7431:48	未进入
+src/chains/military.js:7434:29	<anonymous>	0次	非玩家出城支路，现有入口限定玩家	7433:29	未进入
+src/chains/military.js:7435:24	<anonymous>	无匹配范围	非玩家出城支路，现有入口限定玩家	7434:24	未进入
+src/chains/military.js:7436:24	<anonymous>	无匹配范围	非玩家出城支路，现有入口限定玩家	7435:24	未进入
+src/chains/military.js:7507:1	cancelSpecialStatus	0次	玩家取消特殊状态或解散	7506:1	已进入	tests/audit/full/r8-econ-orders.cjs
+src/chains/military.js:7508:24	<anonymous>	无匹配范围	玩家取消特殊状态或解散	7507:24	已进入	tests/audit/full/r8-econ-orders.cjs
+src/chains/military.js:7530:1	disbandUnit	0次	玩家取消特殊状态或解散	7529:1	已进入	tests/audit/full/r8-econ-orders.cjs
+src/chains/military.js:7530:48	<anonymous>	无匹配范围	玩家取消特殊状态或解散	7529:48	已进入	tests/audit/full/r8-econ-orders.cjs
+src/chains/military.js:7530:129	<anonymous>	无匹配范围	玩家取消特殊状态或解散	7529:129	已进入	tests/audit/full/r8-econ-orders.cjs
+src/chains/military.js:7530:165	<anonymous>	无匹配范围	玩家取消特殊状态或解散	7529:165	已进入	tests/audit/full/r8-econ-orders.cjs
+src/chains/military.js:7530:400	<anonymous>	无匹配范围	玩家取消特殊状态或解散	7529:400	已进入	tests/audit/full/r8-econ-orders.cjs
+src/chains/military.js:7530:455	<anonymous>	无匹配范围	玩家取消特殊状态或解散	7529:455	已进入	tests/audit/full/r8-econ-orders.cjs
+src/chains/military.js:7547:1	_execMove	0次	离线 AI 移动、编制、扎营或补员命令	7546:1	已进入	tests/audit/full/r8-ai-camp.cjs
+src/chains/military.js:7549:118	<anonymous>	无匹配范围	离线 AI 移动、编制、扎营或补员命令	7548:118	未进入
+src/chains/military.js:7549:138	<anonymous>	无匹配范围	离线 AI 移动、编制、扎营或补员命令	7548:138	未进入
+src/chains/military.js:7549:154	<anonymous>	无匹配范围	离线 AI 移动、编制、扎营或补员命令	7548:154	未进入
+src/chains/military.js:7570:1	_execRecruit	0次	离线 AI 移动、编制、扎营或补员命令	7569:1	已进入	tests/audit/full/r8-ai-recruit.cjs
+src/chains/military.js:7576:22	<anonymous>	无匹配范围	离线 AI 移动、编制、扎营或补员命令	7575:22	已进入	tests/audit/full/r8-ai-recruit.cjs
+src/chains/military.js:7580:49	<anonymous>	无匹配范围	离线 AI 移动、编制、扎营或补员命令	7579:49	未进入
+src/chains/military.js:7583:40	<anonymous>	无匹配范围	离线 AI 移动、编制、扎营或补员命令	7582:40	未进入
+src/chains/military.js:7587:13	<anonymous>	无匹配范围	离线 AI 移动、编制、扎营或补员命令	7586:13	未进入
+src/chains/military.js:7593:36	<anonymous>	无匹配范围	离线 AI 移动、编制、扎营或补员命令	7592:36	已进入	tests/audit/full/r8-ai-recruit.cjs
+src/chains/military.js:7622:1	_execDisband	0次	离线 AI 移动、编制、扎营或补员命令	7630:1	已进入	tests/audit/full/r8-ai-orders.cjs
+src/chains/military.js:7632:23	<anonymous>	无匹配范围	离线 AI 移动、编制、扎营或补员命令	7640:23	已进入	tests/audit/full/r8-ai-orders.cjs
+src/chains/military.js:7633:28	<anonymous>	无匹配范围	离线 AI 移动、编制、扎营或补员命令	7641:28	已进入	tests/audit/full/r8-ai-orders.cjs
+src/chains/military.js:7638:1	_execSetCamp	0次	离线 AI 移动、编制、扎营或补员命令	7646:1	已进入	tests/audit/full/r8-ai-camp.cjs
+src/chains/military.js:7658:1	_execSetAmbush	0次	离线 AI 移动、编制、扎营或补员命令	7667:1	已进入	tests/audit/full/r8-ai-orders.cjs
+src/chains/military.js:7672:1	_execCancelSpecial	0次	离线 AI 移动、编制、扎营或补员命令	7681:1	已进入	tests/audit/full/r8-ai-camp.cjs
+src/chains/military.js:7691:1	_execCancelSiege	0次	离线 AI 移动、编制、扎营或补员命令	7700:1	已进入	tests/audit/full/r8-ai-orders.cjs
+src/chains/military.js:7702:1	_execSetReinforcePolicy	0次	离线 AI 移动、编制、扎营或补员命令	7711:1	已进入	tests/audit/full/r8-ai-costs.cjs
+src/chains/general.js:1179:37	<anonymous>	0次	AI 挖角移除被选部队	1180:37	未进入
+src/chains/general.js:1484:35	<anonymous>	0次	下野移除被选部队	1485:35	未进入
+src/chains/general.js:1603:1	poachGen	0次	玩家挖角成功，移出原编制及名册	1625:1	已进入	tests/audit/full/r8-poach.cjs
+src/chains/general.js:1638:21	<anonymous>	无匹配范围	玩家挖角成功，移出原编制及名册	1660:21	已进入	tests/audit/full/r8-poach.cjs
+src/chains/general.js:1638:76	<anonymous>	无匹配范围	玩家挖角成功，移出原编制及名册	1660:76	已进入	tests/audit/full/r8-poach.cjs
+src/chains/general.js:1639:30	<anonymous>	无匹配范围	玩家挖角成功，移出原编制及名册	1661:30	已进入	tests/audit/full/r8-poach.cjs
+src/chains/general.js:1639:72	<anonymous>	无匹配范围	玩家挖角成功，移出原编制及名册	1661:72	已进入	tests/audit/full/r8-poach.cjs
+src/chains/general.js:1640:52	<anonymous>	无匹配范围	玩家挖角成功，移出原编制及名册	1662:52	已进入	tests/audit/full/r8-poach.cjs
+src/chains/general.js:2102:35	<anonymous>	0次	阵亡清理选中部队	2125:35	未进入
+src/chains/general.js:2115:36	<anonymous>	0次	处决追溯凶手和亲密关系	2138:36	已进入	tests/audit/full/r8-ruler.cjs
+src/chains/general.js:2131:35	<anonymous>	0次	处决追溯凶手和亲密关系	2154:35	已进入	tests/audit/full/r8-ruler.cjs
+src/chains/general.js:2132:35	<anonymous>	无匹配范围	处决追溯凶手和亲密关系	2155:35	已进入	tests/audit/full/r8-ruler.cjs
+src/chains/general.js:2238:65	<anonymous>	0次	归降清除归属后再找旧名册，顺序疑点	2264:65	未进入
+src/chains/general.js:2338:60	<anonymous>	0次	AI 处决俘虏	2401:60	已进入	tests/audit/full/r8-ruler.cjs
+src/chains/general.js:2386:1	_execSetStrategist	0次	离线 AI 军师和挖角指令	2449:1	已进入	tests/audit/full/r8-ai-orders.cjs
+src/chains/general.js:2390:46	<anonymous>	无匹配范围	离线 AI 军师和挖角指令	2453:46	已进入	tests/audit/full/r8-ai-orders.cjs
+src/chains/general.js:2408:1	_execPoach	0次	离线 AI 军师和挖角指令	2471:1	已进入	tests/audit/full/r8-ai-orders.cjs
+src/render/notifications.js:217:1	renderAlertStack	0次	未见生产写入口，旧告急卡片	217:1	未进入
+src/render/notifications.js:221:31	<anonymous>	无匹配范围	未见生产写入口，旧告急卡片	221:31	未进入
+src/render/notifications.js:233:1	confirmCard	0次	未见生产写入口，旧告急卡片	233:1	未进入
+src/render/notifications.js:239:1	dismissCard	0次	未见生产写入口，旧告急卡片	239:1	未进入
+src/render/notifications.js:341:1	showStackPicker	0次	同格部队选择	347:1	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/notifications.js:346:16	facCol	无匹配范围	同格部队选择	352:16	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/notifications.js:347:17	facName	无匹配范围	同格部队选择	353:17	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/notifications.js:348:21	statusLabel	无匹配范围	同格部队选择	354:21	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/notifications.js:350:33	<anonymous>	无匹配范围	同格部队选择	356:33	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/notifications.js:355:30	<anonymous>	无匹配范围	同格部队选择	361:30	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/notifications.js:379:1	onStackPickerSelect	0次	同格部队选择	385:1	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/notifications.js:382:27	<anonymous>	无匹配范围	同格部队选择	388:27	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/notifications.js:387:33	<anonymous>	无匹配范围	己军已选时再选敌军	393:33	未进入
+src/render/modals.js:85:46	<anonymous>	0次	事件说明含特殊字符时转义	85:46	未进入
+src/render/ui_panels.js:148:17	<anonymous>	0次	左栏长期补给线	148:17	已进入	tests/audit/full/r8-econ-supply-ownership.cjs
+src/render/ui_panels.js:229:50	<anonymous>	0次	敌城或有限情报详情	229:50	未进入
+src/render/ui_panels.js:233:58	<anonymous>	0次	敌城或有限情报详情	233:58	未进入
+src/render/ui_panels.js:242:66	<anonymous>	0次	敌城或有限情报详情	242:66	未进入
+src/render/ui_panels.js:680:15	<anonymous>	0次	核实玩家面板中的挖角名单	680:15	已进入	tests/audit/full/r8-poach.cjs
+src/render/ui_panels.js:683:34	<anonymous>	0次	挖角名单与操作	683:34	已进入	tests/audit/full/r8-poach.cjs
+src/render/ui_panels.js:711:141	<anonymous>	无匹配范围	挖角名单与操作	711:141	已进入	tests/audit/full/r8-poach.cjs
+src/render/tooltips.js:387:35	<anonymous>	0次	有在建项目，点民心或人口质量	387:35	未进入
+src/render/tooltips.js:436:36	<anonymous>	0次	有在建项目，点民心或人口质量	436:36	未进入
+src/render/tooltips.js:481:1	showUnitBreakdown	0次	部队攻防、技能或性情细项	481:1	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/tooltips.js:484:29	<anonymous>	无匹配范围	部队攻防、技能或性情细项	484:29	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/tooltips.js:486:27	<anonymous>	无匹配范围	部队攻防、技能或性情细项	486:27	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/tooltips.js:495:25	<anonymous>	无匹配范围	部队攻防、技能或性情细项	495:25	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/tooltips.js:516:47	<anonymous>	无匹配范围	部队攻防、技能或性情细项	516:47	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/tooltips.js:517:50	<anonymous>	无匹配范围	部队攻防、技能或性情细项	517:50	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/tooltips.js:521:30	<anonymous>	无匹配范围	部队攻防、技能或性情细项	521:30	未进入
+src/render/tooltips.js:537:28	<anonymous>	无匹配范围	部队攻防、技能或性情细项	537:28	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/tooltips.js:550:28	<anonymous>	无匹配范围	部队攻防、技能或性情细项	550:28	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/tooltips.js:576:57	<anonymous>	无匹配范围	补员人口和分队缺员	576:57	未进入
+src/render/tooltips.js:576:85	<anonymous>	无匹配范围	补员人口和分队缺员	576:85	未进入
+src/render/tooltips.js:598:27	<anonymous>	无匹配范围	补员人口和分队缺员	598:27	未进入
+src/render/tooltips.js:641:1	showFacModBreakdown	0次	派系修正、历史与结构压力	641:1	已进入	tests/audit/full/r8-ui-controls.cjs
+src/render/tooltips.js:649:33	<anonymous>	无匹配范围	派系修正、历史与结构压力	649:33	已进入	tests/audit/full/r8-ui-controls.cjs
+src/render/tooltips.js:649:56	<anonymous>	无匹配范围	派系修正、历史与结构压力	649:56	已进入	tests/audit/full/r8-ui-controls.cjs
+src/render/tooltips.js:670:36	<anonymous>	无匹配范围	派系修正、历史与结构压力	670:36	未进入
+src/render/tooltips.js:682:22	<anonymous>	无匹配范围	派系修正、历史与结构压力	682:22	未进入
+src/render/tooltips.js:791:36	<anonymous>	0次	左栏资源明细	791:36	未进入
+src/render/tooltips.js:799:20	<anonymous>	0次	左栏资源明细	799:20	未进入
+src/render/tooltips.js:801:38	<anonymous>	无匹配范围	左栏资源明细	801:38	未进入
+src/render/tooltips.js:806:36	<anonymous>	0次	左栏资源明细	806:36	未进入
+src/render/tooltips.js:814:20	<anonymous>	0次	左栏资源明细	814:20	未进入
+src/render/tooltips.js:821:33	<anonymous>	0次	左栏资源明细	821:33	未进入
+src/render/tooltips.js:825:20	<anonymous>	0次	左栏资源明细	825:20	未进入
+src/render/tooltips.js:832:33	<anonymous>	0次	左栏资源明细	832:33	未进入
+src/render/tooltips.js:836:20	<anonymous>	0次	左栏资源明细	836:20	未进入
+src/render/tooltips.js:1031:19	<anonymous>	0次	属县贡献、吕蒙围城或君主去重	1040:19	未进入
+src/render/tooltips.js:1079:53	<anonymous>	0次	属县贡献、吕蒙围城或君主去重	1088:53	未进入
+src/render/tooltips.js:1120:26	<anonymous>	0次	属县贡献、吕蒙围城或君主去重	1129:26	未进入
+src/render/tooltips.js:1256:32	<anonymous>	0次	地图中等情报或同格队友	1265:32	已进入	tests/audit/full/r8-ruler.cjs
+src/render/tooltips.js:1310:24	<anonymous>	0次	地图中等情报或同格队友	1319:24	未进入
+src/render/overlay.js:452:1	renderOverlayFoodFlow	0次	地图产粮图层与地盘明细	452:1	未进入
+src/render/overlay.js:456:22	<anonymous>	无匹配范围	地图产粮图层与地盘明细	456:22	未进入
+src/render/overlay.js:464:32	<anonymous>	无匹配范围	地图产粮图层与地盘明细	464:32	未进入
+src/render/map_render.js:568:35	<anonymous>	0次	选敌军且情报达到 75 或 90	568:35	未进入
+src/render/map_render.js:578:60	<anonymous>	无匹配范围	选敌军且情报达到 75 或 90	578:60	未进入
+src/render/map_render.js:586:35	<anonymous>	0次	选敌军且情报达到 75 或 90	586:35	未进入
+src/render/gen_profile.js:38:46	<anonymous>	0次	任官说明有特殊字符时转义	38:46	未进入
+src/render/gen_profile.js:176:35	<anonymous>	0次	人物资料归属或索引缺失回退	176:35	未进入
+src/render/gen_profile.js:176:63	<anonymous>	无匹配范围	人物资料归属或索引缺失回退	176:63	未进入
+src/render/gen_profile.js:177:66	<anonymous>	0次	人物资料归属或索引缺失回退	177:66	未进入
+src/render/gen_profile.js:267:37	<anonymous>	0次	有派系压力	267:37	未进入
+src/render/gen_profile.js:371:71	<anonymous>	0次	多条负亲密关系排序	371:71	未进入
+src/render/boot_screens.js:90:1	_exitGame	0次	退出确认与手工关闭提示	90:1	已进入	tests/audit/full/r8-ui-saves.cjs
+src/render/boot_screens.js:94:16	<anonymous>	无匹配范围	退出确认与手工关闭提示	94:16	未进入
+src/render/boot_screens.js:604:1	showTabHelp	0次	页签帮助弹窗	604:1	已进入	tests/audit/full/r8-ui-controls.cjs
+src/render/boot_screens.js:612:16	<anonymous>	无匹配范围	页签帮助弹窗	612:16	已进入	tests/audit/full/r8-ui-controls.cjs
+src/render/boot_screens.js:614:40	<anonymous>	无匹配范围	页签帮助弹窗	614:40	已进入	tests/audit/full/r8-ui-controls.cjs
+src/render/boot_screens.js:630:1	closeTabHelp	0次	页签帮助弹窗	630:1	已进入	tests/audit/full/r8-ui-controls.cjs
+src/render/boot_screens.js:784:27	<anonymous>	0次	新手引导翻页与高亮清理	784:27	未进入
+src/render/boot_screens.js:831:26	<anonymous>	0次	新手引导翻页与高亮清理	831:26	未进入
+src/render/boot_screens.js:1110:1	_onSlotDelete	0次	删除槽位	1108:1	已进入	tests/audit/full/r8-ui-saves.cjs
+src/render/boot_screens.js:1284:46	<anonymous>	0次	AI 用中文名称查询城市、势力或部队	1286:46	未进入
+src/render/boot_screens.js:1289:55	<anonymous>	0次	AI 按名称查找当前剧本势力（过滤已更改）	1292:55	已进入	tests/audit/full/r8-ai-faction-targets.cjs
+src/render/boot_screens.js:1292:1	_findUnit	0次	AI 用中文名称查询城市、势力或部队	1296:1	已进入	tests/audit/full/r8-ai-camp.cjs
+src/render/boot_screens.js:1293:23	<anonymous>	无匹配范围	AI 用中文名称查询城市、势力或部队	1297:23	已进入	tests/audit/full/r8-ai-camp.cjs
+src/render/boot_screens.js:1293:59	<anonymous>	无匹配范围	AI 用中文名称查询城市、势力或部队	1297:59	已进入	tests/audit/full/r8-ai-camp.cjs
+src/render/boot_screens.js:1323:1	toggleClaudeAI	0次	本地 AI 设置与校验	1327:1	已进入	tests/audit/full/r8-ui-controls.cjs
+src/render/boot_screens.js:1339:1	_showApiKeyModal	0次	本地 AI 设置与校验	1343:1	已进入	tests/audit/full/r8-ui-controls.cjs
+src/render/boot_screens.js:1345:15	<anonymous>	无匹配范围	本地 AI 设置与校验	1349:15	已进入	tests/audit/full/r8-ui-controls.cjs
+src/render/boot_screens.js:1388:1	_populateApiModal	0次	本地 AI 设置与校验	1392:1	已进入	tests/audit/full/r8-ui-controls.cjs
+src/render/boot_screens.js:1398:39	<anonymous>	无匹配范围	本地 AI 设置与校验	1402:39	已进入	tests/audit/full/r8-ui-controls.cjs
+src/render/boot_screens.js:1409:1	_onModelSelectChange	0次	本地 AI 设置与校验	1413:1	已进入	tests/audit/full/r8-ui-controls.cjs
+src/render/boot_screens.js:1416:1	_onApiFormatChange	0次	本地 AI 设置与校验	1420:1	已进入	tests/audit/full/r8-ui-controls.cjs
+src/render/boot_screens.js:1429:1	_confirmApiKey	0次	本地 AI 设置与校验	1433:1	已进入	tests/audit/full/r8-ui-controls.cjs
+src/render/boot_screens.js:1450:1	_updateAIToggleBtn	0次	本地 AI 设置与校验	1454:1	已进入	tests/audit/full/r8-ui-controls.cjs
+src/render/boot_screens.js:1461:1	enableClaudeAI	0次	未见生产调用，Artifact 模式手动开关	1465:1	未进入
+src/render/boot_screens.js:1466:1	disableClaudeAI	0次	未见生产调用，Artifact 模式手动开关	1470:1	未进入
+src/render/boot_screens.js:1473:1	pingClaudeAPI	0次	控制台连接测试，未发外部请求	1477:1	未进入
+src/render/boot_screens.js:1541:40	<anonymous>	无匹配范围	控制台连接测试，未发外部请求	1545:40	未进入
+src/render/boot_screens.js:1554:51	<anonymous>	无匹配范围	控制台连接测试，未发外部请求	1558:51	未进入
+src/render/boot_screens.js:1555:38	<anonymous>	无匹配范围	控制台连接测试，未发外部请求	1559:38	未进入
+src/render/boot_screens.js:1555:61	<anonymous>	无匹配范围	控制台连接测试，未发外部请求	1559:61	未进入
+src/render/boot_screens.js:1556:44	<anonymous>	无匹配范围	控制台连接测试，未发外部请求	1560:44	未进入
+src/render/boot_screens.js:1557:46	<anonymous>	无匹配范围	控制台连接测试，未发外部请求	1561:46	未进入
+src/render/recruit_modals.js:332:1	rmEditSlot	0次	征兵切换槽位与多标签兵种选择	332:1	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/recruit_modals.js:390:1	_rmSetClass	0次	征兵切换槽位与多标签兵种选择	390:1	未进入
+src/render/recruit_modals.js:447:34	<anonymous>	0次	特殊兵种数量限制	447:34	未进入
+src/render/recruit_modals.js:447:66	<anonymous>	0次	特殊兵种数量限制	447:66	未进入
+src/render/recruit_modals.js:447:86	<anonymous>	0次	特殊兵种数量限制	447:86	未进入
+src/render/recruit_modals.js:448:39	<anonymous>	0次	特殊兵种数量限制	448:39	未进入
+src/render/recruit_modals.js:699:40	<anonymous>	0次	重编槽位、辅兵、部曲与排序	699:40	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/recruit_modals.js:741:1	_rdpEditSlot	0次	重编槽位、辅兵、部曲与排序	741:1	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/recruit_modals.js:746:1	_rdpToggleSub	0次	重编槽位、辅兵、部曲与排序	746:1	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/recruit_modals.js:752:1	_rdpPickAux	0次	重编槽位、辅兵、部曲与排序	752:1	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/recruit_modals.js:756:1	_rdpPickGen	0次	重编槽位、辅兵、部曲与排序	756:1	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/recruit_modals.js:765:24	<anonymous>	无匹配范围	重编槽位、辅兵、部曲与排序	765:24	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/recruit_modals.js:771:33	<anonymous>	无匹配范围	重编槽位、辅兵、部曲与排序	771:33	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/recruit_modals.js:809:55	<anonymous>	0次	重编槽位、辅兵、部曲与排序	809:55	已进入	tests/audit/full/r8-ui-redeploy.cjs
+src/render/recruit_modals.js:957:1	exAdj	0次	扩编数量按钮或输入框	957:1	未进入
+src/render/recruit_modals.js:958:27	<anonymous>	无匹配范围	扩编数量按钮或输入框	958:27	未进入
+src/render/recruit_modals.js:963:47	<anonymous>	无匹配范围	扩编数量按钮或输入框	963:47	未进入
+src/render/recruit_modals.js:969:1	exSet	0次	扩编数量按钮或输入框	969:1	未进入
+src/render/recruit_modals.js:970:27	<anonymous>	无匹配范围	扩编数量按钮或输入框	970:27	未进入
+src/render/recruit_modals.js:975:47	<anonymous>	无匹配范围	扩编数量按钮或输入框	975:47	未进入
+src/render/recruit_modals.js:1217:1	asPickType	0次	增编分队兵种数量或特色上限	1217:1	未进入
+src/render/recruit_modals.js:1230:1	asAdjTroops	0次	增编分队兵种数量或特色上限	1230:1	未进入
+src/render/recruit_modals.js:1231:29	<anonymous>	无匹配范围	增编分队兵种数量或特色上限	1231:29	未进入
+src/render/recruit_modals.js:1233:49	<anonymous>	无匹配范围	增编分队兵种数量或特色上限	1233:49	未进入
+src/render/recruit_modals.js:1238:1	asSetTroops	0次	增编分队兵种数量或特色上限	1238:1	未进入
+src/render/recruit_modals.js:1239:29	<anonymous>	无匹配范围	增编分队兵种数量或特色上限	1239:29	未进入
+src/render/recruit_modals.js:1241:49	<anonymous>	无匹配范围	增编分队兵种数量或特色上限	1241:49	未进入
+src/render/recruit_modals.js:1263:32	<anonymous>	0次	增编分队兵种数量或特色上限	1263:32	未进入
+src/render/recruit_modals.js:1263:68	<anonymous>	0次	增编分队兵种数量或特色上限	1263:68	未进入
+src/render/recruit_modals.js:1263:90	<anonymous>	0次	增编分队兵种数量或特色上限	1263:90	未进入
+src/render/tabs.js:180:96	<anonymous>	0次	科技主持人筛选太守	180:96	未进入
+src/render/tabs.js:708:47	<anonymous>	0次	在效朝议令的叙事和列表	708:47	未进入
+src/render/tabs.js:867:53	<anonymous>	0次	在效朝议令的叙事和列表	867:53	未进入
+src/render/tabs.js:869:25	<anonymous>	0次	在效朝议令的叙事和列表	869:25	未进入
+src/render/tabs.js:1492:1	selFac	0次	切换势力卡	1492:1	未进入
+src/render/battle_modals.js:75:19	<anonymous>	0次	多部队名称和敌方情报	75:19	未进入
+src/render/battle_modals.js:77:37	<anonymous>	无匹配范围	多部队名称和敌方情报	77:37	未进入
+src/render/battle_modals.js:124:17	<anonymous>	0次	多部队名称和敌方情报	124:17	未进入
+src/render/battle_modals.js:128:29	<anonymous>	无匹配范围	多部队名称和敌方情报	128:29	未进入
+src/render/battle_modals.js:133:29	<anonymous>	无匹配范围	多部队名称和敌方情报	133:29	未进入
+src/render/battle_modals.js:259:138	<anonymous>	0次	确认框旧回调重置	259:138	未进入
+src/render/battle_modals.js:261:90	<anonymous>	0次	确认框旧回调重置	261:90	未进入
+src/render/battle_modals.js:270:24	<anonymous>	0次	参战方已失效	270:24	未进入
+src/render/battle_modals.js:293:24	<anonymous>	0次	结算异常兜底	293:24	未进入
+src/render/battle_modals.js:319:106	<anonymous>	0次	确认框旧回调重置	319:106	未进入
+src/render/battle_modals.js:321:90	<anonymous>	0次	确认框旧回调重置	321:90	未进入
+src/render/battle_modals.js:334:26	<anonymous>	0次	取消伏击被察觉，强制野战及撤退	334:26	未进入
+src/render/battle_modals.js:334:48	<anonymous>	无匹配范围	取消伏击被察觉，强制野战及撤退	334:48	未进入
+src/render/battle_modals.js:345:39	<anonymous>	0次	取消伏击被察觉，强制野战及撤退	345:39	未进入
+src/render/battle_modals.js:346:40	<anonymous>	0次	取消伏击被察觉，强制野战及撤退	346:40	未进入
+src/render/battle_modals.js:354:35	<anonymous>	0次	取消伏击被察觉，强制野战及撤退	354:35	未进入
+src/render/battle_modals.js:354:53	<anonymous>	无匹配范围	取消伏击被察觉，强制野战及撤退	354:53	未进入
+src/render/battle_modals.js:355:21	<anonymous>	0次	取消伏击被察觉，强制野战及撤退	355:21	未进入
+src/render/battle_modals.js:356:34	<anonymous>	无匹配范围	取消伏击被察觉，强制野战及撤退	356:34	未进入
+src/render/battle_modals.js:359:39	<anonymous>	0次	取消伏击被察觉，强制野战及撤退	359:39	未进入
+src/render/battle_modals.js:359:56	<anonymous>	无匹配范围	取消伏击被察觉，强制野战及撤退	359:56	未进入
+src/render/battle_modals.js:360:25	<anonymous>	0次	取消伏击被察觉，强制野战及撤退	360:25	未进入
+src/render/battle_modals.js:370:24	<anonymous>	0次	结算异常兜底	370:24	未进入
+src/render/battle_modals.js:399:19	facName	0次	未见生产调用，营寨弹窗局部函数	399:19	未进入
+src/render/battle_modals.js:533:62	<anonymous>	0次	确认框旧回调重置	533:62	未进入
+src/render/battle_modals.js:535:67	<anonymous>	0次	确认框旧回调重置	535:67	未进入
+src/render/battle_modals.js:551:25	<anonymous>	0次	AI 营寨叫阵排序或拒绝	551:25	已进入	tests/fire_attack.js
+src/render/battle_modals.js:551:90	<anonymous>	0次	AI 营寨叫阵排序或拒绝	551:90	已进入	tests/fire_attack.js
+src/render/battle_modals.js:561:30	<anonymous>	0次	AI 营寨叫阵排序或拒绝	561:30	已进入	tests/fire_attack.js
+src/render/battle_modals.js:561:52	<anonymous>	无匹配范围	AI 营寨叫阵排序或拒绝	561:52	已进入	tests/fire_attack.js
+src/render/battle_modals.js:562:29	<anonymous>	0次	AI 营寨叫阵排序或拒绝	562:29	已进入	tests/fire_attack.js
+src/render/battle_modals.js:562:51	<anonymous>	无匹配范围	AI 营寨叫阵排序或拒绝	562:51	已进入	tests/fire_attack.js
+src/render/battle_modals.js:668:20	<anonymous>	0次	撤围	668:20	未进入
+src/render/battle_modals.js:778:62	<anonymous>	0次	确认框旧回调重置	778:62	未进入
+src/render/battle_modals.js:780:67	<anonymous>	0次	确认框旧回调重置	780:67	未进入
+src/render/battle_modals.js:861:62	<anonymous>	0次	确认框旧回调重置	861:62	未进入
+src/render/battle_modals.js:863:67	<anonymous>	0次	确认框旧回调重置	863:67	未进入
+src/render/battle_modals.js:887:30	<anonymous>	0次	攻城叫阵应战或拒绝	887:30	未进入
+src/render/battle_modals.js:887:52	<anonymous>	无匹配范围	攻城叫阵应战或拒绝	887:52	未进入
+src/render/battle_modals.js:888:29	<anonymous>	0次	攻城叫阵应战或拒绝	888:29	未进入
+src/render/battle_modals.js:888:51	<anonymous>	无匹配范围	攻城叫阵应战或拒绝	888:51	未进入
+src/render/battle_modals.js:897:14	<anonymous>	0次	攻城叫阵应战或拒绝	897:14	未进入
+src/render/battle_modals.js:898:15	<anonymous>	0次	攻城叫阵应战或拒绝	898:15	未进入
+src/render/battle_modals.js:907:30	<anonymous>	0次	攻城叫阵应战或拒绝	907:30	未进入
+src/render/battle_modals.js:907:50	<anonymous>	无匹配范围	攻城叫阵应战或拒绝	907:50	未进入
+src/render/battle_modals.js:908:29	<anonymous>	0次	攻城叫阵应战或拒绝	908:29	未进入
+src/render/battle_modals.js:908:49	<anonymous>	无匹配范围	攻城叫阵应战或拒绝	908:49	未进入
+src/render/battle_modals.js:932:24	<anonymous>	0次	撤围	932:24	未进入
+src/render/battle_modals.js:1205:44	<anonymous>	0次	野战叫阵应战或拒绝	1205:44	未进入
+src/render/battle_modals.js:1266:14	<anonymous>	0次	野战叫阵应战或拒绝	1266:14	未进入
+src/render/battle_modals.js:1267:15	<anonymous>	0次	野战叫阵应战或拒绝	1267:15	未进入
+src/render/battle_modals.js:1281:30	<anonymous>	0次	野战叫阵应战或拒绝	1281:30	未进入
+src/render/battle_modals.js:1281:50	<anonymous>	无匹配范围	野战叫阵应战或拒绝	1281:50	未进入
+src/render/battle_modals.js:1282:29	<anonymous>	0次	野战叫阵应战或拒绝	1282:29	未进入
+src/render/battle_modals.js:1282:49	<anonymous>	无匹配范围	野战叫阵应战或拒绝	1282:49	未进入
+src/render/battle_modals.js:1378:23	<anonymous>	0次	出城后邻格撤离	1378:23	未进入
+src/render/battle_modals.js:1381:33	<anonymous>	无匹配范围	出城后邻格撤离	1381:33	未进入
+src/render/battle_modals.js:1384:21	<anonymous>	0次	出城后邻格撤离	1384:21	未进入
+src/render/battle_modals.js:1416:28	<anonymous>	0次	快进战报经验	1416:28	未进入
+src/render/battle_modals.js:1974:56	<anonymous>	0次	玩家处决时取君主	1963:56	未进入
+src/render/battle_anim.js:195:55	<anonymous>	0次	异常残留动画层	195:55	未进入
+src/render/battle_anim.js:424:93	<anonymous>	0次	缺失 getUnitTroops 时兼容回退	424:93	未进入
+src/render/battle_anim.js:476:93	<anonymous>	0次	缺失 getUnitTroops 时兼容回退	476:93	未进入
+src/render/battle_anim.js:548:55	<anonymous>	0次	隐藏或残留动画 DOM 清理	548:55	未进入
+src/render/battle_anim.js:553:79	<anonymous>	0次	隐藏或残留动画 DOM 清理	553:79	未进入
+src/render/battle_anim.js:616:61	<anonymous>	0次	隐藏或残留动画 DOM 清理	616:61	未进入
+src/render/battle_anim.js:898:65	<anonymous>	0次	隐藏或残留动画 DOM 清理	898:65	未进入
+src/render/battle_anim.js:962:60	<anonymous>	0次	隐藏或残留动画 DOM 清理	962:60	未进入
+src/render/battle_anim.js:993:31	_registerUnitAnim	0次	未见生产调用，旧动画辅助	993:31	未进入
+src/render/battle_anim.js:1011:20	facCol	0次	未见生产调用，旧动画辅助	1011:20	未进入
+src/render/battle_anim.js:1316:64	<anonymous>	0次	隐藏或残留动画 DOM 清理	1316:64	未进入
+src/render/battle_anim.js:1319:76	<anonymous>	0次	隐藏或残留动画 DOM 清理	1319:76	未进入
+src/render/battle_anim.js:1906:41	<anonymous>	0次	伏击落空	1906:41	未进入
+src/render/battle_anim.js:1906:68	<anonymous>	无匹配范围	伏击落空	1906:68	未进入
+src/render/map_interaction.js:16:56	<anonymous>	0次	揭雾后清旧动画	16:56	未进入
+src/render/map_interaction.js:52:1	_checkInstantBattleTrigger	0次	行军即时交战及营寨防守	52:1	未进入
+src/render/map_interaction.js:61:33	<anonymous>	无匹配范围	行军即时交战及营寨防守	61:33	未进入
+src/render/map_interaction.js:64:50	<anonymous>	无匹配范围	行军即时交战及营寨防守	64:50	未进入
+src/render/map_interaction.js:142:1	onUnitRightClick	0次	部队右键阻止默认菜单	142:1	未进入
+src/render/map_interaction.js:147:1	onMapRightClick	0次	地图右键取消或关闭选择	147:1	未进入
+src/core/persist.js:161:46	<anonymous>	0次	旧档身份覆盖	161:46	已进入	tests/audit/full/r8-succession-save.cjs
+src/core/persist.js:280:53	<anonymous>	0次	县人口份额异常归一化	280:53	未进入
+src/core/persist.js:314:45	<anonymous>	0次	旧档补排寿终时点	314:45	已进入	tests/audit/full/r8-succession-save.cjs
+src/core/persist.js:314:72	<anonymous>	无匹配范围	旧档补排寿终时点	314:72	已进入	tests/audit/full/r8-succession-save.cjs
+project_romance_v181.html:1277:43	<anonymous>	0次	行军遇友军占据的非己方城格	1277:43	未进入
+project_romance_v181.html:1377:32	<anonymous>	0次	即时移动撞上伏击	1377:32	未进入
+project_romance_v181.html:1521:3	delete	0次	正常删档和底层存储删除	1521:3	已进入	tests/audit/full/r8-ui-saves.cjs
+project_romance_v181.html:1604:1	deleteSlot	0次	正常删档和底层存储删除	1604:1	已进入	tests/audit/full/r8-ui-saves.cjs
+src/dev/debug.js:114:26	<anonymous>	0次	仅开发工具，调试模式、事件、战斗或剪贴板	114:26	未进入
+src/dev/debug.js:115:33	<anonymous>	无匹配范围	仅开发工具，调试模式、事件、战斗或剪贴板	115:33	未进入
+src/dev/debug.js:589:3	_dbgTeleportClickHandler	0次	仅开发工具，调试模式、事件、战斗或剪贴板	589:3	未进入
+src/dev/debug.js:598:34	<anonymous>	无匹配范围	仅开发工具，调试模式、事件、战斗或剪贴板	598:34	未进入
+src/dev/debug.js:600:14	<anonymous>	无匹配范围	仅开发工具，调试模式、事件、战斗或剪贴板	600:14	未进入
+src/dev/debug.js:612:3	_dbgPickHexFromEvent	0次	仅开发工具，调试模式、事件、战斗或剪贴板	612:3	未进入
+src/dev/debug.js:651:80	<anonymous>	0次	仅开发工具，调试模式、事件、战斗或剪贴板	651:80	未进入
+src/dev/debug.js:675:3	_dbgFindNearbyRiverHex	0次	仅开发工具，调试模式、事件、战斗或剪贴板	675:3	未进入
+src/dev/debug.js:803:40	<anonymous>	0次	仅开发工具，调试模式、事件、战斗或剪贴板	803:40	未进入
+src/dev/debug.js:804:40	<anonymous>	0次	仅开发工具，调试模式、事件、战斗或剪贴板	804:40	未进入
+src/dev/debug.js:832:40	<anonymous>	0次	仅开发工具，调试模式、事件、战斗或剪贴板	832:40	未进入
+src/dev/debug.js:833:40	<anonymous>	0次	仅开发工具，调试模式、事件、战斗或剪贴板	833:40	未进入
+src/dev/debug.js:914:3	_dbgGuessCityForUnit	0次	仅开发工具，调试模式、事件、战斗或剪贴板	914:3	未进入
+src/dev/debug.js:984:21	<anonymous>	0次	仅开发工具，调试模式、事件、战斗或剪贴板	984:21	未进入
+src/dev/debug.js:1008:38	<anonymous>	0次	仅开发工具，调试模式、事件、战斗或剪贴板	1008:38	未进入
+src/dev/debug.js:1028:62	<anonymous>	0次	仅开发工具，调试模式、事件、战斗或剪贴板	1028:62	未进入
+src/dev/debug.js:1247:3	_dbgExportClipboard	0次	仅开发工具，调试模式、事件、战斗或剪贴板	1247:3	未进入
+src/dev/debug.js:1265:3	_dbgImportClipboard	0次	仅开发工具，调试模式、事件、战斗或剪贴板	1265:3	未进入

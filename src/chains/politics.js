@@ -1157,7 +1157,7 @@ function _execAppointPost(fid, act) {
 
 function _execDismissPost(fid, act) {
   const genName = act.general;
-  if (!genName || !G.genPost?.[genName]) return false;
+  if (!genName || !_genInFac(genName, fid) || !G.genPost?.[genName]) return false;
   return dismissGenPost(genName, fid);
 }
 

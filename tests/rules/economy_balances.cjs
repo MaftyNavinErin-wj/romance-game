@@ -15,20 +15,20 @@ function taxes(window, state) {
     return [afterEconomy - initial, afterEconomy - faction.res.gold, faction.res.gold - initial];
   });
   const withTribute = settleTaxes();
-  assert.deepEqual(withTribute, [[75, 75, 0], [198, 75, 123], [369, 75, 294]]);
+  assert.deepEqual(withTribute, [[75, 79, -4], [198, 79, 119], [369, 79, 290]]);
   window.playerReleaseVassal('shu', 'nanman');
   const withoutTribute = settleTaxes();
-  assert.deepEqual(withoutTribute, [[74, 75, -1], [197, 75, 122], [368, 75, 293]]);
+  assert.deepEqual(withoutTribute, [[74, 79, -5], [197, 79, 118], [368, 79, 289]]);
 
   faction.res.gold = 25;
   window.processUnitSalary();
   assert.equal(faction.res.gold, 0);
-  assert.equal(faction._salaryDebt, 2 / 3);
+  assert.equal(faction._salaryDebt, 54 / 79);
   assert.equal(faction._salaryDebtTurns, 1);
-  faction.res.gold = 75;
+  faction.res.gold = 79;
   window.processUnitSalary();
   assert.deepEqual([faction.res.gold, faction._salaryDebt, faction._salaryDebtTurns], [0, 0, 0]);
-  return { withTribute, withoutTribute, shortPay: 25, fullPay: 75 };
+  return { withTribute, withoutTribute, shortPay: 25, fullPay: 79 };
 }
 
 function tribute(window, state) {

@@ -325,6 +325,12 @@ function diploGift(target, level){
   renderRight();
 }
 
+function getPlayerArmisticeRate(fid, target){
+  // SKILL_INLINE: shiwu_armistice — 邓芝使吴：当官时外交成功率+5%
+  const dengzhiBonus = hasFacGen(fid, '邓芝') && genHasOffice('邓芝', fid) ? 0.05 : 0;
+  return Math.max(0.05, peaceWillingness(target, fid) - _repPenaltyFactor(fid) + dengzhiBonus);
+}
+
 function diploArmistice(target){
   if(_diploActed(target)){ log('⚠ 本旬已行动，不可再次外交','diplo'); return; }
   const k=`${G.playerFac}-${target}`, d=G.diplo[k];
@@ -333,10 +339,7 @@ function diploArmistice(target){
   if(!fac||fac.res.gold<1000){ log('⚠ 金钱不足（需1000）','diplo'); return; }
   safeSub(fac.res, 'gold', 1000);
   _diploMarkActed(target);
-  // 接受率 = 对方的议和意愿（对方越弱越想和平）- C3信誉度惩罚
-  // SKILL_INLINE: shiwu_armistice — 邓芝使吴：当官时外交成功率+5%
-  const _dengzhiBuff = hasFacGen(G.playerFac, '邓芝') && genHasOffice('邓芝', G.playerFac) ? 0.05 : 0;
-  const acceptRate = Math.max(0.05, peaceWillingness(target, G.playerFac) - _repPenaltyFactor(G.playerFac) + _dengzhiBuff);
+  const acceptRate = getPlayerArmisticeRate(G.playerFac, target);
   if(Math.random() < acceptRate){
     // ★ v179fix P15c: 停战成功，全部副作用走 helper
     _applyPeaceAgreement(G.playerFac, target);
@@ -479,7 +482,11 @@ function _execDeclareWar(fid, act) {
   const cdKey = `_diploCD_${fid}_${target}`;
   if (G[cdKey] && G[cdKey] > 0) return false;
   // 宣称
-  const claimType = act.claim || null;
+  const claimType = act.claim ?? null;
+  if (claimType !== null) {
+    const available = getAvailableClaims(fid, target).find(c => c.id === claimType);
+    if (!available || (available.prepTime > 0 && getReadyClaim(fid, target)?.type !== claimType)) return false;
+  }
   d.status = 'enemy'; d._warDeclaredTurn = G.turn;
   const rev = G.diplo[`${target}-${fid}`];
   if (rev) { rev.status = 'enemy'; rev._warDeclaredTurn = G.turn; }
@@ -941,6 +948,12 @@ function stratTwoTigers(targetA, targetB){
 }
 
 // ── 计谋：反间计（目标势力指定武将忠诚-15）──
+function getSpyBaseRate(fid){
+  // SKILL_INLINE: lijian — 贾诩离间：当官/君主时反间计成功率+20%
+  const jiaxuBonus = hasFacGen(fid, '贾诩') && genHasOffice('贾诩', fid) ? 0.20 : 0;
+  return 0.40 + jiaxuBonus;
+}
+
 function stratSpy(target, genName){
   const fid = G.playerFac;
   if(!G.strategyCD[fid]) return;
@@ -949,9 +962,7 @@ function stratSpy(target, genName){
   if(!fac||fac.res.gold<1200){ log('⚠ 金币不足（需1200）','diplo'); return; }
   if(target===fid){ log('⚠ 目标无效','diplo'); return; }
   safeSub(fac.res, 'gold', 1200);
-  // SKILL_INLINE: lijian — 贾诩离间：当官/君主时反间计成功率+20%
-  const _jiaxuBuff = hasFacGen(fid, '贾诩') && genHasOffice('贾诩', fid) ? 0.20 : 0;
-  const rate = _useStrategyRate(fid, 0.40 + _jiaxuBuff);
+  const rate = _useStrategyRate(fid, getSpyBaseRate(fid));
   if(Math.random()<rate){
     const gens = (G.generals[target]||[]).filter(g=>g.role!=='ruler');
     // ★ v116fix: 优先使用指定武将，找不到则随机
@@ -1699,12 +1710,14 @@ function rejectVassalOffer(vassal, suzerain){
 // 玩家主动接受附庸（外交面板按钮）
 // 玩家解除附庸关系（附庸独立）
 function playerReleaseVassal(fid, other){
+  if(fid === other || getSuzerain(other) !== fid) return false;
   [`${other}-${fid}`,`${fid}-${other}`].forEach(k=>{
     if(G.diplo[k]){ G.diplo[k].status='neutral'; delete G.diplo[k].suzerain; }
   });
   addDiplo(other, fid, 5); // 解放恩情，rel小幅回升
   log(`🔓 ${getFactionDef(fid)?.name}释放${getFactionDef(other)?.name}，恢复独立`,'diplo');
   renderRight(); renderLeft();
+  return true;
 }
 
 // ★ v144: 附庸请求解除附庸（需宗主同意）
@@ -1755,10 +1768,10 @@ function requestVassalIndependence(suzerainFid){
 // ★ v144: 玩家要求对方称臣（我当宗主）
 function diploDemandVassal(fid, other){
   const d = G.diplo[`${fid}-${other}`];
-  if(!d || d.status !== 'neutral'){ showNotif('仅可对中立势力提出','warn'); return; }
-  if(G[`_diploActed_${fid}`]){ showNotif('本旬已行动','warn'); return; }
-  if(getSuzerain(other)){ showNotif('对方已有宗主','warn'); return; }
-  if(getSuzerain(fid)){ showNotif('附庸不可收纳附庸','warn'); return; }
+  if(!d || d.status !== 'neutral'){ showNotif('仅可对中立势力提出','warn'); return false; }
+  if(G[`_diploActed_${fid}`]){ showNotif('本旬已行动','warn'); return false; }
+  if(getSuzerain(other)){ showNotif('对方已有宗主','warn'); return false; }
+  if(getSuzerain(fid)){ showNotif('附庸不可收纳附庸','warn'); return false; }
 
   const myPow = powerIndex(fid);
   const otherPow = powerIndex(other);
@@ -1786,16 +1799,17 @@ function diploDemandVassal(fid, other){
     showNotif(`${getFactionDef(other)?.name}拒绝称臣，关系恶化`,'warn');
   }
   renderRight();
+  return true;
 }
 
 // ★ v144: 玩家主动请求称臣（我当附庸）
 function diploSubmitVassal(fid, other){
   const d = G.diplo[`${fid}-${other}`];
-  if(!d || d.status !== 'neutral'){ showNotif('仅可对中立势力请求','warn'); return; }
-  if(G[`_diploActed_${fid}`]){ showNotif('本旬已行动','warn'); return; }
+  if(!d || d.status !== 'neutral'){ showNotif('仅可对中立势力请求','warn'); return false; }
+  if(G[`_diploActed_${fid}`]){ showNotif('本旬已行动','warn'); return false; }
   // 附庸不能再附庸别人
-  if(getSuzerain(fid)){ showNotif('已有宗主，不可再称臣','warn'); return; }
-  if(getSuzerain(other)){ showNotif('对方已是附庸，不可为宗主','warn'); return; }
+  if(getSuzerain(fid)){ showNotif('已有宗主，不可再称臣','warn'); return false; }
+  if(getSuzerain(other)){ showNotif('对方已是附庸，不可为宗主','warn'); return false; }
 
   const myPow = powerIndex(fid);
   const otherPow = powerIndex(other);
@@ -1822,6 +1836,7 @@ function diploSubmitVassal(fid, other){
     showNotif(`${getFactionDef(other)?.name}拒绝了称臣请求`,'warn');
   }
   renderRight();
+  return true;
 }
 
 // ════════════════════════════════════════════════════════════════════
@@ -1853,15 +1868,15 @@ function _execBreakAlliance(fid, act) {
 
 function _execDiploGift(fid, act) {
   const target = _resolveFacId(act.target);
-  const level = act.level || 1;
-  if (!target || target === fid) return false;
+  const level = act.level === undefined ? 1 : act.level;
+  if (!target || target === fid || ![1, 2, 3].includes(level)) return false;
   const costs = { 1: 500, 2: 1000, 3: 2000 };
   const baseGains = { 1: 5, 2: 10, 3: 18 };
-  const cost = costs[level] || 500;
+  const cost = costs[level];
   const fac = G.factions[fid];
   if (fac.res.gold < cost) return false;
   const _geBuff = fac._postBuffs?.giftEffect || 0;
-  const gain = Math.max(1, Math.round((baseGains[level] || 5) * _repGiftMult(fid) * (1 + _geBuff)));
+  const gain = Math.max(1, Math.round(baseGains[level] * _repGiftMult(fid) * (1 + _geBuff)));
   safeSub(fac.res, 'gold', cost);
   addDiplo(fid, target, gain);
   log(`🎁 [AI] ${getFactionDef(fid)?.name}遣使送礼予${getFactionDef(target)?.name}，友好度+${gain}`, 'diplo');
@@ -1893,8 +1908,8 @@ function _execDiploArmistice(fid, act) {
 function _execStartClaim(fid, act) {
   const target = _resolveFacId(act.target);
   const claimType = act.claim_type || act.claim;
-  if (!target) { console.warn('[ClaudeAI] start_claim: 目标势力无效', act.target); return false; }
-  if (!claimType || !CLAIM_TYPES[claimType]) { console.warn('[ClaudeAI] start_claim: 宣称类型无效', claimType); return false; }
+  if (!target || target === fid || G.diplo[`${fid}-${target}`]?.status !== 'neutral') return false;
+  if (!getAvailableClaims(fid, target).some(c => c.id === claimType)) return false;
   startClaimPrep(fid, target, claimType);
   log(`📜 [AI] ${getFactionDef(fid)?.name}开始准备对${getFactionDef(target)?.name}的宣称【${CLAIM_TYPES[claimType].label}】`, 'diplo');
   return true;
@@ -1903,22 +1918,19 @@ function _execStartClaim(fid, act) {
 function _execDemandVassal(fid, act) {
   const target = _resolveFacId(act.target);
   if (!target || target === fid) return false;
-  if (typeof diploDemandVassal === 'function') { diploDemandVassal(fid, target); return true; }
-  return false;
+  return diploDemandVassal(fid, target);
 }
 
 function _execSubmitVassal(fid, act) {
   const target = _resolveFacId(act.target);
   if (!target || target === fid) return false;
-  if (typeof diploSubmitVassal === 'function') { diploSubmitVassal(fid, target); return true; }
-  return false;
+  return diploSubmitVassal(fid, target);
 }
 
 function _execReleaseVassal(fid, act) {
   const target = _resolveFacId(act.target);
   if (!target || target === fid) return false;
-  if (typeof playerReleaseVassal === 'function') { playerReleaseVassal(fid, target); return true; }
-  return false;
+  return playerReleaseVassal(fid, target);
 }
 
 // ── D7.b 计谋 (v181 L13482-L13605) ──
@@ -1972,8 +1984,7 @@ function _execSchemeSpy(fid, act) {
   const fac = G.factions[fid];
   if (fac.res.gold < 1200) return false;
   safeSub(fac.res, 'gold', 1200);
-  const _jiaxuBuff = hasFacGen(fid, '贾诩') && genHasOffice('贾诩', fid) ? 0.20 : 0;
-  const rate = _useStrategyRate(fid, 0.40 + _jiaxuBuff);
+  const rate = _useStrategyRate(fid, getSpyBaseRate(fid));
   if (Math.random() < rate) {
     const gens = (G.generals[target] || []).filter(g => g.role !== 'ruler');
     const victim = (genName && gens.find(g => g.name === genName)) || gens[Math.floor(Math.random() * gens.length)];

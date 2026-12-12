@@ -28,7 +28,8 @@ async function reopenSlot(page, slot) {
   return next;
 }
 
-async function checkChoices(page, saveBetweenEvents = false) {
+// Old saves retain the balance already settled before billet wages were charged.
+async function checkChoices(page, saveBetweenEvents = false, expectedGold = 10897) {
   const modal = page.locator('#eventModal');
   const state = () => page.evaluate(() => ({
     gold: G.factions.wei.res.gold,
@@ -39,7 +40,7 @@ async function checkChoices(page, saveBetweenEvents = false) {
   }));
   const before = await state();
   assert.equal(before.turn, 2);
-  assert.equal(before.gold, 10906);
+  assert.equal(before.gold, expectedGold);
   assert.equal(before.gentry, 73.9);
   assert.equal(before.pending, 'gentry_offer');
   assert.deepEqual(before.queued, ['bronze_tower']);
@@ -88,6 +89,13 @@ async function main() {
     await page.locator('[onclick="onScenarioSelect(\'214\')"]').click();
     await page.locator('[onclick="startAs(\'wei\',\'214\')"]').click();
     await page.evaluate(() => { if (document.getElementById('tutOverlay')) closeTutorial(); });
+    // Independently verify the extra 9 gold in the opening payroll.
+    const due = await page.evaluate(() => Object.values(G.cities)
+      .filter(c => c.fac === 'wei')
+      .flatMap(c => c.billetPool || [])
+      .filter(p => (p.readyTurn || 0) <= G.turn + 1)
+      .reduce((sum,p) => sum + Math.floor(p.troops * 0.008 / 5), 0));
+    assert.equal(due, 9);
     await saveSlot(page, 1);
     await page.locator('#btnTurn').click();
     await page.locator('#eventModal').getByText('① 接受资助', { exact: true }).waitFor();
@@ -96,9 +104,9 @@ async function main() {
     page = await reopenSlot(page, 2);
     await checkChoices(page, true);
     page = await reopenSlot(page, 4);
-    assert.equal(await page.evaluate(() => G.factions.wei.res.gold), 11406);
+    assert.equal(await page.evaluate(() => G.factions.wei.res.gold), 10897 + 500);
     await page.locator('#eventModal').getByText('① 修建铜雀台', { exact: true }).click();
-    assert.equal(await page.evaluate(() => G.factions.wei.res.gold), 10606);
+    assert.equal(await page.evaluate(() => G.factions.wei.res.gold), 10897 + 500 - 800);
     assert.equal(await page.evaluate(() => G._pendingEvent), null);
     await page.locator('#btnTurn').click();
     await page.waitForFunction(() => G.turn === 3);
@@ -106,7 +114,7 @@ async function main() {
     if (oldSlot) {
       await page.evaluate(data => localStorage.setItem('pr_save:slot_3', data), fs.readFileSync(oldSlot, 'utf8'));
       page = await reopenSlot(page, 3);
-      await checkChoices(page);
+      await checkChoices(page, false, 10906);
     }
     page = await reopenSlot(page, 1);
     assert.equal(await page.evaluate(() => G.turn), 1);

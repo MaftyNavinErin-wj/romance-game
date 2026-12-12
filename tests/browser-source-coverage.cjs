@@ -62,9 +62,7 @@ function install(directory, root) {
         await session.send('Profiler.enable');
         await session.send('Profiler.startPreciseCoverage', { callCount: true, detailed: true });
         pages++;
-        const capture = async () => {
-          if (!captures.delete(capture)) return;
-          contextCaptures.delete(capture);
+        const collect = async () => {
           const { result } = await session.send('Profiler.takePreciseCoverage');
           for (const script of result) {
             const file = coverageFile(script.url, root);
@@ -89,6 +87,17 @@ function install(directory, root) {
               });
             }
           }
+        };
+        // A reload discards the previous document's counters, even on the same page.
+        const reload = page.reload.bind(page);
+        page.reload = async (...args) => {
+          await collect();
+          return reload(...args);
+        };
+        const capture = async () => {
+          if (!captures.delete(capture)) return;
+          contextCaptures.delete(capture);
+          await collect();
           await session.send('Profiler.stopPreciseCoverage');
           await session.detach();
         };

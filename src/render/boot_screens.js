@@ -80,7 +80,7 @@ async function _checkSavesForTitle(){
     const btn = document.getElementById('tsLoadBtn');
     if(btn){
       btn.disabled = !hasAny;
-      if(!hasAny) btn.title = '暂无存档';
+      btn.title = hasAny ? '' : '暂无存档';
     }
   } catch(e){
     // storage不可用，按钮保持disabled
@@ -102,6 +102,7 @@ function backToTitle(){
   G._activeEnvoyIntel = null;
   _resetTurnOverlay();
   clearMapInteraction();
+  document.getElementById('foodAlerts')?.remove();
   // 清理游戏地图
   const mr = document.getElementById('mapRoot');
   if(mr) mr.remove();
@@ -995,7 +996,7 @@ function showSaveLoadPanel(mode){
   _refreshSlotList();
 }
 
-async function _refreshSlotList(){
+async function _refreshSlotList(keepSelection = false){
   const list = document.getElementById('saveSlotList');
   if(!list) return;
 
@@ -1026,8 +1027,7 @@ async function _refreshSlotList(){
       </div>`;
     }
   }).join('');
-  _saveLoadSelSlot = -1;
-  _updateSlotButtons();
+  if(list.isConnected) _selectSlot(keepSelection ? _saveLoadSelSlot : -1);
 }
 
 function _selectSlot(idx){
@@ -1064,12 +1064,11 @@ async function _onSlotSave(){
   const slotHasData = document.querySelector(`.save-slot[data-slot="${_saveLoadSelSlot}"] .slot-fac`);
   if(slotHasData && !confirm(`槽位 ${_saveLoadSelSlot} 已有存档，确定覆盖？`)) return;
 
+  const panel = document.getElementById('saveOverlay');
   const ok = await saveToSlot(_saveLoadSelSlot);
   if(ok){
     showNotif('存档成功', 'success');
-    await _refreshSlotList();
-    // 重新高亮
-    _selectSlot(_saveLoadSelSlot);
+    if(panel === document.getElementById('saveOverlay')) await _refreshSlotList(true);
   }
 }
 
@@ -1100,6 +1099,7 @@ async function _onSlotLoad(){
     _ovTerritoryCache = null; // 清理overlay缓存
     _ovBaseCache = null;
     renderAll();
+    renderFoodAlerts();
     _checkSiegeArrival();
     showNotif('读档成功', 'success');
   } else {
@@ -1110,10 +1110,14 @@ async function _onSlotLoad(){
 async function _onSlotDelete(){
   if(_saveLoadSelSlot < 1) return;
   if(!confirm(`确定删除槽位 ${_saveLoadSelSlot} 的存档？此操作不可恢复。`)) return;
+  const panel = document.getElementById('saveOverlay');
   const ok = await deleteSlot(_saveLoadSelSlot);
   if(ok){
     showNotif('已删除', 'success');
-    await _refreshSlotList();
+    await Promise.all([
+      panel === document.getElementById('saveOverlay') && _refreshSlotList(),
+      document.getElementById('tsLoadBtn') && _checkSavesForTitle(),
+    ]);
   }
 }
 
@@ -1285,8 +1289,10 @@ function _resolveCityId(name) {
   return entry ? entry.id : null;
 }
 function _resolveFacId(name) {
-  if (G.factions[name]) return name;
-  const entry = Object.entries(getAllFactions()).find(([k, v]) => v.name === name || v.full === name);
+  if (typeof name !== 'string') return null;
+  if (Object.hasOwn(G.factions, name)) return name;
+  const entry = Object.entries(getAllFactions()).find(([fid, def]) =>
+    Object.hasOwn(G.factions, fid) && (def.name === name || def.full === name));
   return entry ? entry[0] : null;
 }
 function _findUnit(fid, leaderName) {

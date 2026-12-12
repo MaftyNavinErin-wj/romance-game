@@ -558,9 +558,9 @@ async function confirmCampBattle(mode){
           assaultActiveDuel.aiWasChallenger = true;
           applyDuelMorale(enemySide, playerSide, assaultActiveDuel);
         } else {
-          playerSide.forEach(u => u.squads.forEach(sq => { sq.morale = Math.min(100, sq.morale + 5); }));
-          enemySide.forEach(u => u.squads.forEach(sq => { sq.morale = Math.max(10, sq.morale - 5); }));
-          assaultActiveDuel = { accepted: false, challengerName: campAiPreDuel.challengerName, aiWasChallenger: true };
+          enemySide.forEach(u => u.squads.forEach(sq => { sq.morale = Math.min(100, sq.morale + 5); }));
+          playerSide.forEach(u => u.squads.forEach(sq => { sq.morale = Math.max(10, sq.morale - 5); }));
+          assaultActiveDuel = { accepted: false, challengerName: campAiPreDuel.challengerName, refuserName: bestAtkC.name, refuserWar: bestAtkC.war, aiWasChallenger: true };
         }
       }
     }
@@ -710,7 +710,7 @@ function _showSiegeDefendConfirm(playerDefenders, enemyAttackers, city, nodeLabe
   const atkATK = enemyAttackers.reduce((s,u)=>s+calcUnitATK(u, playerDefenders),0);
   const defTroops = playerDefenders.reduce((s,u)=>s+getUnitTroops(u),0);
   const atkTroops = enemyAttackers.reduce((s,u)=>s+getUnitTroops(u),0);
-  const defMult = getSiegeDefMult(city);
+  const { defMult } = getSiegeDefenseForDefenders(city, playerDefenders);
   const size = city.size || 'medium';
   const sizeLabel = {small:'小城',medium:'中城',large:'大城'}[size]||size;
   const decayPct = Math.round((city.siegeDecay||0)*100);
@@ -768,6 +768,7 @@ function _showSiegeDefendConfirm(playerDefenders, enemyAttackers, city, nodeLabe
 
 // ★ v130fix: 玩家守城确认
 async function confirmSiegeDefend(choice){
+  if(_dismissExpiredBattle()) return;
   document.getElementById('battleConfirmModal').style.display = 'none';
   if(!_currentBattleConfirm) return;
   const { playerSide, enemySide, nodeLabel, siegeCity } = _currentBattleConfirm;
@@ -884,8 +885,8 @@ async function confirmSiegeBattle(fight){
           activeDuel.aiWasChallenger = true;
           applyDuelMorale(enemySide, playerSide, activeDuel); // 守方是挑战者
         } else {
-          playerSide.forEach(u => u.squads.forEach(sq => { sq.morale = Math.min(100, sq.morale + 5); }));
-          enemySide.forEach(u => u.squads.forEach(sq => { sq.morale = Math.max(10, sq.morale - 5); }));
+          enemySide.forEach(u => u.squads.forEach(sq => { sq.morale = Math.min(100, sq.morale + 5); }));
+          playerSide.forEach(u => u.squads.forEach(sq => { sq.morale = Math.max(10, sq.morale - 5); }));
           activeDuel = { accepted: false, challengerName: siegeAiPreDuel.challengerName, refuserName: bestAtk2.name, refuserWar: bestAtk2.war, aiWasChallenger: true };
         }
       }
@@ -1633,6 +1634,7 @@ function showNextBattleReport(){
         : (r.campEffects ? '<div class="br-result-row"><span>强攻营寨</span><b style="color:#1a8a45">' +
           campAssaultDefenseText(r.campEffects) + '</b></div>' : '') + fireRowCamp;
       campBody =
+        duelBlockHtml(r.activeDuel, true) +
         duelBlockHtml(r.passiveDuel, false) +
         '<div class="br-sides">' +
         '<div class="br-side"><div class="br-side-name" style="color:' + facCol(r.atkFac) + '">进攻方 · ' + facName(r.atkFac) + '</div>' +
@@ -1867,8 +1869,9 @@ function showNextPrisonerModal(){
   const g = GEN_MAP[name];
   if(!g){ G._pendingPrisoners.shift(); return showNextPrisonerModal(); }
   const facCol = f=>({wei:'var(--wei)',shu:'var(--shu)',wu:'var(--wu)',nanman:'var(--nanman)'}[f]||'var(--ink-l)');
-  // §8.4 W6-pending-3: origFac lookup → getGenOrigFac
-  const origFid = getGenOrigFac(name);
+  const rulerFid = getPrisonerRulerFaction(name);
+  const isRuler = !!rulerFid;
+  const origFid = rulerFid ?? getGenOrigFac(name);
   const origFacAlive = origFid && (G.generals[origFid]||[]).length > 0;
   const surrenderRate = Math.round(calcSurrenderRate(capturerFid, name)*100);
   const origFacStr = origFid ? (getFactionDef(origFid)?.full||origFid) : '无主';
@@ -1879,14 +1882,6 @@ function showNextPrisonerModal(){
   const statColor = (stat, val) =>
     (stat==='war'||stat==='int') && isGenWounded(name)
       ? '#c03030' : (val>=90?'#8a7040':val>=75?'#1a7a3a':val>=60?'#1a5f8a':'#888');
-
-  // Bug修复：君主不可劝降
-  // F-W6-pending-3-1 fix (codex W6-p3 P1 flag): isRuler 改 G.generals runtime scan,
-  // 修 pre-existing latent bug — 起手 ruler 战死 → succeedRuler 让 曹丕 继位, 曹丕 被俘时
-  // scenario static (m.GENS_FULL) 仍标 曹操.role='ruler', 漏判为 false → 允许劝降 (错)。
-  // 改 runtime 后 曹丕.role 在 G.generals[wei] 已 'ruler' (succeedRuler 改写), 正确阻劝降。
-  const _runtimeGen = Object.values(G.generals||{}).flat().find(x=>x.name===name);
-  const isRuler = _runtimeGen?.role === 'ruler';
 
   let pm = document.getElementById('prisonerModal');
   if(!pm){
@@ -1945,11 +1940,7 @@ function playerDisposePrisoner(action, button){
   if(!G._pendingPrisoners?.length || pm?.style.display !== 'flex' || !pm.contains(button)) return;
   pm.style.display = 'none';
   const {name, capturerFid} = G._pendingPrisoners.shift();
-  // 君主守卫：不可劝降
-  // F-W6-pending-3-1 fix: 同上 isRuler 改 G.generals runtime (修继位 ruler 漏判)
-  const _runtimeGen = Object.values(G.generals||{}).flat().find(x=>x.name===name);
-  const isRuler = _runtimeGen?.role === 'ruler';
-  if(action === 'surrender' && isRuler){
+  if(action === 'surrender' && getPrisonerRulerFaction(name)){
     log(`⚠ ${name}乃一国之君，不可劝降`, 'battle');
     // 视作释放处理
     action = 'release';
@@ -1964,7 +1955,7 @@ function playerDisposePrisoner(action, button){
       const origFid = getGenOrigFac(name);
       const origFacAlive = origFid && (G.generals[origFid]||[]).length>0;
       if(!origFacAlive){
-        if(!G.wildPool.includes(name)) G.wildPool.push(name);
+        relocateReleasedPrisoner(name, null);
       }
       addGenChronicle(name, '被俘后拒绝归降，宁死不屈，自行离去。');
       log('💨 ' + name + ' 拒绝归降', 'battle');

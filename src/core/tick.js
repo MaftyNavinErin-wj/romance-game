@@ -193,10 +193,17 @@ async function runAI(){
       _updateIntelHistory(fid); // ★ v159: 更新情报历史（在getGameState前）
       const isStrat = _isStrategicTurn(fid);
       console.log(`[ClaudeAI] 🔄 ${getFactionDef(fid)?.name} 开始Claude决策（${_facCityCount}城, ${isStrat ? '★战略旬★' : '战术旬'}）...`);
+      const controller = new AbortController();
+      let timeout;
       try {
         const result = await Promise.race([
-          callClaudeAPI(fid),
-          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), isStrat ? 30000 : 15000))
+          callClaudeAPI(fid, controller.signal),
+          new Promise((_, reject) => {
+            timeout = setTimeout(() => {
+              reject(new Error('timeout'));
+              controller.abort();
+            }, isStrat ? 30000 : 15000);
+          }),
         ]);
         if(gameEpoch !== _claudeAIGameEpoch) return;
         if(result?.actions?.length){
@@ -220,6 +227,8 @@ async function runAI(){
       } catch(e){
         if(gameEpoch !== _claudeAIGameEpoch) return;
         console.warn(`[ClaudeAI] ${fid} fallback到规则AI:`, e.message);
+      } finally {
+        clearTimeout(timeout);
       }
     } else if(_claudeAI.enabled && fid !== G.playerFac && _facCityCount < 2){
       console.log(`[ClaudeAI] ⏭ ${getFactionDef(fid)?.name} 跳过（仅${_facCityCount}城，走规则AI）`);
@@ -512,25 +521,8 @@ async function nextTurn(){
   processLoyalty();         // ★ 忠诚度每旬更新
   processFactionLoyalty();  // ★ B1 派系政治修正
   // ★ v130: C2④ 士族逼宫拖延——派系忠诚持续衰减
-  if(G._factionLoyaltyDecay){
-    Object.keys(G._factionLoyaltyDecay).forEach(key=>{
-      const d = G._factionLoyaltyDecay[key];
-      if(!d || d.remaining <= 0){ delete G._factionLoyaltyDecay[key]; return; }
-      const realFacId = key.substring(0, key.lastIndexOf('_'));
-      const realFid = key.substring(key.lastIndexOf('_')+1);
-      const inf = calcFactionInfluence(realFid);
-      const facGens = inf.factions[realFacId]?.gens || [];
-      facGens.forEach(name=>{
-        // 检查武将是否还在势力
-        if(!(G.generals[realFid]||[]).some(g=>g.name===name)) return;
-        if(G.genLoyalty[name]!==undefined){
-          G.genLoyalty[name] = Math.max(0, G.genLoyalty[name] + d.perTurn);
-          if(G.loyaltyAccum) G.loyaltyAccum[name] = G.genLoyalty[name];
-        }
-      });
-      d.remaining--;
-      if(d.remaining <= 0) delete G._factionLoyaltyDecay[key];
-    });
+  for(const [key, decay] of Object.entries(G._factionLoyaltyDecay || {})){
+    if(!decay || --decay.remaining <= 0) delete G._factionLoyaltyDecay[key];
   }
   // ★ D1: 官职功绩每旬积累（太守/军师/官职 +0.3/旬）
   // ★ D3: 太守/官职每旬政治经验

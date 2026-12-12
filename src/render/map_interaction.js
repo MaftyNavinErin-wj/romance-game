@@ -117,8 +117,7 @@ function onUnitLeftClick(unitId,e){
     const pos=getUnitDisplayPos(clickedUnit);
     const stackKey=hkey(clickedUnit.hq??0, clickedUnit.hr??0);
     const stackUnits=G.units.filter(u=>{
-      const p=getUnitDisplayPos(u);
-      return hkey(u.hq??0, u.hr??0)===stackKey;
+      return !isEnemyAmbushHidden(u) && hkey(u.hq??0, u.hr??0)===stackKey;
     });
     if(stackUnits.length>1){
       showStackPicker(e, stackUnits);

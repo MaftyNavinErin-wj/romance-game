@@ -365,11 +365,11 @@ function _buildConstraints(fid) {
       const curLv = (ci.buildings || {})[bid] || 0;
       if (curLv >= 3) return;
       if ((ci.buildQueue || []).find(q => q.id === bid)) return;
-      if (bld.restrict?.length && !bld.restrict.some(req => (ci.tags || []).includes(req))) return;
+      if (!_isBuildingAllowedInCity(ci, bld)) return;
       if (!ci.buildings?.[bid] && usedSlots >= ts.slots) return;
       const lvDef = bld.levels?.[curLv];
       if (!lvDef) return;
-      if (Object.entries(lvDef.c).every(([r, amt]) => (fac.res[r] || 0) >= amt)) anyAffordable = true;
+      if (Object.entries(_getBuildCosts(fid, bld, lvDef)).every(([r, amt]) => (fac.res[r] || 0) >= amt)) anyAffordable = true;
     });
     if (anyAffordable) canBuildCities++;
     else if (usedSlots >= ts.slots) noSlotCities.push(ci.id);
@@ -592,7 +592,7 @@ function _tacticalSystemPrompt(fid) {
 - **如果敌军可见位置与你当前防御重心不在同一方向，说明你的战略可能已过时——在thinking中重新评估**
 
 ## 操作类型（严格使用以下格式，不可自行编造类型名或字段名）
-- {"type":"build","city":"城市ID","building":"建筑ID"}
+- {"type":"build","city":"城市ID","building":"建筑ID"} — 按城市 can 列表选择。tradepost 为商港/榷场/马市，需港口/产木/产马标签之一
 - {"type":"recruit","city":"城市ID"}
 - {"type":"move","army_leader":"将名(中文)","target_city":"城市ID"}
 - {"type":"attack","army_leader":"将名(中文)","target_city":"城市ID"}
@@ -684,11 +684,11 @@ function getGameState(fid) {
         const curLv = (c.buildings || {})[bid] || 0;
         if (curLv >= 3) return;
         if ((c.buildQueue || []).find(q => q.id === bid)) return;
-        if (bld.restrict?.length && !bld.restrict.some(req => (c.tags || []).includes(req))) return;
+        if (!_isBuildingAllowedInCity(c, bld)) return;
         if (!c.buildings?.[bid] && usedSlots >= ts.slots) return;
         const lvDef = bld.levels?.[curLv];
         if (!lvDef) return;
-        if (!Object.entries(lvDef.c).every(([r, amt]) => (fac.res[r] || 0) >= amt)) return;
+        if (!Object.entries(_getBuildCosts(fid, bld, lvDef)).every(([r, amt]) => (fac.res[r] || 0) >= amt)) return;
         canBuild.push(bid);
       });
     }
@@ -881,10 +881,8 @@ function getGameState(fid) {
     const g = GEN_MAP[name]; if (!g) return null;
     return `${name}(${g.com}/${g.war}/${g.int}/${g.pol}/${g.cha})`;
   }).filter(Boolean);
-  const poachAvail = Object.entries(G.recruitableGens || {}).filter(([, rec]) => rec.fid !== fid).map(([name]) => {
-    const loy = G.genLoyalty[name];
-    return loy != null && loy < 60 ? name : null;
-  }).filter(Boolean);
+  const poachAvail = Object.keys(G.recruitableGens || {})
+    .filter(name => getPoachableRecord(name, fid));
 
   // ── 诊断预警（精简） ──
   const warn = [];
@@ -1189,7 +1187,7 @@ wei(魏) shu(蜀) wu(吴) nanman(南蛮)
 南蛮: jianning(建宁)
 
 ### 建筑ID（build.building）
-farm(农田) irr(水利,需平原/水乡) granary(粮仓) market(市集) road(驿道) harbor(港口,需港口城) barracks(兵营) workshop(作坊) stable(马厩) wall(城墙) school(学堂) clinic(医馆)
+farm(农田) irr(水利,需平原/水乡) granary(粮仓) market(市集) road(驿道) harbor(港口,需港口城) barracks(兵营) workshop(作坊) stable(马厩) wall(城墙) school(学堂) clinic(医馆) tradepost(商港/榷场/马市，需港口/产木/产马标签之一)
 
 ### 科技ID（research.tech）
 经济: econ1(农桑初兴) econ2(精耕细作,需econ1) econ3(沃野千里,需econ2) econ4(通商惠工) econ5(互市兴利,需econ4) econ6(富国强兵,需econ5) econ7(漕运改良,需econ2) econ8(屯田制,需econ3) econ9(盐铁官营,需econ5) econ10(轻赋薄徭,需econ6) econ11(军屯精耕,需econ8)
@@ -1229,7 +1227,7 @@ stale越高的城市情报越过期。对stale>8的邻接敌城，不要基于�
 }
 
 /** ── API调用（支持 Anthropic / OpenAI 两种格式）★v159: 战略/战术双模式 ── */
-async function callClaudeAPI(fid) {
+async function callClaudeAPI(fid, signal) {
   const gameEpoch = _claudeAIGameEpoch;
   // ★ v159: 决策节奏——判断战略旬 vs 战术旬
   const isStrategic = _isStrategicTurn(fid);
@@ -1286,12 +1284,15 @@ async function callClaudeAPI(fid) {
   }
 
   try {
-    const r = await fetch(fetchUrl, { method: 'POST', headers, body });
+    const r = await fetch(fetchUrl, { method: 'POST', headers, body, signal });
     if (!r.ok) { console.error('[ClaudeAI] API error:', r.status, await r.text()); return null; }
     const data = await r.json();
-    if(gameEpoch !== _claudeAIGameEpoch) return null;
+    if(signal?.aborted || gameEpoch !== _claudeAIGameEpoch) return null;
     return fmt === 'openai' ? _parseOpenAIResponse(data, fid) : _parseClaudeResponse(data, fid);
-  } catch (e) { console.error('[ClaudeAI] callClaudeAPI failed:', e); return null; }
+  } catch (e) {
+    if(!signal?.aborted) console.error('[ClaudeAI] callClaudeAPI failed:', e);
+    return null;
+  }
 }
 
 /** ── 解析OpenAI格式返回 ── */
@@ -1329,7 +1330,7 @@ function _parseOpenAIResponse(data, fid) {
 }
 
 /** ── Artifact内置调用（无需Key） ── */
-async function callClaudeArtifact(fid) {
+async function callClaudeArtifact(fid, signal) {
   const gameEpoch = _claudeAIGameEpoch;
   // ★ v159fix: 与callClaudeAPI统一，区分战略/战术旬
   const isStrategic = _isStrategicTurn(fid);
@@ -1354,12 +1355,16 @@ async function callClaudeArtifact(fid) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body,
+      signal,
     });
     if (!r.ok) { console.error('[ClaudeAI-Artifact] API error:', r.status, await r.text()); return null; }
     const data = await r.json();
-    if(gameEpoch !== _claudeAIGameEpoch) return null;
+    if(signal?.aborted || gameEpoch !== _claudeAIGameEpoch) return null;
     return _parseClaudeResponse(data, fid);
-  } catch (e) { console.error('[ClaudeAI-Artifact] failed:', e); return null; }
+  } catch (e) {
+    if(!signal?.aborted) console.error('[ClaudeAI-Artifact] failed:', e);
+    return null;
+  }
 }
 
 /** ── 解析Claude返回 ── */

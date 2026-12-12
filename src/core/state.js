@@ -44,6 +44,7 @@ const createInitialGameState = () => ({
   factions:{},cities:{},generals:{},diplo:{},
   transfers:[],logs:[],
   units:[],selUnitId:null,
+  deadGenerals:new Set(),
   genChronicle:{},   // {genName: [{turn, year, season, text}]}
   genLoyalty:{},     // {genName: number} 运行时忠诚度，初始从GEN_META读取
   loyaltyAccum:{},   // {genName: float} 忠诚度浮点累积器
