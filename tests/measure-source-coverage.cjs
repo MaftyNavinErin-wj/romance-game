@@ -15,8 +15,7 @@ const root = path.resolve(__dirname, '..');
 const entry = path.join(root, 'project_romance_v181.html');
 const scenarios = ['190', '214'];
 const artifactRoot = path.join(__dirname, 'artifacts', 'source-coverage');
-fs.mkdirSync(artifactRoot, { recursive: true });
-const output = fs.mkdtempSync(path.join(artifactRoot, 'run-'));
+let output;
 
 function readEntryScripts() {
   const dom = new JSDOM(fs.readFileSync(entry, 'utf8'), { includeNodeLocations: true });
@@ -187,8 +186,8 @@ function cases() {
     ['scenario'], ['shared-events'], ['siege-arrival-save'],
     ['starving-target'], ['starving-target', ['--decline']],
   ];
-  const round4 = fs.readdirSync(path.join(__dirname, 'audit/full'))
-    .filter(name => /^r4-[\w-]+\.cjs$/.test(name)).map(name =>
+  const standalone = fs.readdirSync(path.join(__dirname, 'audit/full'))
+    .filter(name => /^r(?:4|8)-[\w-]+\.cjs$/.test(name)).map(name =>
       audit(name.slice(0, -4), name === 'r4-diplomacy.cjs' ? ['--verify'] : []));
   return [
     ...scenarios.map(scenario => make('smoke', 'tests/smoke.js', [scenario], scenario)),
@@ -201,7 +200,7 @@ function cases() {
     ...[24, 26, 27, 29, 30, 33, 60].map(issue => make('active', 'tests/economy_audit.js', [String(issue)])),
     ...rules,
     ...auditCommands.map(([script, args]) => audit(script, args)),
-    ...round4,
+    ...standalone,
   ];
 }
 
@@ -375,6 +374,8 @@ async function main() {
     return;
   }
   if (!selected.length && !flags.merge.length) throw new Error('No selected test cases');
+  fs.mkdirSync(artifactRoot, { recursive: true });
+  output = fs.mkdtempSync(path.join(artifactRoot, 'run-'));
   const scripts = readEntryScripts();
   const allowed = new Set(scripts.map(script => relative(script.file)));
   const fingerprint = versionFingerprint();
@@ -426,7 +427,9 @@ async function main() {
   }
 }
 
-main().catch(error => {
+module.exports = { options, selectCases, versionFingerprint };
+
+if (require.main === module) main().catch(error => {
   console.error(error);
   process.exitCode = 1;
 });
