@@ -4806,6 +4806,11 @@ function getSynergyLine(a,b){
   return SYNERGY_LINES[idx](a,b);
 }
 
+function isBattleOfficer(unit, squad){
+  // 小乱部队共用匿名领队标签，城防虚拟部队也没有可处置的武将。
+  return !unit._isGarrisonUnit && !!squad.genName && !(unit.fac === 'rebel' && squad.genName === '叛军');
+}
+
 function resolveBattle(attackers, defenders, terrain, { attackMultiplier = 1, siegeAttackMoraleBonus = 0 } = {}){
   const rand = (lo,hi) => lo + Math.random()*(hi-lo);
   const ter = terrain || 'plain';
@@ -5164,13 +5169,12 @@ function resolveBattle(attackers, defenders, terrain, { attackMultiplier = 1, si
     const loserLost   = atkWins ? defLost   : atkLost;
     const lostRatio = loserTroops > 0 ? Math.min(1, loserLost / loserTroops) : 0;
     if(lostRatio >= 0.2) applyLoyaltyEvent(loserFid, 'battle_loss', {lostRatio});
-    const defeatedUnits = loserSide.filter(u => !u._isGarrisonUnit);
 
     // ── A5: 大败战死判定 ──
     if(lostRatio >= BATTLE_DEATH_LOSS){
-      defeatedUnits.forEach(u=>{
+      loserSide.forEach(u=>{
         u.squads.forEach(sq=>{
-          if(!sq.genName) return;
+          if(!isBattleOfficer(u, sq)) return;
           if(Math.random() < BATTLE_DEATH_CHANCE){
             const result = checkWounded(sq.genName);
             if(result === 'dead'){ killGen(sq.genName, null); deathReports.push(sq.genName); }
@@ -5182,8 +5186,8 @@ function resolveBattle(attackers, defenders, terrain, { attackMultiplier = 1, si
     // ── A5: 俘获判定（败方兵损>60%时）──
     if(lostRatio >= 0.60 && winnerFid){
       // 排除已战死的武将
-      const eligibleLosers = defeatedUnits.map(u=>({
-        ...u, squads: u.squads.filter(sq=>sq.genName && !deathReports.includes(sq.genName))
+      const eligibleLosers = loserSide.map(u=>({
+        ...u, squads: u.squads.filter(sq=>isBattleOfficer(u, sq) && !deathReports.includes(sq.genName))
       }));
       // duelLost = 败方的单挑武将也输了单挑（atkWins时败方=def，def输=atkWin；反之亦然）
       const duelLost = passiveDuel
@@ -6029,7 +6033,7 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
         addGenChronicle(gname, '城破，突围失败，全军覆没，身陷重围。');
         // A5: 城内突围失败的武将进入俘获判定（+30%加成）
         u.squads.forEach(sq => {
-          if(!sq.genName) return;
+          if(!isBattleOfficer(u, sq)) return;
           if(_alreadyCaptured.has(sq.genName)) return; // ★ v126fix: 已在战斗中被俘，跳过
           const captureRate = Math.min(CAPTURE_RATE_CAP, calcCaptureRate('city_fall', 1.0));
           if(Math.random() < captureRate){
