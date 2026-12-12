@@ -4064,7 +4064,8 @@ function calcUnitATK(unit, enemyUnits, terrain){
   const mainCom  = mainGen ? mainGen.com : (isRebel ? 50 : 60);
   const mainWar  = mainGen ? getEffectiveStat(mainGen.name,'war') : (isRebel ? 50 : 60);
 
-  const fx = applySkills('onCalcATK', {unit});
+  const ter = terrain || 'plain';
+  const fx = applySkills('onCalcATK', {unit, terrain: ter});
 
   if(!enemyUnits || !enemyUnits.length){
     return unit.squads.reduce((s,sq)=> s + squadATK(sq, unit.level||1, mainCom, mainWar, 1, unit.fac), 0) * fx.multATK;
@@ -4072,7 +4073,6 @@ function calcUnitATK(unit, enemyUnits, terrain){
 
   const defComp     = getEnemyComposition(enemyUnits);
   const mixedMults  = getMixedBonusMult(unit);
-  const ter         = terrain || 'plain';
   const hasZhangHe  = unit.squads.some(sq => sq.genName === '张郃');
 
   return unit.squads.reduce((s, sq, i)=>{
@@ -5097,12 +5097,10 @@ function resolveBattle(attackers, defenders, terrain, { attackMultiplier = 1 } =
 
   // ── 收集Layer 1注册表技能触发日志 ──
   [...attackers, ...defenders].forEach(u => {
-    const fxA = applySkills('onCalcATK', {unit: u});
-    const fxD = applySkills('onCalcDEF', {unit: u, terrain: ter});
+    const ctx = {unit: u, terrain: ter};
     for (const sk of SKILL_REGISTRY) {
       if (sk.trigger !== 'onCalcATK' && sk.trigger !== 'onCalcDEF') continue;
       try {
-        const ctx = sk.trigger === 'onCalcATK' ? {unit: u} : {unit: u, terrain: ter};
         if (!sk.condition(ctx)) continue;
         const fx = sk.effect(ctx);
         const val = fx.multATK || fx.multDEF || 1;
