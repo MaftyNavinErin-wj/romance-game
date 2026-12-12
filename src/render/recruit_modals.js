@@ -103,7 +103,24 @@ function _getRecruitFormationError(){
   return '';
 }
 
-function renderRecruitModal(){
+function renderTroopCountContent(id, html, input) {
+  const content = document.getElementById(id);
+  if (!input) {
+    content.innerHTML = html;
+    return;
+  }
+
+  // Keep the active editor mounted while the clamped value drives the preview.
+  const next = document.createElement("template");
+  next.innerHTML = html;
+  input.defaultValue = next.content.querySelector(".rm-num-input").defaultValue;
+  const previews = next.content.querySelectorAll("[data-troop-preview]");
+  content.querySelectorAll(":scope > [data-troop-preview]").forEach((current, i) => {
+    if (!current.isEqualNode(previews[i])) current.replaceWith(previews[i]);
+  });
+}
+
+function renderRecruitModal(input){
   const city=G.cities[_rm.cityId], fac=G.factions[G.playerFac];
   const allGens=G.generals[G.playerFac]||[], deployed=getDeployedGens(G.playerFac);
   const totalTroops=_rm.mainTroops+(_rm.sub1Active?_rm.sub1Troops:0)+(_rm.sub2Active?_rm.sub2Troops:0);
@@ -238,7 +255,7 @@ function renderRecruitModal(){
       <span class="rm-troop-label">兵力${_billetHint}</span>
       <button class="rm-num-btn" onclick="rmAdjTroops('${slot}',-${step})">−</button>
       <input class="rm-num-input" type="number" value="${val}" min="${minT}" max="${maxT}" step="${step}"
-        oninput="rmSetTroops('${slot}',this.value)">
+        oninput="rmSetTroops('${slot}',this.value,this)" onblur="this.value=this.defaultValue">
       <button class="rm-num-btn" onclick="rmAdjTroops('${slot}',${step})">＋</button>
     </div>`;
   };
@@ -284,16 +301,16 @@ function renderRecruitModal(){
     const ok=(fac.res[r]||0)>=v;
     return `${resLabel[r]} <span class="${ok?'rm-cost-ok':'rm-cost-bad'}">${v}</span>/<span style="color:rgba(44,36,22,.45)">${fac.res[r]||0}</span>`;
   }).join(' &nbsp;|&nbsp; ');
-  document.getElementById('rmContent').innerHTML=`
+  renderTroopCountContent('rmContent', `
     <div class="rm-title">⚔ 征兵编组 · ${city.name}</div>
-    <div class="rm-slots">
+    <div class="rm-slots" data-troop-preview>
       ${slotDisplay('主将 ★',_rm.mainGen,_rm.mainType,_rm.mainTroops,true,'main')}
       ${slotDisplay('副将一',_rm.sub1Gen,_rm.sub1Type,_rm.sub1Troops,_rm.sub1Active,'sub1',true)}
       ${slotDisplay('副将二',_rm.sub2Gen,_rm.sub2Type,_rm.sub2Troops,_rm.sub2Active,'sub2',true)}
     </div>
     ${_classBufHtml}
     ${editArea}
-    <div class="rm-cost-bar">
+    <div class="rm-cost-bar" data-troop-preview>
       <div class="rm-cost-row">
         <span>总兵力 <b style="${totalOk?'':'color:#c03030'}">${fmt(totalTroops)}/15000</b></span>
         <span>💰 <span class="${goldOk?'rm-cost-ok':'rm-cost-bad'}">${fmt(costGold)}</span>/<span style="color:rgba(44,36,22,.45)">${fmt(fac.res.gold)}</span>${_gentryPctStr}${_barrPctStr}${_yibingStr}${_techRCStr}${_eliteGoldStr}${_billetSavedStr}</span>
@@ -323,11 +340,11 @@ function renderRecruitModal(){
       </div>`:''}
     </div>
     ${_comboInfo?`<div style="color:${_comboInfo.color};font-size:10px;text-align:center;padding:4px 0;letter-spacing:1px">⚔ 混编效果：${_comboInfo.label}</div>`:''}
-    <div class="rm-btn-row">
+    <div class="rm-btn-row" data-troop-preview>
       <button class="rm-btn cancel" onclick="closeRecruitModal()">取消</button>
       <button class="rm-btn confirm${canConfirm?'':' disabled'}"
         onclick="${canConfirm ? 'confirmRecruit()' : `showNotif('${confirmMessage}','warn')`}">⚔ 出兵</button>
-    </div>`;
+    </div>`, input);
 }
 function rmEditSlot(slot){if(slot==='sub1'&&!_rm.sub1Active)return;if(slot==='sub2'&&!_rm.sub2Active)return;_rm.editSlot=slot;renderRecruitModal();}
 function rmToggleSub(slot,checked){
@@ -407,8 +424,7 @@ function _getBilletRetainerType(genName){
   }
   return null;
 }
-function rmSetTroops(slot,v){
-  const isMain=slot==='main';
+function rmSetTroops(slot,v,input){
   // ★ v167fix: 有billet部曲的武将，最低征兵数=部曲人数（确保部曲全部带出）
   const _slotGen = slot==='main'?_rm.mainGen:slot==='sub1'?_rm.sub1Gen:_rm.sub2Gen;
   const _billetRetMin = _slotGen ? _getBilletRetainerTroops(_slotGen) : 0;
@@ -425,11 +441,12 @@ function rmSetTroops(slot,v){
     showNotif(`一支部队总兵力上限${fmt(getUnitMax(G.playerFac))}`,'warn');
   }
   _rm._warnedFood=false; // 调整兵力后重置粮食警告
-  renderRecruitModal();
+  renderRecruitModal(input);
 }
 function rmAdjTroops(slot,delta){const cur=slot==='main'?_rm.mainTroops:slot==='sub1'?_rm.sub1Troops:_rm.sub2Troops;rmSetTroops(slot,cur+delta);}
 
 function confirmRecruit(){
+  if(!_rm.open)return;
   const formationError = _getRecruitFormationError();
   if(formationError){showNotif(formationError,'warn');return;}
   // ★ v114fix: 部队上限检查
@@ -871,6 +888,7 @@ function openExpandModal(unitId, squadIdx){
 }
 
 function closeExpandModal(){
+  _ex.unitId=null;
   document.getElementById('expandModal').style.display='none';
 }
 
@@ -886,7 +904,7 @@ function calcExpandLevels(unit, squad, city, amount) {
   return { popQuality, recruitLevel, currentLevel, newLevel };
 }
 
-function renderExpandModal(){
+function renderExpandModal(input){
   const unit=G.units.find(u=>u.id===_ex.unitId);
   if(!unit)return;
   const sq=unit.squads[_ex.squadIdx];
@@ -915,7 +933,7 @@ function renderExpandModal(){
 
   const canConfirm=amt>0&&goldOk&&matOk;
 
-  document.getElementById('exContent').innerHTML=`
+  renderTroopCountContent('exContent', `
     <div style="font-size:10px;color:rgba(92,74,50,.55);margin-bottom:10px">
       ${TROOP_TYPES[sq.type]?.icon||''} ${sq.genName} ${genClassTagsHtml(sq.genName)}
       · ${TROOP_TYPES[sq.type]?.name||sq.type}
@@ -925,10 +943,10 @@ function renderExpandModal(){
       <span class="rm-troop-label">扩编兵力</span>
       <button class="rm-num-btn" onclick="exAdj(-500)">−</button>
       <input class="rm-num-input" type="number" value="${amt}" min="500" max="${maxExpand}" step="500"
-        oninput="exSet(this.value)">
+        oninput="exSet(this.value,this)" onblur="this.value=this.defaultValue">
       <button class="rm-num-btn" onclick="exAdj(500)">＋</button>
     </div>
-    <div class="rm-cost-bar">
+    <div class="rm-cost-bar" data-troop-preview>
       <div class="rm-cost-row">
         💰 <span class="${goldOk?'rm-cost-ok':'rm-cost-bad'}">${fmt(costGold)}</span><span style="color:rgba(44,36,22,.30)">/${fmt(fac.res.gold)}</span>
         ${Object.entries(_exDispMatCost).map(([r,v])=>{
@@ -939,19 +957,19 @@ function renderExpandModal(){
         }).join('')}
       </div>
     </div>
-    <div style="font-size:9px;color:rgba(92,74,50,.40);margin:8px 0;line-height:1.6">
+    <div data-troop-preview style="font-size:9px;color:rgba(92,74,50,.40);margin:8px 0;line-height:1.6">
       扩编后：${fmt(sq.troops+amt)}/${fmt(currentMax+amt)}兵<br>
       新兵等级Lv${recruitLevel} → 部队等级Lv${currentLevel}→Lv${newLevel}<br>
       <span style="color:#8a6a10">整备1旬${amt<=getMusterRate(getUnitAtCity(unit)?.id)?'（当旬即满编）':'＋集结约'+Math.ceil((amt-getMusterRate(getUnitAtCity(unit)?.id))/getMusterRate(getUnitAtCity(unit)?.id))+'旬'}</span><br>
       <span style="color:rgba(100,180,255,.6)">🏰 集结速率 ${fmt(getMusterRate(getUnitAtCity(unit)?.id))}/旬</span>
     </div>
-    <div class="rm-btn-row">
+    <div class="rm-btn-row" data-troop-preview>
       <button class="rm-btn cancel" onclick="closeExpandModal()">取消</button>
       <button class="rm-btn confirm${canConfirm?'':' disabled'}"
         onclick="${canConfirm?'confirmExpand()':'showNotif(\'资源不足\',\'warn\')'}">
         ⬆ 扩编${fmt(amt)}人
       </button>
-    </div>`;
+    </div>`, input);
 }
 
 function exAdj(delta){
@@ -966,7 +984,7 @@ function exAdj(delta){
   _ex.amount=Math.max(500,Math.min(_ex.amount+delta,maxExpand));
   renderExpandModal();
 }
-function exSet(v){
+function exSet(v,input){
   const unit=G.units.find(u=>u.id===_ex.unitId);
   const sq=unit?.squads[_ex.squadIdx];
   if(!sq)return;
@@ -976,7 +994,7 @@ function exSet(v){
   const unitCap=getUnitMax(G.playerFac)-totalTroopsCurrent;
   const maxExpand=Math.min(squadCap, unitCap);
   _ex.amount=Math.max(500,Math.min(parseInt(v)||500,maxExpand));
-  renderExpandModal();
+  renderExpandModal(input);
 }
 
 function confirmExpand(){
@@ -1085,10 +1103,11 @@ function openAddSquadModal(unitId) {
 }
 
 function closeAddSquadModal() {
+  _as.unitId = null;
   document.getElementById('addSquadModal').style.display = 'none';
 }
 
-function renderAddSquadModal() {
+function renderAddSquadModal(input) {
   const unit = G.units.find(u => u.id === _as.unitId);
   if(!unit) return;
   const atCity = getUnitAtCity(unit);
@@ -1170,7 +1189,7 @@ function renderAddSquadModal() {
   const _asEliteHtml = eliteCards ? '<div style="margin-bottom:6px">' + eliteCards + '</div>' : '';
   const _asConfirmAttr = canConfirm ? 'confirmAddSquad()' : "showNotif('请选武将、兵种并确认资源','warn')";
 
-  document.getElementById('asContent').innerHTML = `
+  renderTroopCountContent('asContent', `
     <div style="font-size:10px;color:rgba(92,74,50,.55);margin-bottom:8px">
       当前${unit.squads.length}个分队 → 增编至${unit.squads.length+1}个分队
       · 部队总兵力 ${fmt(totalTroopsCurrent)}/${fmt(getUnitMax(G.playerFac))}
@@ -1184,25 +1203,25 @@ function renderAddSquadModal() {
     <div class="rm-troop-input-row">
       <button class="rm-num-btn" onclick="asAdjTroops(-500)">−</button>
       <input class="rm-num-input" type="number" value="${amt}" min="500" max="${maxT}" step="500"
-        oninput="asSetTroops(this.value)">
+        oninput="asSetTroops(this.value,this)" onblur="this.value=this.defaultValue">
       <button class="rm-num-btn" onclick="asAdjTroops(500)">＋</button>
       <span style="font-size:9px;color:rgba(92,74,50,.4);margin-left:6px">上限${fmt(maxT)}</span>
     </div>
-    <div class="rm-cost-bar" style="margin-top:8px">
+    <div class="rm-cost-bar" data-troop-preview style="margin-top:8px">
       <div class="rm-cost-row">
         💰 <span class="${goldOk?'rm-cost-ok':'rm-cost-bad'}">${fmt(costGold)}</span><span style="color:rgba(44,36,22,.30)">/${fmt(fac.res.gold)}</span>
         ${_asMatHtml}
       </div>
     </div>
-    <div style="font-size:9px;color:rgba(92,74,50,.40);margin:6px 0;line-height:1.5">
+    <div data-troop-preview style="font-size:9px;color:rgba(92,74,50,.40);margin:6px 0;line-height:1.5">
       <span style="color:rgba(100,180,255,.6)">🏰 集结速率 ${fmt(mRate)}/旬 · 整备1旬${_asMusterInfo}</span>
     </div>
-    <div class="rm-btn-row">
+    <div class="rm-btn-row" data-troop-preview>
       <button class="rm-btn cancel" onclick="closeAddSquadModal()">取消</button>
       <button class="rm-btn confirm${canConfirm?'':' disabled'}"
         onclick="${_asConfirmAttr}"
       >＋ 增编分队</button>
-    </div>`;
+    </div>`, input);
 }
 
 function asPickGen(name) {
@@ -1235,13 +1254,13 @@ function asAdjTroops(delta) {
   _as.troops = Math.max(500, Math.min(_as.troops + delta, maxT));
   renderAddSquadModal();
 }
-function asSetTroops(v) {
+function asSetTroops(v,input) {
   const unit = G.units.find(u => u.id === _as.unitId);
   if(!unit) return;
   const totalTroopsCurrent = unit.squads.reduce((s,q) => s + (q.maxTroops||q.troops), 0);
   const maxT = Math.min(getSquadMax(G.playerFac), getUnitMax(G.playerFac) - totalTroopsCurrent);
   _as.troops = Math.max(500, Math.min(parseInt(v)||500, maxT));
-  renderAddSquadModal();
+  renderAddSquadModal(input);
 }
 
 function confirmAddSquad() {
