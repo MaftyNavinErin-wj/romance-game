@@ -62,10 +62,10 @@ async function checkExpired(page, kind) {
   const expiry = await page.evaluate(kind => {
     let name = '张辽';
     if (kind === 'surrender') surrenderGen(name, 'wu');
-    else if (kind === 'death') killGen(name, null, 'natural_age');
+    else if (kind === 'death') killGen(name, null, { trigger: 'natural_age' });
     else {
       for (const g of G.generals.wei) G.recruitableGens[g.name] = { fid: 'wei', since: G.turn };
-      killGen('曹操', null, 'natural_age');
+      killGen('曹操', null, { trigger: 'natural_age' });
       name = getFactionRuler('wei');
       G.recruitableGens = G.recruitableGens[name] ? { [name]: G.recruitableGens[name] } : {};
     }
