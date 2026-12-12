@@ -4587,10 +4587,17 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
   function settleWinner(unit) {
     if (unit.fac === G.playerFac) return;
     const node = getUnitNodeId(unit);
-    if (node) unit.movePath = [node];
     const camp = camps.get(unit);
-    if (camp && unit.hq === camp.q && unit.hr === camp.r) return;
-    unit.status = G.cities[node] ? 'garrison' : 'halt';
+    if (camp && unit.hq === camp.q && unit.hr === camp.r) {
+      if (node) unit.movePath = [node];
+      return;
+    }
+    const city = G.cities[node];
+    const isOwnCity = city?.fac === unit.fac;
+    // A win in a foreign city must preserve an existing evacuation route.
+    if (city && !isOwnCity && unit.status === 'march' && unit.hexPath?.length) return;
+    if (city) unit.movePath = isOwnCity ? [node] : [];
+    unit.status = isOwnCity ? 'garrison' : 'halt';
   }
 
   // SKILL_INLINE: huoying — 陆逊火营：攻camp时守方士气-5
@@ -4636,7 +4643,7 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
         defenders.forEach(u=>{
           if(u.status==='camp'){
             const curN=getUnitNodeId(u);
-            u.status=G.cities[curN]?'garrison':'halt';
+            u.status = G.cities[curN]?.fac === u.fac ? 'garrison' : 'halt';
             u.campMobilizeTurns=0;
           }
         });
