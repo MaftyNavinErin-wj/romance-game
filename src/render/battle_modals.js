@@ -558,9 +558,9 @@ async function confirmCampBattle(mode){
           assaultActiveDuel.aiWasChallenger = true;
           applyDuelMorale(enemySide, playerSide, assaultActiveDuel);
         } else {
-          playerSide.forEach(u => u.squads.forEach(sq => { sq.morale = Math.min(100, sq.morale + 5); }));
-          enemySide.forEach(u => u.squads.forEach(sq => { sq.morale = Math.max(10, sq.morale - 5); }));
-          assaultActiveDuel = { accepted: false, challengerName: campAiPreDuel.challengerName, aiWasChallenger: true };
+          enemySide.forEach(u => u.squads.forEach(sq => { sq.morale = Math.min(100, sq.morale + 5); }));
+          playerSide.forEach(u => u.squads.forEach(sq => { sq.morale = Math.max(10, sq.morale - 5); }));
+          assaultActiveDuel = { accepted: false, challengerName: campAiPreDuel.challengerName, refuserName: bestAtkC.name, refuserWar: bestAtkC.war, aiWasChallenger: true };
         }
       }
     }
@@ -884,8 +884,8 @@ async function confirmSiegeBattle(fight){
           activeDuel.aiWasChallenger = true;
           applyDuelMorale(enemySide, playerSide, activeDuel); // 守方是挑战者
         } else {
-          playerSide.forEach(u => u.squads.forEach(sq => { sq.morale = Math.min(100, sq.morale + 5); }));
-          enemySide.forEach(u => u.squads.forEach(sq => { sq.morale = Math.max(10, sq.morale - 5); }));
+          enemySide.forEach(u => u.squads.forEach(sq => { sq.morale = Math.min(100, sq.morale + 5); }));
+          playerSide.forEach(u => u.squads.forEach(sq => { sq.morale = Math.max(10, sq.morale - 5); }));
           activeDuel = { accepted: false, challengerName: siegeAiPreDuel.challengerName, refuserName: bestAtk2.name, refuserWar: bestAtk2.war, aiWasChallenger: true };
         }
       }
@@ -1633,6 +1633,7 @@ function showNextBattleReport(){
         : (r.campEffects ? '<div class="br-result-row"><span>强攻营寨</span><b style="color:#1a8a45">' +
           campAssaultDefenseText(r.campEffects) + '</b></div>' : '') + fireRowCamp;
       campBody =
+        duelBlockHtml(r.activeDuel, true) +
         duelBlockHtml(r.passiveDuel, false) +
         '<div class="br-sides">' +
         '<div class="br-side"><div class="br-side-name" style="color:' + facCol(r.atkFac) + '">进攻方 · ' + facName(r.atkFac) + '</div>' +

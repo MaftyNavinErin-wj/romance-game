@@ -62,8 +62,11 @@ async function checkDuel(page, kind) {
     const { enemy } = window.battleAudit;
     return enemy.squads.map(s => s.genName).sort((a, b) => GEN_MAP[b].war - GEN_MAP[a].war);
   });
-  if (ai) assert.match(await duelPanel.innerText(), new RegExp(names[0] + '.*出(?:城|阵|营)叫阵'));
-  else {
+  if (ai) {
+    assert.match(await duelPanel.innerText(), new RegExp(names[0] + '.*出(?:城|阵|营)叫阵'));
+    // Where available, a player selection must not add another duel after the AI challenge.
+    if (!camp) await page.locator('#duelBtn_张辽').click();
+  } else {
     const challenger = page.locator('#duelBtn_张辽');
     await challenger.click();
     assert.match(await page.locator('#bcDuelHint').innerText(), new RegExp(names[0] + '.*接受概率'));
@@ -108,21 +111,19 @@ async function checkDuel(page, kind) {
   assert.equal(state.duel.accepted, accepted);
   assert.equal(Boolean(state.duel.aiWasChallenger), ai);
   const [challenger, opponent] = ai ? [names[0], '张辽'] : ['张辽', names[0]];
+  const active = report.locator('.br-duel').filter({ hasText: ai ? /敌方叫阵/ : /战前叫阵/ });
+  assert.equal(await active.count(), 1);
   if (accepted) {
     assert.deepEqual([state.duel.atkName, state.duel.defName], [challenger, opponent]);
     assert.deepEqual(state.entries[0], ai ? [[98], [58, 58]] : [[58], [100, 100]]);
-    assert.match(await report.innerText(), /单挑/);
+    assert.deepEqual(await active.locator('.br-duel-name').allTextContents(), [challenger, opponent]);
   } else {
-    assert.equal(state.duel.challengerName, challenger);
-    if (!camp) assert.equal(state.duel.refuserName, opponent);
-    if (ai && mode !== 'field') {
-      // Direction differs from the field path and is tracked separately for review.
-      assert.ok(state.entries[0].flat().every(value => Math.abs(value - 80) === 5));
-      assert.equal(state.entries[0][0][0] + state.entries[0][1][0], 160);
-    } else {
-      assert.deepEqual(state.entries[0], ai ? [[75], [85, 85]] : [[85], [75, 75]]);
-    }
-    if (!camp) assert.match(await report.innerText(), /拒绝|避战|不应战|怯战|按兵不动/);
+    const war = await page.evaluate(name => GEN_MAP[name].war, opponent);
+    assert.deepEqual([state.duel.challengerName, state.duel.refuserName, state.duel.refuserWar],
+      [challenger, opponent, war]);
+    assert.deepEqual(state.entries[0], ai ? [[75], [85, 85]] : [[85], [75, 75]]);
+    assert.match(await active.innerText(), new RegExp(challenger + '[\\s\\S]*' + opponent + '（武' + war + '）'));
+    assert.match(await active.innerText(), ai ? /我军士气因怯战小挫/ : /敌军士气因怯战小挫/);
   }
   await close.click();
 }
