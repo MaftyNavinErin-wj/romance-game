@@ -4732,7 +4732,7 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
       defenders.forEach(u=>{
         if(u.status==='camp'){
           const curN=getUnitNodeId(u);
-          u.status=G.cities[curN]?'garrison':'halt';
+          u.status = G.cities[curN]?.fac === u.fac ? 'garrison' : 'halt';
           u.campMobilizeTurns=0;
           log('🏕 ' + (u.squads[0]?.genName||'?') + '部营寨被攻破', 'battle');
         }
@@ -6918,8 +6918,12 @@ function _resolveBattleEngagement(attackers, defenders, nodeLabel, activeDuel, n
         // ★ v86: 围城部队赢了野战后保持siege状态
         if(u.status==='siege') return;
         const curN=getUnitNodeId(u);
-        u.movePath=curN?[curN]:u.movePath;
-        u.status=G.cities[curN]?'garrison':'halt';
+        const city = G.cities[curN];
+        const isOwnCity = city?.fac === u.fac;
+        // 被异主城驱逐后，战胜城外敌军也要继续执行已有撤离路线。
+        if(city && !isOwnCity && u.status === 'march' && u.hexPath?.length) return;
+        if(city) u.movePath = isOwnCity ? [curN] : [];
+        u.status = isOwnCity ? 'garrison' : 'halt';
       }
     });
     // 攻方胜利：移除守方 camp 状态（营寨被攻破）
@@ -6927,7 +6931,7 @@ function _resolveBattleEngagement(attackers, defenders, nodeLabel, activeDuel, n
       defenders.forEach(u=>{
         if(u.status==='camp'){
           const curN=getUnitNodeId(u);
-          u.status=G.cities[curN]?'garrison':'halt';
+          u.status = G.cities[curN]?.fac === u.fac ? 'garrison' : 'halt';
           u.campMobilizeTurns=0;
           log('🏕 ' + (u.squads[0]?.genName||'?') + '部营寨被攻破', 'battle');
         }
