@@ -300,12 +300,17 @@ function confirmFALong(cityId){
     if(!G.supplyLines) G.supplyLines={};
     G.supplyLines[cityId]={fromId:a.donor.id,fromName:a.donor.name};
     log(`📦 长期补给线：${a.donor.name}→${a.cityName}`,'transfer');
+    invalidateLeftCache();
+    renderLeft();
   }
   G.foodAlertCards=G.foodAlertCards.filter(x=>x.cityId!==cityId);
   renderFoodAlerts(); renderAllLight();
 }
 function confirmFAOnce(cityId){
-  _doFATransfer(cityId);
+  if(_doFATransfer(cityId)>0){
+    invalidateLeftCache();
+    renderLeft();
+  }
   G.foodAlertCards=G.foodAlertCards.filter(x=>x.cityId!==cityId);
   renderFoodAlerts(); renderAllLight();
 }
