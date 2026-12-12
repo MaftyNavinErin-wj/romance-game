@@ -2252,10 +2252,15 @@ function surrenderGen(genName, targetFid){
   }
 }
 
+/** 查找俘虏担任君主的当前势力（含继任）。 */
+function getPrisonerRulerFaction(name){
+  return Object.keys(G.generals).find(fid => G.generals[fid].some(g => g.name === name && g.role === 'ruler'));
+}
+
 /** 武将释放 */
 function releaseGen(genName, releaserFid){
-  // §8.4 W6-pending-3: origFac lookup → getGenOrigFac
-  const origFid = getGenOrigFac(genName);
+  // 君主获释回当前势力；其他武将沿用原籍势力规则。
+  const origFid = getPrisonerRulerFaction(genName) ?? getGenOrigFac(genName);
   const origFacAlive = origFid && (G.generals[origFid]||[]).length > 0;
   if(origFacAlive){
     const genData = GEN_MAP[genName];
@@ -2282,6 +2287,7 @@ function aiDisposePrisoner(prisonerName, capturerFid){
   const isDeadEnemy = intimacy <= -60;
   // 死敌：30%处决，不劝降，直接释放
   if(isDeadEnemy) return Math.random() < 0.30 ? 'execute' : 'release';
+  if(getPrisonerRulerFaction(prisonerName)) return 'release';
   // 其余：始终尝试劝降（成功就赚，失败=释放，无额外损耗）
   const rate = calcSurrenderRate(capturerFid, prisonerName);
   return Math.random() < rate ? 'surrender' : 'release';
