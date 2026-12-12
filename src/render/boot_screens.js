@@ -995,7 +995,7 @@ function showSaveLoadPanel(mode){
   _refreshSlotList();
 }
 
-async function _refreshSlotList(){
+async function _refreshSlotList(keepSelection = false){
   const list = document.getElementById('saveSlotList');
   if(!list) return;
 
@@ -1026,8 +1026,7 @@ async function _refreshSlotList(){
       </div>`;
     }
   }).join('');
-  _saveLoadSelSlot = -1;
-  _updateSlotButtons();
+  if(list.isConnected) _selectSlot(keepSelection ? _saveLoadSelSlot : -1);
 }
 
 function _selectSlot(idx){
@@ -1064,12 +1063,11 @@ async function _onSlotSave(){
   const slotHasData = document.querySelector(`.save-slot[data-slot="${_saveLoadSelSlot}"] .slot-fac`);
   if(slotHasData && !confirm(`槽位 ${_saveLoadSelSlot} 已有存档，确定覆盖？`)) return;
 
+  const panel = document.getElementById('saveOverlay');
   const ok = await saveToSlot(_saveLoadSelSlot);
   if(ok){
     showNotif('存档成功', 'success');
-    await _refreshSlotList();
-    // 重新高亮
-    _selectSlot(_saveLoadSelSlot);
+    if(panel === document.getElementById('saveOverlay')) await _refreshSlotList(true);
   }
 }
 
