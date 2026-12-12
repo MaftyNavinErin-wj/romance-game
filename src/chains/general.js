@@ -2476,14 +2476,15 @@ function _execSetStrategist(fid, act) {
 
 function _execRecruitWild(fid, act) {
   const genName = act.general;
-  if (!genName) return false;
-  if (!G.wildPool.includes(genName)) return false;
+  if (!genName || !G.wildPool.includes(genName) || !getWildGenDef(genName)) return false;
   const cdData = G.wildRecruitCD[genName];
   if (cdData && cdData.until > G.turn) return false;
   const failCount = cdData?.failCount || 0;
   const cost = 1500 + failCount * 500;
   if ((G.factions[fid].res.gold || 0) < cost) return false;
-  return _doRecruitWild(genName, fid, true);
+  // 扣费后即已执行指令，招募失败不应再触发规则 AI。
+  _doRecruitWild(genName, fid, true);
+  return true;
 }
 
 function _execPoach(fid, act) {
