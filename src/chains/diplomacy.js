@@ -479,7 +479,11 @@ function _execDeclareWar(fid, act) {
   const cdKey = `_diploCD_${fid}_${target}`;
   if (G[cdKey] && G[cdKey] > 0) return false;
   // 宣称
-  const claimType = act.claim || null;
+  const claimType = act.claim ?? null;
+  if (claimType !== null) {
+    const available = getAvailableClaims(fid, target).find(c => c.id === claimType);
+    if (!available || (available.prepTime > 0 && getReadyClaim(fid, target)?.type !== claimType)) return false;
+  }
   d.status = 'enemy'; d._warDeclaredTurn = G.turn;
   const rev = G.diplo[`${target}-${fid}`];
   if (rev) { rev.status = 'enemy'; rev._warDeclaredTurn = G.turn; }
@@ -1897,8 +1901,8 @@ function _execDiploArmistice(fid, act) {
 function _execStartClaim(fid, act) {
   const target = _resolveFacId(act.target);
   const claimType = act.claim_type || act.claim;
-  if (!target) { console.warn('[ClaudeAI] start_claim: 目标势力无效', act.target); return false; }
-  if (!claimType || !CLAIM_TYPES[claimType]) { console.warn('[ClaudeAI] start_claim: 宣称类型无效', claimType); return false; }
+  if (!target || target === fid || G.diplo[`${fid}-${target}`]?.status !== 'neutral') return false;
+  if (!getAvailableClaims(fid, target).some(c => c.id === claimType)) return false;
   startClaimPrep(fid, target, claimType);
   log(`📜 [AI] ${getFactionDef(fid)?.name}开始准备对${getFactionDef(target)?.name}的宣称【${CLAIM_TYPES[claimType].label}】`, 'diplo');
   return true;
