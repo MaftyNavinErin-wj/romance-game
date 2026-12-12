@@ -1732,7 +1732,7 @@ function setPrefect(cityId, genName){
   const city = G.cities[cityId];
   if(!city) return false;
   // ★ v179fix P49: 归属性防御 — 防止 stale ctx 把死人/已叛逃武将任命为太守（结合 P27 事件 ctx 不验证 genName 的问题）
-  if(genName && city.fac && !_genInFac(genName, city.fac)) return false;
+  if(genName && city.fac && !G.generals[city.fac]?.some(g => g.name === genName && g.role !== 'ruler')) return false;
   if(genName !== city.prefect && isResearchHost(city.fac, genName)){
     if(city.fac === G.playerFac) showNotif(`${genName}正在主持研究，暂不可任太守`, 'warn');
     return false;
