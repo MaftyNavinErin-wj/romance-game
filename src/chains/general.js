@@ -2213,6 +2213,7 @@ function surrenderGen(genName, targetFid){
   G.wildPool = (G.wildPool||[]).filter(n=>n!==genName);
   const genData = GEN_MAP[genName];
   if(genData){
+    removePrisonerSquads(genName, targetFid);
     if(!G.generals[targetFid]) G.generals[targetFid] = [];
     if(!G.generals[targetFid].some(x=>x.name===genName)){
       { const _cloned = _deepCloneGen(genData); G.generals[targetFid].push(_cloned); GEN_MAP[_cloned.name] = _cloned; } // ★ v155fix P0

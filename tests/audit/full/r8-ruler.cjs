@@ -124,6 +124,51 @@ async function checkReleaseTransfer(page) {
   });
 }
 
+async function checkSurrenderRemovesSquad(page) {
+  const actual = await page.evaluate(() => {
+    G.playerFac = 'wei';
+    const spawn = (fac, spawnCityId, genName, troops) => createUnit({
+      fac, spawnCityId,
+      squads: [{ genName, troops, maxTroops: troops, morale: 80, type: 'heavy' }],
+    });
+    const attacker = spawn('wei', 'liangzhou', '张辽', 800);
+    const defender = spawn('shu', 'chengdu', '马谡', 3500);
+    G.units = [attacker, defender];
+    G.selUnitId = attacker.id;
+    const previousRandom = Math.random;
+    const applyLoss = applyBattleLoss;
+    Math.random = () => 0.01;
+    applyBattleLoss = (...args) => {
+      Math.random = () => 0.99;
+      try {
+        return applyLoss(...args);
+      } finally {
+        Math.random = () => 0.01;
+      }
+    };
+    try {
+      const report = resolveBattle([attacker], [defender], 'forest');
+      return {
+        annexedByShu: hasFacGen('shu', '张辽'),
+        captures: report.captureReports,
+        annihilated: report.annihilated,
+        remainingBeforeCapture: report.atkTroops - report.atkLost,
+        armyRemoved: !G.units.some(u => u.id === attacker.id),
+        squadRemoved: !attacker.squads.some(sq => sq.genName === '张辽'),
+        selectionCleared: G.selUnitId === null,
+      };
+    } finally {
+      Math.random = previousRandom;
+      applyBattleLoss = applyLoss;
+    }
+  });
+  assert.deepEqual(actual, {
+    annexedByShu: true, captures: [{ name: '张辽', action: 'surrender' }],
+    annihilated: false, remainingBeforeCapture: 233,
+    armyRemoved: true, squadRemoved: true, selectionCleared: true,
+  });
+}
+
 async function run() {
   const { browser, page, consoleCollector } = await launchGame('r8-ruler');
   try {
@@ -163,6 +208,9 @@ async function run() {
     await reopened.reload();
     await start214ShuDirect(reopened);
     await checkReleaseTransfer(reopened);
+    await reopened.reload();
+    await start214ShuDirect(reopened);
+    await checkSurrenderRemovesSquad(reopened);
     const errors = consoleCollector.issues.filter(message =>
       message !== '[console.error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED');
     assert.deepEqual(errors, []);
