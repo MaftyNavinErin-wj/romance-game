@@ -1,0 +1,52 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>襄阳 · 汉水行军 | 山河试镜</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f9efd6;background:#1f2926;overflow:hidden;font:14px "Microsoft YaHei",sans-serif;--serif:STKaiti,KaiTi,SimSun,serif;--gold:#e7c48a;--edge:22px;user-select:none}main,canvas,.shade{position:absolute;inset:0;width:100%;height:100%}main{isolation:isolate}
+canvas{display:block}#ink{touch-action:none;cursor:grab}#ink:active{cursor:grabbing}
+.shade{pointer-events:none;box-shadow:inset 0 0 55px #170e0648;background:linear-gradient(#10201fe3,transparent 125px,transparent calc(100% - 142px),#101915bb)}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:transparent;border:1px solid transparent;border-radius:3px;min-height:36px;padding:0 12px;font:inherit;color:inherit;white-space:nowrap;cursor:pointer;transition:background .16s,color .16s}
+button:hover{background:#ffe3a31c;color:#ffdb96}button:focus-visible,input:focus-visible{outline:2px solid #ffdea2;outline-offset:2px}button:disabled{opacity:.38;cursor:default}
+button.on{background:linear-gradient(150deg,#edd49b,#bb965f);border-color:#efd39f;color:#202822;box-shadow:inset 0 0 0 2px #dfba731f}
+.bar{position:absolute;display:flex;align-items:center;background:linear-gradient(135deg,#1e2b2bf7,#122120f2);padding:5px;border:1px solid #ba9f69ad;box-shadow:0 3px 15px #100e0855,inset 0 0 0 2px #152120;border-radius:5px;gap:3px}
+header{position:absolute;top:var(--edge);left:var(--edge);display:flex;align-items:center;gap:12px;text-shadow:0 2px 5px #0d110df2}
+#seal{width:40px;height:43px;display:grid;place-content:center;background:#983e28;color:#ffe7b2;border:1px solid #f0be83;outline:1px solid #f0be83;outline-offset:-4px;font:700 25px var(--serif);box-shadow:0 2px 6px #140c0359}
+h1{margin:0;font:700 24px var(--serif);letter-spacing:.12em}small{font-size:11px;letter-spacing:.095em;color:#e2cc9f}
+nav{top:var(--edge);left:50%;transform:translateX(-50%)}
+nav button{font-size:15px;min-width:114px}
+nav b{font:italic 17px Georgia;color:#e6bf83}nav .on b{color:#524128}
+#right{position:absolute;right:var(--edge);top:var(--edge);display:flex;align-items:center;gap:15px;text-align:right;text-shadow:0 1px 5px black}
+#fps{font:16px Georgia;letter-spacing:.04em}#status{display:block;margin-top:3px}
+#compass{height:45px;width:45px;padding:0;border-radius:50%;background:#192623c4;border:1px solid #c6b384a6;position:relative;color:#ffe6a8}
+#compass svg{width:37px;height:37px}
+#left{left:var(--edge);bottom:var(--edge)}#view{right:var(--edge);bottom:var(--edge)}
+#bottom{position:absolute;left:50%;bottom:var(--edge);transform:translateX(-50%);text-shadow:0 1px 6px #111;display:flex;align-items:center;flex-direction:column;gap:8px}
+#bottom .bar{position:static}
+#indicator{font-size:12px;letter-spacing:.04em;background:#13231ece;border:1px solid #dbbf8726;border-radius:3px;padding:5px 10px;color:#f5e4c1;max-width:100vw;white-space:nowrap}
+.sep{height:20px;border-left:1px solid #e5c88544;margin:0 3px}
+.icon{padding:0;width:36px}svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#lens{min-width:50px;color:var(--gold);font:16px Georgia}
+.ui{z-index:2}#swipe{position:absolute;top:0;bottom:0;width:38px;transform:translateX(-50%);cursor:ew-resize;touch-action:none;background:linear-gradient(to right,transparent 17px,#412a17b3 17px,#ffe4ac 18px,#ffe4ac 20px,transparent 21px);z-index:1}
+#swipe span{position:absolute;top:50%;left:0;height:38px;width:38px;display:grid;place-items:center;background:#1e2b2a;border-radius:50%;border:1px solid #e2c589;color:#ffe4a9;font:bold 18px Georgia;box-shadow:0 2px 12px #0007}
+#swipe em{position:absolute;white-space:nowrap;bottom:19%;color:#f4deac;font:13px "Microsoft YaHei";background:#15211fe5;padding:6px 9px;border:1px solid #b99f6b77}
+#swipe em:first-child{right:27px}#swipe em:last-child{left:27px}
+#load{position:absolute;inset:0;display:grid;place-items:center;font:20px var(--serif);letter-spacing:.18em;background:#192522;z-index:5}
+#load[hidden],main.clean .ui,[hidden]{display:none!important}#show{display:none;position:absolute;right:12px;bottom:12px;border:1px solid #dfc58b8c;background:#152523aa}main.clean #show{display:flex}
+@media(max-width:1100px){body{--edge:12px}.bar{gap:1px;padding:4px}button{padding:0 7px;font-size:13px}nav button{font-size:14px;min-width:95px}h1{font-size:22px}.icon{width:30px}#lens{min-width:42px}#indicator{font-size:11px}}
+@media(max-width:860px){body{--edge:9px}#bottom{bottom:calc(var(--edge) + 55px)}#seal{width:32px;height:37px;font-size:19px}header{gap:7px}h1{font-size:19px}small{font-size:10px}#right{gap:6px}nav button{min-width:85px}#compass{width:38px;height:38px}#compass svg{width:31px;height:31px}}
+@media(max-width:680px){nav{top:58px}header{top:10px}nav button{min-width:92px}#indicator{max-width:94vw;overflow:hidden;text-overflow:ellipsis}button{min-height:33px;padding:0 6px;font-size:12px}.icon{width:27px}#left svg:not(#play svg):not(#restart svg){display:none}#left{gap:0}#left button{gap:2px}#view .sep{display:none}#lens{min-width:36px;font-size:13px}#right{top:10px}#swipe em{bottom:30%}}
+@media(max-width:400px){#left button{padding:0 5px}#left .sep{margin:0 1px}#lens{display:none}#view .icon{width:26px}#left .icon{width:25px}#bottom{bottom:59px}#swipe em{font-size:11px}}
+@media(max-height:510px) and (min-width:610px){#indicator{display:none}#bottom{bottom:var(--edge)}#left button{padding:0 4px}#left .sep,#lens{display:none}#left button svg{display:none}#left #play svg{display:block}#right small{display:none}#bottom button{font-size:12px;padding:0 5px}}
+</style>
+<main id="app">
+<canvas id="land"></canvas><canvas id="ink"></canvas><div class="shade"></div>
+<div id="swipe" hidden><em>A　手绘</em><span>↔</span><em id="rightLabel">B　混合</em></div>
+<header class="ui"><div id="seal">襄</div><div><h1>汉水行军</h1><small>荆州　/　襄阳城外</small></div></header>
+<nav class="bar ui"><button data-mode="0"><b>A</b> 手绘 2D</button><button data-mode="1"><b>B</b> 混合 2.5D</button><button data-mode="2"><b>C</b> 地形 3D</button></nav>
+<div id="right" class="ui"><div><div id="fps">— FPS</div><small id="status">山河试镜</small></div><button id="compass" title="复位朝向" aria-label="复位朝向"><svg viewBox="0 0 40 40"><path d="M20 2L27 30L20 24L13 30Z" fill="#f6d797"/><path fill="#9b452a" d="M20 2L20 24L13 30Z"/><path d="M4 20h4m24 0h4M20 31v5"/></svg></button></div>
+<div class="bar ui" id="left"><button class="icon" id="play" title="暂停或继续行军" aria-label="暂停或继续行军"></button><button class="icon" id="restart" title="行军重播" aria-label="行军重播"><svg viewBox="0 0 24 24"><path d="M5 9a8 8 0 1 1 0 7M5 4v6h6"/></svg></button><div class="sep"></div><button id="troops">军阵</button><button id="paths">路线</button><button id="compare">对照</button></div>
+<div id="bottom" class="ui"><div id="indicator"></div><div class="bar"><button data-shot="0">全景</button><button data-shot="1">城楼</button><button data-shot="2">渡口</button><button data-shot="3">山林</button></div></div>
+<div id="view" class="bar ui"><button class="icon" id="minus" aria-label="拉远"><svg><path d="M2 10h15"/></svg></button><div id="lens"></div><button class="icon" id="plus" aria-label="拉近"><svg><path d="M2 10h15M9.5 2v16"/></svg></button><div class="sep"></div><button id="tilt">俯仰</button><button class="icon" id="hide" aria-label="隐藏界面" title="净景 · 空格键"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+<button id="show" class="icon" aria-label="显示界面">☰</button><div id="load">正在铺开荆襄山河…</div></main>
+<script>
+'use strict';
+@CODE
+</script></html>
