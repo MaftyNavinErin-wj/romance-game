@@ -335,7 +335,7 @@ function waitFor(pred, timeoutMs) {
   });
 }
 
-module.exports = { bootGame, captureState };
+module.exports = { bootGame, captureState, pick };
 
 if (require.main === module) main().catch(err => {
   console.error('[smoke] FAILED:', err.stack || err.message);

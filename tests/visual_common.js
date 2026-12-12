@@ -164,6 +164,7 @@ async function reopenSlot(page, slot) {
 }
 
 module.exports = {
+  findChromeExecutable,
   saveSlot,
   reopenSlot,
   launchGame,

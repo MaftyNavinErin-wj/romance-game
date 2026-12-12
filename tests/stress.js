@@ -203,8 +203,9 @@ async function main() {
   if (totals.fail) process.exitCode = 1;
 }
 
-main().catch(error => {
+module.exports = { inspect, requireNonnegative, saveProjection, compareSave, checkSave, RESOURCE_KEYS };
+
+if (require.main === module) main().catch(error => {
   console.error(error.stack);
   process.exitCode = 1;
 });
-
