@@ -34,6 +34,7 @@ async function run(launch = launchGame) {
         const selector = `[onclick="buildBld('${city.id}','tradepost')"]`;
         prepare(city);
         const modelOffers = getGameState('wei').cities.find(c => c.id === city.id).can.split(',').includes('tradepost');
+        const modelSummary = _buildConstraints('wei');
         const response = executeClaudeActions('wei', [{ type: 'build', city: city.id, building: 'tradepost' }]);
         const model = { executed: response.executed, skipped: response.skipped, state: read(city) };
         prepare(city);
@@ -45,9 +46,10 @@ async function run(launch = launchGame) {
         aiDoBuild('wei');
         const local = { state: read(city), budget: fac._aiBudget.build };
         city.buildQueue = Array.from({ length: 4 }, () => ({ id: 'farm', turnsLeft: 2 }));
-        return { id: city.id, tags: city.tags, modelOffers, model, player, local };
+        return { id: city.id, tags: city.tags, modelOffers, modelSummary, model, player, local };
       }
-      return { eligible: compare(eligible), ineligible: compare(ineligible) };
+      return { eligible: compare(eligible), ineligible: compare(ineligible),
+        prompts: [_tacticalSystemPrompt('wei'), _claudeSystemPrompt('wei')].map(prompt => prompt.includes('tradepost')) };
     });
 
     const untouched = [1800, 1000, []];
@@ -55,12 +57,14 @@ async function run(launch = launchGame) {
     assert.equal(result.eligible.tags.includes('_tradepost'), false);
     assert.deepEqual(result.eligible.player, { displayed: true, state: ordered });
     assert.deepEqual(result.eligible.local, { state: ordered, budget: 0 });
-    // Records the existing Claude AI mismatch pending a decision on feature support.
-    assert.equal(result.eligible.modelOffers, false);
-    assert.deepEqual(result.eligible.model, { executed: 0, skipped: 1, state: untouched });
+    assert.deepEqual(result.prompts, [true, true]);
+    assert.equal(result.eligible.modelOffers, true);
+    assert.ok(result.eligible.modelSummary.includes('1城可建造'));
+    assert.deepEqual(result.eligible.model, { executed: 1, skipped: 0, state: ordered });
     assert.deepEqual(result.ineligible.player, { displayed: false, state: untouched });
     assert.deepEqual(result.ineligible.local, { state: untouched, budget: 1800 });
     assert.equal(result.ineligible.modelOffers, false);
+    assert.ok(result.ineligible.modelSummary.some(line => line.startsWith('当前无城可建造')));
     assert.deepEqual(result.ineligible.model, { executed: 0, skipped: 1, state: untouched });
     consoleCollector.assertClean();
     console.log(JSON.stringify(result));

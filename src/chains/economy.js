@@ -1061,8 +1061,7 @@ function aiDoBuild(fid){
     const curLv = city.buildings[bldId] || 0;
     if(curLv >= 3) return -1;
     if(city.buildQueue.find(q => q.id === bldId)) return -1;
-    const _aitags=[...(city.tags||[])]; if(_canBuildTradePost(city.id))_aitags.push('_tradepost'); // ★ v164
-    if(bld.restrict.length && !bld.restrict.some(req=>_aitags.includes(req))) return -1;
+    if(!_isBuildingAllowedInCity(city, bld)) return -1;
     const ts = getCityStats(city.tags || []);
     const usedSlots = countUsedBuildingSlots(city);
     if(!city.buildings[bldId] && usedSlots >= ts.slots) return -1;
@@ -1527,6 +1526,11 @@ const TRADE_POST_NAME = {
 };
 
 /** 判断城市是否可建贸易建筑 */
+function _isBuildingAllowedInCity(city, bld){
+  return !bld.restrict?.length || bld.restrict.some(tag =>
+    (city.tags || []).includes(tag) || (tag === '_tradepost' && !!_canBuildTradePost(city.id)));
+}
+
 function _canBuildTradePost(cityId){
   const def = CITY_MAP[cityId];
   if(!def) return null;
@@ -1684,12 +1688,7 @@ function buildBld(cityId,bldId){
   const curLv=city.buildings[bldId]||0;
   if(curLv>=3){showNotif('已达最高等级','warn');return;}
   if(city.buildQueue.find(q=>q.id===bldId)){showNotif('已在建设队列中','warn');return;}
-  if(bld.restrict.length){
-    const _effTags = [...(city.tags||[])];
-    if(_canBuildTradePost(city.id)) _effTags.push('_tradepost'); // ★ v164: 商港/榷场/马市虚拟tag
-    const ok=bld.restrict.some(req=>_effTags.includes(req));
-    if(!ok){showNotif(`该城不具备建设${bld.name}的条件`,'warn');return;}
-  }
+  if(!_isBuildingAllowedInCity(city, bld)){showNotif(`该城不具备建设${bld.name}的条件`,'warn');return;}
   const qCap=city.pop>=500000?4:city.pop>=250000?3:city.pop>=100000?2:1;
   if(city.buildQueue.length>=qCap){showNotif(`建设队列已满（上限${qCap}）`,'warn');return;}
   const ts=getCityStats(city.tags||[]);
@@ -1801,7 +1800,7 @@ function _execBuild(fid, act) {
   const curLv = (city.buildings || {})[bldId] || 0;
   if (curLv >= 3) { console.warn('[ClaudeAI] build: 已满级', cityId, bldId); return false; }
   if ((city.buildQueue || []).find(q => q.id === bldId)) { console.warn('[ClaudeAI] build: 已在队列中', cityId, bldId); return false; }
-  if (bld.restrict?.length && !bld.restrict.some(req => (city.tags || []).includes(req))) { console.warn('[ClaudeAI] build: 城市类型不符', cityId, bldId, 'need:', bld.restrict, 'has:', city.tags); return false; }
+  if (!_isBuildingAllowedInCity(city, bld)) { console.warn('[ClaudeAI] build: 城市类型不符', cityId, bldId, 'need:', bld.restrict, 'has:', city.tags); return false; }
   const qCap = city.pop >= 500000 ? 4 : city.pop >= 250000 ? 3 : city.pop >= 100000 ? 2 : 1;
   if ((city.buildQueue || []).length >= qCap) { console.warn('[ClaudeAI] build: 队列满', cityId, `${(city.buildQueue||[]).length}/${qCap}`); return false; }
   const ts = getCityStats(city.tags || []);

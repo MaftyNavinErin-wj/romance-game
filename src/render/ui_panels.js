@@ -453,8 +453,7 @@ function _renderCityDetail(c){
     const bld=BLDS[bid];
     const lv=city.buildings[bid]||0;
     const inQ=city.buildQueue.find(q=>q.id===bid);
-    const _rtags=[...(city.tags||[])]; if(_canBuildTradePost(city.id))_rtags.push('_tradepost'); // ★ v164
-    const restricted=bld.restrict.length&&!bld.restrict.some(req=>_rtags.includes(req));
+    const restricted=!_isBuildingAllowedInCity(city, bld);
     const maxed=lv>=3;
     const cls=maxed?'maxed':inQ?'building':restricted?'locked':'';
     const prog=inQ?((inQ.totalTurns-inQ.turnsLeft)/inQ.totalTurns*100).toFixed(0):0;
