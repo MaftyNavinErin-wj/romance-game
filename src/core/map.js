@@ -382,6 +382,10 @@ function getFogAllyFacs(fid) {
   return result;
 }
 
+function isEnemyAmbushHidden(unit) {
+  return unit.status === 'ambush' && !canSeeFactionData(G.playerFac, unit.fac);
+}
+
 /** 判断fid是否能看到otherfid的数据（己方/盟友/自己的附庸） */
 function canSeeFactionData(fid, otherFid) {
   if (fid === otherFid) return true;

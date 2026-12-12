@@ -1218,7 +1218,7 @@ function showPopBreakdown(e, cityId){
 function showUnitTip(e,unitId){
   const unit=G.units.find(u=>u.id===unitId);if(!unit)return;
   // ★ v134: 敌方伏兵不显示tooltip（理论上不会触发，因为SVG不渲染，但作为安全兜底）
-  if (unit.status === 'ambush' && unit.fac !== G.playerFac && !canSeeFactionData(G.playerFac, unit.fac)) return;
+  if (isEnemyAmbushHidden(unit)) return;
   const total=getUnitTroops(unit);
   const ap=calcUnitAP(unit);
   const troopType=getMainTroopType(unit);
@@ -1254,7 +1254,7 @@ function showUnitTip(e,unitId){
   // 同格其他部队
   const stackKey=hkey(unit.hq??0, unit.hr??0);
   const stackMates=G.units.filter(u=>{
-    return u.id!==unitId && hkey(u.hq??0, u.hr??0)===stackKey;
+    return u.id!==unitId && !isEnemyAmbushHidden(u) && hkey(u.hq??0, u.hr??0)===stackKey;
   });
 
   let tip=document.getElementById('_tip');

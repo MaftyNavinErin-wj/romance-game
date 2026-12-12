@@ -333,7 +333,7 @@ function renderUnitsOnMap(mode = 'all'){
       if (fogLv !== FOG_VISIBLE) return; // 不渲染
     }
     // ★ v134: 敌方伏兵隐身——ambush状态的非己方部队不渲染
-    if (u.status === 'ambush' && u.fac !== G.playerFac && !canSeeFactionData(G.playerFac, u.fac)) return;
+    if (isEnemyAmbushHidden(u)) return;
     const k = hkey(u.hq??0, u.hr??0);
     if(!byPos[k]) byPos[k]=[];
     byPos[k].push(u);
