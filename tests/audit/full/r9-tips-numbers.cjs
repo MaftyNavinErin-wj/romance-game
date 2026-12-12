@@ -115,40 +115,66 @@ async function main() {
     for (const skill of unit.skills) assert.equal(await value(skill), '攻击');
 
     const results = [];
-    for (const [name, gold, debt, muster, expected] of [
-      ['正常', 10000, 0, false, 40],
-      ['缺金', 1, 0, false, 20],
-      ['欠饷', 10000, 0.51, false, 0],
-      ['集结', 10000, 0, true, 0],
+    const unitSnapshot = id => page.evaluate(id => ({
+      unit: JSON.stringify(G.units.find(u => u.id === id)),
+      treasury: G.factions.shu.res.gold,
+    }), id);
+    for (const fixture of [
+      { name: '正常', gold: 10000, expected: [40, 0] },
+      { name: '缺金', gold: 1, expected: [20, 0] },
+      { name: '欠饷', gold: 10000, debt: 0.51, expected: [0, 0] },
+      { name: '集结', gold: 10000, muster: true, expected: [0, 0] },
+      { name: '共享金库', gold: 3, secondMissing: 40, expected: [40, 20] },
+      { name: '失去特色兵种绑定城', gold: 10000, elite: true },
     ]) {
-      await page.evaluate(({ id, gold, debt, muster }) => {
+      await page.evaluate(({ id, gold, debt, muster, secondMissing, elite }) => {
         const unit = G.units.find(u => u.id === id);
         G.cities.chengdu.storage = 1000000;
         G.factions.shu.res.gold = gold;
-        G.factions.shu._salaryDebt = debt;
-        // Isolate the selected unit from earlier squads competing for the same treasury.
-        G.units = [unit, ...G.units.filter(u => u.id !== id)];
-        unit.squads.forEach((squad, i) => Object.assign(squad, {
-          type: 'inf', troops: 1000, maxTroops: i === 0 ? 1040 : 1000,
-          _musterTarget: i === 0 && muster ? 1040 : 0, _mustered: 1000,
-        }));
+        G.factions.shu._salaryDebt = debt ?? 0;
+        for (const other of G.units.filter(u => u !== unit && u.fac === 'shu')) {
+          for (const squad of other.squads) {
+            squad._musterTarget = 0;
+            squad.maxTroops = squad.troops;
+          }
+        }
+        const first = unit.squads[0];
+        const second = unit.squads[1] || { ...first, genName: '陈到' };
+        unit.squads = [first, second];
+        Object.assign(first, {
+          type: elite ? 'hubao' : 'inf', troops: 1000, maxTroops: elite ? 2000 : 1040,
+          _musterTarget: muster ? 1040 : 0, _mustered: 1000,
+        });
+        Object.assign(second, {
+          type: 'inf', troops: 1000, maxTroops: 1000 + (secondMissing ?? 0), _musterTarget: 0,
+        });
         renderAll();
-      }, { id: unit.id, gold, debt, muster });
-      await byHandler("showUnitBreakdown(event,'reinforce','" + unit.id + "')").click();
-      const forecast = number(await value('本旬补员'));
+      }, { id: unit.id, ...fixture });
+      const before = await unitSnapshot(unit.id);
+      const button = byHandler("showUnitBreakdown(event,'reinforce','" + unit.id + "')");
+      const cardSummary = number(await button.locator('b').innerText());
+      await button.click();
+      const forecast = (await tip.locator('.bd-row').filter({ hasText: /本旬补员/ })
+        .locator('.bd-val').allTextContents()).map(number);
+      assert.deepEqual(await unitSnapshot(unit.id), before, fixture.name + ' preview mutated game state');
       const actual = await page.evaluate(id => {
-        const squad = G.units.find(u => u.id === id).squads[0];
-        const before = squad.troops;
+        const squads = G.units.find(u => u.id === id).squads;
+        const before = squads.map(squad => squad.troops);
+        const gold = G.factions.shu.res.gold;
         processReinforcement();
-        return squad.troops - before;
+        return { gains: squads.map((squad, i) => squad.troops - before[i]), spent: gold - G.factions.shu.res.gold };
       }, unit.id);
-      assert.equal(actual, expected, name);
-      results.push({ name, forecast, actual });
+      assert.deepEqual(forecast, actual.gains, fixture.name);
+      assert.equal(cardSummary, actual.gains.reduce((sum, troops) => sum + troops, 0));
+      assert.ok(Math.abs(actual.spent - cardSummary * 0.05) < 1e-8);
+      if (fixture.expected) assert.deepEqual(actual.gains, fixture.expected, fixture.name);
+      if (fixture.elite) {
+        assert.equal(await page.evaluate(() => G.cities.chenliu.fac), 'wei');
+        const rear = number(await value('后方补员'));
+        assert.deepEqual(actual.gains, [rear, 0]);
+      }
+      results.push({ name: fixture.name, forecast, actual: actual.gains });
       await page.mouse.click(8, 8);
-    }
-    assert.equal(results[0].forecast, results[0].actual);
-    if (results.slice(1).some(result => result.forecast !== result.actual)) {
-      console.log('AUDIT: current-turn reinforcement forecast differs from settlement.');
     }
     console.log('Reinforcement forecast versus settlement:', results);
     assert.deepEqual(errors, []);

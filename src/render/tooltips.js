@@ -483,7 +483,6 @@ function showUnitBreakdown(e, type, unitId){
   const tip = document.getElementById('bdTip');
   const unit = G.units.find(u=>u.id===unitId);
   if(!unit) return;
-  const pol = POLICY.find(p=>p.id===(G.factions[unit.fac]?.policyId||'bal'))||POLICY[1];
   let html='';
 
   if(type==='combat'){
@@ -558,55 +557,32 @@ function showUnitBreakdown(e, type, unitId){
   }
 
   else if(type==='reinforce'){
-    // ★ v147: 改用领土归属判定
-    const territory = _buildTerritoryMap();
-    const tk = hkey(unit.hq??0, unit.hr??0);
-    const terr = territory[tk];
-    const nearCity = (terr && terr.fac === unit.fac) ? G.cities[terr.cityId] : null;
+    const preview = getReinforcementPreview(unit);
     html = `<div class="bd-title">🔄 补员速度计算</div>`;
-    if(!nearCity){
-      html += `<div class="bd-row"><span class="bd-label">位置</span><span class="bd-val" style="color:#c03030">不在己方领土内</span></div>`;
-      html += `<div class="bd-row"><span class="bd-label">结论</span><span class="bd-val" style="color:#c03030">本旬不补员</span></div>`;
+    if(!preview){
+      html += `<div class="bd-row"><span class="bd-label">位置</span><span class="bd-val neg">不在己方领土内</span></div>`;
+      html += `<div class="bd-row"><span class="bd-label">结论</span><span class="bd-val neg">本旬不补员</span></div>`;
     } else {
-      const inCity  = terr.dist <= 1;
-      // ★ v136: 同步processReinforcement实际参数
-      const BASE_R = 200; // v133: 500→200
-      const inCityM = inCity ? 1.5 : 1.0;
-      const frontPopM = Math.min(3.0, Math.max(0.5, nearCity.pop / 150000));
-      const _facTotPop = Object.values(G.cities).filter(c=>c.fac===unit.fac).reduce((s,c)=>s+c.pop,0);
-      const rearPopM = Math.min(2.0, Math.max(0.5, _facTotPop / 2500000));
-      const _rBuff = G.factions[unit.fac]?._postBuffs?.reinforce || 0;
-      const frontCalc = Math.floor(BASE_R * frontPopM * inCityM * pol.front * 0.68 * (1 + _rBuff)); // v116: ×0.68
-      const rearCalc  = Math.floor(BASE_R * rearPopM * 2.0 * pol.rear * (1 + _rBuff)); // v116: ×2.0
-      const unitRecoverCalc = Math.max(BASE_R, frontCalc + rearCalc);
-      const turns = getCityFoodTurns(nearCity);
-      const foodMult = turns < 2 ? 0 : turns < 5 ? 0.5 : 1.0;
-      const effRecover = Math.floor(unitRecoverCalc * foodMult);
-
+      const { nearCity, terr, inCity, base, pol, buff, frontPopMult, frontAmt, rearAmt, turns, debtStops, squads } = preview;
+      if(debtStops) html += `<div class="bd-row"><span class="bd-label">欠饷超过50%</span><span class="bd-val neg">本旬不补员</span></div>`;
       html += `<div class="bd-row"><span class="bd-label">所属领土</span><span class="bd-val">${nearCity?.name||'?'}（距城${terr.dist}格）</span></div>`;
       html += `<div class="bd-row"><span class="bd-label">位置类型</span><span class="bd-val">${inCity?'🏠 城中休整（×1.5）':'🏕 己方领土内'}</span></div>`;
-      html += `<div class="bd-row"><span class="bd-label">城市人口</span><span class="bd-val">${fmt(nearCity.pop)}（人口系数×${frontPopM.toFixed(2)}）</span></div>`;
+      html += `<div class="bd-row"><span class="bd-label">城市人口</span><span class="bd-val">${fmt(nearCity.pop)}（人口系数×${frontPopMult.toFixed(2)}）</span></div>`;
       html += `<div class="bd-row"><span class="bd-label">存粮状态</span><span class="bd-val" style="color:${turns<2?'#c03030':turns<5?'#e8a840':'#80c040'}">${turns===Infinity?'充裕':turns<2?'危机（停止补员）':turns<5?'偏紧（减半）':turns+'旬余粮'}</span></div>`;
       html += `<div class="bd-sep"></div>`;
-      html += `<div class="bd-row"><span class="bd-label">基准</span><span class="bd-val">${BASE_R}兵/旬</span></div>`;
-      html += `<div class="bd-row"><span class="bd-label">就地补员</span><span class="bd-val">${fmt(frontCalc)}兵/旬（${pol.name} ${pol.front*100}%）</span></div>`;
-      html += `<div class="bd-row"><span class="bd-label">后方补员</span><span class="bd-val">${fmt(rearCalc)}兵/旬（${pol.name} ${pol.rear*100}%）</span></div>`;
-      if(_rBuff > 0) html += `<div class="bd-row"><span class="bd-label">官职加成</span><span class="bd-val pos">+${(_rBuff*100).toFixed(0)}%</span></div>`;
-      html += `<div class="bd-row"><span class="bd-total">每队补员上限</span><span class="bd-total pos">${fmt(effRecover)}兵/旬</span></div>`;
+      html += `<div class="bd-row"><span class="bd-label">基准</span><span class="bd-val">${base}兵/旬</span></div>`;
+      html += `<div class="bd-row"><span class="bd-label">就地补员</span><span class="bd-val">${fmt(frontAmt)}兵/旬（${pol.name} ${pol.front*100}%）</span></div>`;
+      html += `<div class="bd-row"><span class="bd-label">后方补员</span><span class="bd-val">${fmt(rearAmt)}兵/旬（${pol.name} ${pol.rear*100}%）</span></div>`;
+      if(buff > 0) html += `<div class="bd-row"><span class="bd-label">官职加成</span><span class="bd-val pos">+${(buff*100).toFixed(0)}%</span></div>`;
       html += `<div class="bd-row"><span class="bd-label">补员金消耗</span><span class="bd-val">0.05金/兵</span></div>`;
       html += `<div class="bd-sep"></div>`;
       unit.squads.forEach((sq,i)=>{
-        const cap=sq.maxTroops||sq.troops;
-        const missing=cap-sq.troops;
-        if(missing<=0){
-          html+=`<div class="bd-row"><span class="bd-label">${i===0?'主将':'副将'}·${sq.genName}</span><span class="bd-val pos">满员 ${fmt(cap)}</span></div>`;
-          return;
-        }
-        const recover=Math.min(missing, effRecover);
-        const goldCost = (recover * 0.05).toFixed(0);
-        html+=`<div class="bd-row"><span class="bd-label">${i===0?'主将':'副将'}·${sq.genName}</span><span class="bd-val">${fmt(sq.troops)}/${fmt(cap)}（缺${fmt(missing)}）</span></div>`;
-        html+=`<div class="bd-row"><span class="bd-label">　本旬补员</span><span class="bd-val pos">+${fmt(recover)}兵（耗金${goldCost}）</span></div>`;
-        if(i<unit.squads.length-1) html+=`<div class="bd-sep"></div>`;
+        const { cap, missing, recover, goldCost, limit } = squads[i];
+        const limitLabel = sq._musterTarget ? '已集结上限' : '编制上限';
+        html += `<div class="bd-row"><span class="bd-label">${i===0?'主将':'副将'}·${sq.genName}</span><span class="bd-val">${fmt(sq.troops)}/${fmt(cap)}（${limitLabel}，缺${fmt(missing)}）</span></div>`;
+        html += `<div class="bd-row"><span class="bd-label">分队补员上限</span><span class="bd-val">${fmt(limit)}兵/旬</span></div>`;
+        html += `<div class="bd-row"><span class="bd-label">　本旬补员</span><span class="bd-val pos">+${fmt(recover)}兵（耗金${Number(goldCost.toFixed(2))}）</span></div>`;
+        if(i<unit.squads.length-1) html += `<div class="bd-sep"></div>`;
       });
     }
   }

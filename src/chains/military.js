@@ -7018,12 +7018,66 @@ function _resolveBattleEngagement(attackers, defenders, nodeLabel, activeDuel, n
  *   均衡 front×0.5 rear×0.5：中庸
  *   精兵 front×0.3 rear×0.7：总速度偏慢但等级保持好
  */
-function processReinforcement(){
-  // v147: 补员改用领土系统——在己方领土内按归属城市人口补员
-  const territory = _buildTerritoryMap();
-  const BASE = 200; // ★ v133: 500→200 大幅减缓补员速度，让战损更有意义
+function getUnitReinforcement(unit, territory, totalFacPop, gold){
+  const fac = G.factions[unit.fac];
+  const terr = territory[hkey(unit.hq??0, unit.hr??0)];
+  const nearCity = terr?.fac === unit.fac ? G.cities[terr.cityId] : null;
+  if(!nearCity) return null;
 
-  // 缓存全势力总人口
+  const base = 200;
+  const goldRate = 0.05;
+  const pol = POLICY.find(p=>p.id===(fac?.policyId||'bal')) || POLICY[1];
+  const buff = fac?._postBuffs?.reinforce || 0;
+  const inCity = terr.dist <= 1;
+  const inCityMult = inCity ? 1.5 : 1.0;
+  const frontPopMult = Math.min(3.0, Math.max(0.5, nearCity.pop / 150000));
+  const rearPopMult = Math.min(2.0, Math.max(0.5, (totalFacPop || 1) / 2500000));
+  const front = popMult => Math.floor(base * popMult * inCityMult * pol.front * 0.68 * (1 + buff));
+  const frontAmt = front(frontPopMult);
+  const rearAmt = Math.floor(base * rearPopMult * 2.0 * pol.rear * (1 + buff));
+  const turns = getCityFoodTurns(nearCity);
+  const foodMult = turns < 2 ? 0 : turns < 5 ? 0.5 : 1.0;
+  const debtStops = (fac?._salaryDebt || 0) > 0.5;
+  const squads = unit.squads.map(sq => {
+    // Mustered troops can be replaced, but reinforcements cannot advance mustering.
+    const cap = sq._musterTarget ? (sq._mustered || 0) : (sq.maxTroops || sq.troops);
+    const missing = Math.max(0, cap - sq.troops);
+    const troopType = TROOP_TYPES[sq.type];
+    let squadFront = frontAmt;
+    if(troopType?.elite && troopType.homeCity){
+      const home = G.cities[troopType.homeCity];
+      squadFront = home?.fac === unit.fac ? front(Math.min(3.0, Math.max(0.5, home.pop / 150000))) : 0;
+    }
+    const boost = sq.genName === '臧霸' && isQingxu(nearCity.id) ? 2.0 : 1.0;
+    const limit = Math.floor(Math.max(troopType?.elite ? 0 : base, squadFront + rearAmt) * foodMult * boost);
+    let recover = 0;
+    if(!debtStops && gold > 0 && (!sq._musterTarget || cap > 0)){
+      recover = Math.min(missing, limit);
+      if(gold < recover * goldRate) recover = Math.floor(gold / goldRate);
+    }
+    const goldCost = recover * goldRate;
+    gold = Math.max(0, gold - goldCost);
+    return { cap, missing, recover, goldCost, limit };
+  });
+  return { nearCity, terr, inCity, base, pol, buff, frontPopMult, frontAmt, rearAmt,
+    turns, debtStops, squads, gold };
+}
+
+function getReinforcementPreview(unit){
+  const territory = _buildTerritoryMap();
+  const pop = Object.values(G.cities).reduce((sum, city) => sum + (city.fac === unit.fac ? city.pop : 0), 0);
+  let gold = G.factions[unit.fac]?.res?.gold ?? 0;
+  for(const candidate of G.units){
+    if(candidate.fac !== unit.fac) continue;
+    const plan = getUnitReinforcement(candidate, territory, pop, gold);
+    if(candidate === unit) return plan;
+    if(plan) gold = plan.gold;
+  }
+  return null;
+}
+
+function processReinforcement(){
+  const territory = _buildTerritoryMap();
   const facTotalPop = {};
   Object.values(G.cities).forEach(c=>{
     if(!facTotalPop[c.fac]) facTotalPop[c.fac] = 0;
@@ -7031,92 +7085,17 @@ function processReinforcement(){
   });
 
   G.units.forEach(unit=>{
-    const fac = unit.fac;
-    // 欠饷超50%停止补员
-    const debtRatio = G.factions[fac]?._salaryDebt || 0;
-    if(debtRatio > 0.5) return;
+    const facObj = G.factions[unit.fac];
+    const gold = facObj?.res?.gold ?? 0;
+    if((facObj?._salaryDebt || 0) > 0.5 || gold <= 0) return;
+    const plan = getUnitReinforcement(unit, territory, facTotalPop[unit.fac], gold);
+    if(!plan) return;
+    const { nearCity, frontAmt, rearAmt } = plan;
 
-    const pol = POLICY.find(p=>p.id===(G.factions[fac]?.policyId||'bal')) || POLICY[1];
-
-    // ★ v147: 查领土归属——不在己方领土则不补员
-    const tk = hkey(unit.hq??0, unit.hr??0);
-    const terr = territory[tk];
-    if(!terr || terr.fac !== fac) return; // 敌方/无主领土：不补员
-
-    const nearCity = G.cities[terr.cityId];
-    if(!nearCity) return;
-
-    // 位置判定：领土BFS距离0-1格=城中
-    const inCity = terr.dist <= 1;
-    const inCityMult = inCity ? 1.5 : 1.0;
-
-    // 就地front: BASE × frontPopMult × inCityMult × pol.front × 0.68
-    const frontPopMult = Math.min(3.0, Math.max(0.5, nearCity.pop / 150000));
-
-    // 后方rear: BASE × rearPopMult × 2.0 × pol.rear
-    // ★ v116: front×0.68 + rear×2.0 (原front×1.0 + rear×0.4)
-    //   均衡策略下大城约6:4，中城约4.5:5.5，小城约2.5:7.5，总量不变
-    const totalFacPop = facTotalPop[fac] || 1;
-    const rearPopMult = Math.min(2.0, Math.max(0.5, totalFacPop / 2500000));
-
-    // ★ D1: 补员速度buff（后将军/大将军）
-    const _rBuff = G.factions[fac]?._postBuffs?.reinforce || 0;
-
-    const frontAmt = Math.floor(BASE * frontPopMult * inCityMult * pol.front * 0.68 * (1 + _rBuff));
-    const rearAmt  = Math.floor(BASE * rearPopMult * 2.0 * pol.rear * (1 + _rBuff));
-    const unitRecover = Math.max(BASE, frontAmt + rearAmt); // 保底BASE
-
-    // 粮食检查
-    const turns = getCityFoodTurns(nearCity);
-    if(turns < 2) return;
-    const foodMult = turns < 5 ? 0.5 : 1.0;
-
-    // v109E: 金消耗检查（0.05金/兵）
-    const facObj = G.factions[fac];
-    if(!facObj || (facObj.res?.gold ?? 0) <= 0) return; // ★ v149fix: facObj.gold→facObj.res.gold
-
-    unit.squads.forEach(sq=>{
-      // ★ v114: 集结中squad补员规则
-      // - 新征（全squad都有_musterTarget且_mustered从0开始）→ 不补员（troops全靠集结）
-      // - 扩编（_musterTarget存在但_mustered>0从旧troops开始）→ 补员上限=_mustered（只补已集结部分的缺口）
-      let effectiveMax = sq.maxTroops || sq.troops;
-      if (sq._musterTarget) {
-        // 集结中：补员上限=已集结量（不超过集结进度去补员）
-        effectiveMax = sq._mustered || 0;
-        // 如果还没集结任何兵（纯新征），直接跳过
-        if (effectiveMax <= 0) return;
-      }
-      const missing = effectiveMax - sq.troops;
-      if(missing <= 0) return;
-
-      // ★ v116: 特色兵种双轨补员——front看绑定城人口，rear看全国
-      let _sqFrontAmt = frontAmt, _sqRearAmt = rearAmt;
-      const _sqTd = TROOP_TYPES[sq.type];
-      if (_sqTd?.elite && _sqTd.homeCity) {
-        const _homeCity = G.cities[_sqTd.homeCity];
-        if (_homeCity && _homeCity.fac === fac) {
-          // 绑定城在手：front用绑定城人口
-          const _homeFrontMult = Math.min(3.0, Math.max(0.5, _homeCity.pop / 150000));
-          _sqFrontAmt = Math.floor(BASE * _homeFrontMult * inCityMult * pol.front * 0.68 * (1 + _rBuff));
-        } else {
-          // 绑定城丢了：front归零
-          _sqFrontAmt = 0;
-        }
-      }
-      const _sqRecover = Math.max(_sqTd?.elite ? 0 : BASE, _sqFrontAmt + _sqRearAmt);
-      // SKILL_INLINE: xiaoju — 臧霸啸聚：所在squad最近己方城市∈青徐时front补员×2
-      const _zangbaBoost = (sq.genName==='臧霸' && nearCity && isQingxu(nearCity.id)) ? 2.0 : 1.0;
-
-      let recover = Math.min(missing, Math.floor(_sqRecover * foodMult * _zangbaBoost));
+    unit.squads.forEach((sq, i)=>{
+      const { cap: effectiveMax, recover, goldCost } = plan.squads[i];
       if(recover <= 0) return;
-
-      // v109E: 补员金消耗 0.05金/兵
-      const goldCost = recover * 0.05;
-      if((facObj.res?.gold ?? 0) < goldCost){
-        recover = Math.floor((facObj.res?.gold ?? 0) / 0.05); // 金不够则按金库上限补
-        if(recover <= 0) return;
-      }
-      safeSub(facObj.res, 'gold', recover * 0.05); // ★ v149fix: facObj.gold→facObj.res.gold
+      safeSub(facObj.res, 'gold', goldCost);
 
       // 等级加权：就地新兵用当地initLevel，后方精兵保持原等级
       const currentLevel = unit.level || 1;
