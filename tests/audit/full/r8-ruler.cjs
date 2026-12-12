@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { launchGame, reopenSlot, saveSlot } = require('../../visual_common');
+const { launchGame, reopenSlot, saveSlot, start214ShuDirect } = require('../../visual_common');
 
 async function fight(page, { name, successor, feudRoll }) {
   await page.reload();
@@ -89,6 +89,41 @@ function state(page, name) {
   }), name);
 }
 
+async function checkReleaseTransfer(page) {
+  const actual = await page.evaluate(() => {
+    const name = '张辽';
+    surrenderGen(name, 'shu');
+    G.factions.shu.strategist = name;
+    G.cities.chengdu.prefect = name;
+    G.genPost[name] = 'test-post';
+    const army = createUnit({
+      fac: 'shu', spawnCityId: 'chengdu',
+      squads: [
+        { genName: name, troops: 233, maxTroops: 233, morale: 80, type: 'heavy' },
+        { genName: '马谡', troops: 177, maxTroops: 177, morale: 80, type: 'heavy' },
+      ],
+    });
+    G.units.push(army);
+    addIntimacy(getFactionRuler('wu'), name, -200);
+    Math.random = () => 0.30;
+    const report = resolvePrisoners([name], 'wu', false);
+    return {
+      report,
+      holders: Object.keys(G.generals).filter(fid => hasFacGen(fid, name)),
+      wild: G.wildPool.includes(name),
+      strategist: G.factions.shu.strategist,
+      prefect: G.cities.chengdu.prefect,
+      post: G.genPost[name] ?? null,
+      squads: G.units.find(unit => unit.id === army.id)?.squads.map(sq => [sq.genName, sq.troops]),
+    };
+  });
+  assert.deepEqual(actual, {
+    report: [{ name: '张辽', action: 'release' }],
+    holders: ['wei'], wild: false, strategist: null, prefect: null, post: null,
+    squads: [['马谡', 177]],
+  });
+}
+
 async function run() {
   const { browser, page, consoleCollector } = await launchGame('r8-ruler');
   try {
@@ -125,6 +160,9 @@ async function run() {
     assert.deepEqual(rulers, { wei: ['曹操'], shu: ['刘备'] });
     assert.deepEqual(holders, ['wei']);
     assert.equal(wild, false);
+    await reopened.reload();
+    await start214ShuDirect(reopened);
+    await checkReleaseTransfer(reopened);
     const errors = consoleCollector.issues.filter(message =>
       message !== '[console.error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED');
     assert.deepEqual(errors, []);
