@@ -7382,7 +7382,7 @@ function cancelUnitMove(uid){
   const curNode=getUnitNodeId(u);
   u.movePath=curNode?[curNode]:[];
   
-  u.status=curNode && G.cities[curNode]?'garrison':'halt';
+  u.status=G.cities[curNode]?.fac===u.fac?'garrison':'halt';
   log(`${u.squads[0]?.genName}部 取消移动指令`,'economy');
   renderAllLight();
 }
