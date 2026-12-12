@@ -187,7 +187,7 @@ function cases() {
     ['starving-target'], ['starving-target', ['--decline']],
   ];
   const standalone = fs.readdirSync(path.join(__dirname, 'audit/full'))
-    .filter(name => /^r(?:4|8|9)-[\w-]+\.cjs$/.test(name)).map(name =>
+    .filter(name => /^r(?:4|8|9|1[0-9])-[\w-]+\.cjs$/.test(name)).map(name =>
       audit(name.slice(0, -4), name === 'r4-diplomacy.cjs' ? ['--verify'] : []));
   return [
     ...scenarios.map(scenario => make('smoke', 'tests/smoke.js', [scenario], scenario)),

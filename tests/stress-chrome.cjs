@@ -64,7 +64,7 @@ async function main() {
   const scenarios = scenario === 'both' ? ['190', '214'] : [scenario];
   if (extra.length || !scenarios.every(s => ['190', '214'].includes(s)) ||
     ![first, count, limit, jobs].every(Number.isSafeInteger) || first < 0 || count < 1 ||
-    first + count > 100 || limit < 1 || limit > 300 || jobs < 1) {
+    first + count > 10000 || limit < 1 || limit > 2000 || jobs < 1) {
     throw new Error('Usage: node tests/stress-chrome.cjs [190|214|both] [first] [count] [turns] [jobs]');
   }
   const tasks = Array.from({ length: count }, (_, i) => scenarios.map(id => [id, first + i])).flat();
