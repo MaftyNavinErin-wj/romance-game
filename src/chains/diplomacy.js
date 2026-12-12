@@ -325,6 +325,12 @@ function diploGift(target, level){
   renderRight();
 }
 
+function getPlayerArmisticeRate(fid, target){
+  // SKILL_INLINE: shiwu_armistice — 邓芝使吴：当官时外交成功率+5%
+  const dengzhiBonus = hasFacGen(fid, '邓芝') && genHasOffice('邓芝', fid) ? 0.05 : 0;
+  return Math.max(0.05, peaceWillingness(target, fid) - _repPenaltyFactor(fid) + dengzhiBonus);
+}
+
 function diploArmistice(target){
   if(_diploActed(target)){ log('⚠ 本旬已行动，不可再次外交','diplo'); return; }
   const k=`${G.playerFac}-${target}`, d=G.diplo[k];
@@ -333,10 +339,7 @@ function diploArmistice(target){
   if(!fac||fac.res.gold<1000){ log('⚠ 金钱不足（需1000）','diplo'); return; }
   safeSub(fac.res, 'gold', 1000);
   _diploMarkActed(target);
-  // 接受率 = 对方的议和意愿（对方越弱越想和平）- C3信誉度惩罚
-  // SKILL_INLINE: shiwu_armistice — 邓芝使吴：当官时外交成功率+5%
-  const _dengzhiBuff = hasFacGen(G.playerFac, '邓芝') && genHasOffice('邓芝', G.playerFac) ? 0.05 : 0;
-  const acceptRate = Math.max(0.05, peaceWillingness(target, G.playerFac) - _repPenaltyFactor(G.playerFac) + _dengzhiBuff);
+  const acceptRate = getPlayerArmisticeRate(G.playerFac, target);
   if(Math.random() < acceptRate){
     // ★ v179fix P15c: 停战成功，全部副作用走 helper
     _applyPeaceAgreement(G.playerFac, target);

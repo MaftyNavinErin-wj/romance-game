@@ -1025,7 +1025,7 @@ function renderDipTab(c){
     const powLabel = powRatio>=0.65?'我方大占优势':powRatio>=0.55?'我方略占优势':powRatio>=0.45?'势均力敌':powRatio>=0.35?'我方略处劣势':'我方明显劣势';
     const powCol   = powRatio>=0.55?'#1a7a3a':powRatio>=0.45?'#6b5530':'#c03030';
 
-    const armRate  = d.status==='enemy' ? peaceWillingness(other,fid) : 0;
+    const armRate  = d.status==='enemy' ? getPlayerArmisticeRate(fid, other) : 0;
     const allyRate = (d.status==='neutral'&&d.rel>=75) ? peaceWillingness(other,fid)*0.6 : 0;
 
     // 文言文描述议和/结盟意愿

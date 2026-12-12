@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { launchGame } = require('../../visual_common');
+const { launchGame, start214ShuViaClicks } = require('../../visual_common');
 
 async function main() {
   const { browser, page } = await launchGame('r9-dip-boundaries');
@@ -20,18 +20,18 @@ async function main() {
     cooldowns: keys.map(key => G[`_diploCD_${key.replace('-', '_')}`] ?? null),
     claims: keys.map(key => G._warClaimStrength[key] ?? null),
   }), pair);
-  const stageDiplomacy = async (status, gold, roll) => {
-    await page.evaluate(({ keys, status, gold, roll }) => {
+  const stageDiplomacy = async (status, gold, roll, reputation = 30) => {
+    await page.evaluate(({ keys, status, gold, roll, reputation }) => {
       G.factions.wei.res.gold = gold;
       G.factions.wei._postBuffs = {};
-      G.reputation.wei = 30;
+      G.reputation.wei = reputation;
       G._warClaimStrength = {};
       for (const key of keys) {
         G.diplo[key] = { status, rel: 10 };
         G._warClaimStrength[key] = 2;
       }
       Math.random = () => roll;
-    }, { keys: pair, status, gold, roll });
+    }, { keys: pair, status, gold, roll, reputation });
     await tab('dip');
   };
   try {
@@ -72,8 +72,8 @@ async function main() {
     await page.evaluate(() => diploArmistice('shu'));
     assert.deepEqual(await readDiplomacy(), short);
 
-    await stageDiplomacy('enemy', 1000, 0.9999);
-    assert.match(await armistice.innerText(), /^求和·/);
+    await stageDiplomacy('enemy', 1000, 0.61, 0);
+    assert.equal(await armistice.innerText(), '求和·尚可一谈');
     await armistice.click();
     const rejected = await readDiplomacy();
     assert.equal(rejected.gold, 700);
@@ -83,7 +83,8 @@ async function main() {
     await page.evaluate(() => diploArmistice('shu'));
     assert.deepEqual(await readDiplomacy(), rejected);
 
-    await stageDiplomacy('enemy', 1000, 0);
+    await stageDiplomacy('enemy', 1000, 0.61, 60);
+    assert.equal(await armistice.innerText(), '求和·颇有诚意');
     await armistice.click();
     const peace = await readDiplomacy();
     assert.equal(peace.gold, 0);
@@ -231,6 +232,38 @@ async function main() {
     assert.equal(settled.fallbackRumor, 1);
     assert.deepEqual(settled.fallbackRumorState, { gold: 0, cd: 6, top: 30, own: 70 });
     console.log('PASS AI scout and rumor', JSON.stringify(settled));
+    await page.reload();
+    await start214ShuViaClicks(page);
+    for (const appointed of [false, true]) {
+      const office = await page.evaluate(appointed => {
+        const dengzhi = '邓芝';
+        if (appointed) G.genPost[dengzhi] = ALL_POSTS[0].name;
+        else delete G.genPost[dengzhi];
+        for (const key of ['shu-wei', 'wei-shu']) G.diplo[key] = { status: 'enemy', rel: 10 };
+        G.factions.shu.res.gold = 1000;
+        // Set the rate without 邓芝 to 49%, so his bonus crosses the 50% label.
+        const raw = peaceWillingness('wei', 'shu');
+        const reputation = 60 - (raw - 0.49) / 0.003;
+        G.reputation.shu = reputation;
+        Math.random = () => 0.5;
+        return { onRoster: hasFacGen('shu', dengzhi), hasOffice: genHasOffice(dengzhi, 'shu'), reputation };
+      }, appointed);
+      assert.deepEqual([office.onRoster, office.hasOffice], [true, appointed]);
+      assert.ok(office.reputation >= 0 && office.reputation <= 60, JSON.stringify(office));
+      await tab('dip');
+      const seekPeace = at('button[onclick="diploArmistice(\'wei\')"]');
+      const label = await seekPeace.innerText();
+      assert.equal(label, appointed ? '求和·尚可一谈' : '求和·态度冷淡');
+      await seekPeace.click();
+      const result = await page.evaluate(() => ({
+        gold: G.factions.shu.res.gold,
+        sides: ['shu-wei', 'wei-shu'].map(key => [G.diplo[key].status, G.diplo[key].rel]),
+      }));
+      assert.deepEqual(result, appointed
+        ? { gold: 0, sides: [['neutral', 40], ['neutral', 40]] }
+        : { gold: 700, sides: [['enemy', 13], ['enemy', 13]] });
+      console.log('PASS armistice preview and settlement', JSON.stringify({ appointed, label, ...office, ...result }));
+    }
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
