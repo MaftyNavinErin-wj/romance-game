@@ -1,0 +1,185 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>山河校勘 · 城位审阅</title>
+<style>
+*{box-sizing:border-box}body{--gold:#d3b478;--serif:"STKaiti","KaiTi","SimSun",serif;background:#151f21;color:#f6eed8;margin:0;font:14px "Microsoft YaHei",sans-serif;display:grid;height:100dvh;grid-template:68px minmax(0,1fr) / minmax(0,1fr) 365px}
+header{display:flex;align-items:center;justify-content:space-between;padding:0 24px;grid-column:1/-1;border-bottom:1px solid #b0975b8a;gap:15px;background:#182426}
+section,header>div,.row,.seg,footer,.mapcontrols{display:flex;align-items:center;gap:10px}
+h1,h2,p{margin:0}h1,h2{font:bold 25px var(--serif);letter-spacing:2px}h2{font-size:23px;letter-spacing:1px}
+.seal{font:bold 23px var(--serif);color:#ffdda1;background:#963c28;outline:1px solid #e3b881;outline-offset:-3px;padding:6px}
+header small{color:#d8c8a2;padding-left:12px;border-left:1px solid #aa9661;font:13px "Microsoft YaHei",sans-serif}
+button,select{font:inherit;color:inherit;border:1px solid #7b876f80;background:#223233;cursor:pointer;border-radius:3px;min-height:36px;padding:0 12px}
+button:hover,select:hover{border-color:#dac188}button.on{background:#c7aa71;color:#16201f;border-color:#dbbf85;font-weight:bold}
+select{max-width:145px}select option{color:#fcf3da;background:#253536}
+main{position:relative;min-height:0;overflow:hidden;background:radial-gradient(#e6ddbc,#ada788)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+.mapcontrols,footer,#zoom{position:absolute;left:18px;padding:6px;border:1px solid #968455;background:#192322f0;box-shadow:0 2px 8px #17170940;border-radius:4px}
+.mapcontrols{top:16px;gap:5px}footer{left:18px;bottom:17px;font-size:12px;color:#f2e2bc;padding:11px 14px;gap:14px}#zoom{left:auto;right:18px;bottom:17px;display:flex;gap:4px}
+#zoom button{font-size:18px;min-width:34px;padding:0 9px}#zoom #reset{font-size:13px}footer i{display:inline-block;vertical-align:middle;margin-right:6px;width:10px;height:10px;background:#a24629;transform:rotate(45deg);border:1px solid #f9dda2}
+footer span:nth-child(2) i{height:3px;width:18px;transform:none;background:#90c3c6;border:0}
+footer span:nth-child(3) i{height:3px;width:18px;transform:none;background:#f0b05f;border:0}
+aside{min-height:0;overflow-y:auto;border-left:1px solid #9e8859;padding:21px;background:linear-gradient(165deg,#1e2d2e,#131e20);scrollbar-width:thin}
+.row{justify-content:space-between}#tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}#tabs button{padding:0 9px;font-size:13px;min-height:31px}
+#tabs button.on{background:#395051;color:#f5d594;border-color:#ad976d}
+.kicker{font-size:12px;color:#d7bd8a;letter-spacing:.13em;margin-bottom:8px}#options{display:flex;gap:5px;margin:16px 0 6px;flex-wrap:wrap}#options button{flex-grow:1;padding:0 9px;font-size:13px;min-height:34px}
+#story{line-height:1.7;color:#e3dac5;margin:8px 0 12px}.status{font-size:13px;line-height:1.65;color:#eacc90;margin-top:10px}
+#numbers{display:grid;grid-template-columns:1fr 1fr 1fr;border-block:1px solid #977d494d;margin:14px 0;padding:12px 0}
+#numbers b{display:block;font:25px Georgia;color:#f2d49c;margin-bottom:4px}
+#numbers small,summary,.note{font-size:12px;color:#b8c5bc;line-height:1.6}
+summary{cursor:pointer;color:#e7ce98;font-size:13px;margin:10px 0}table{width:100%;border-collapse:collapse;font-size:12px}
+td,th{padding:6px 1px;border-bottom:1px solid #ffffff14;text-align:right;font-weight:normal}td:first-child,th:first-child{text-align:left}th{color:#bccdc2}
+hr{margin:17px 0;border:none;border-bottom:1px solid #b69c624f}.small{font-size:12px}#summary{color:#dab872}
+@media(max-width:1040px){body{grid-template-columns:minmax(0,1fr) 325px}aside{padding:15px}footer{gap:7px}.mapcontrols button{font-size:12px;padding:0 7px}header small{display:none}#zoom{bottom:72px}}
+@media(max-width:760px){body{display:block;height:auto}header{height:52px;gap:6px;padding:0 9px}h1{font-size:17px;letter-spacing:0}.seal{font-size:18px}header>div{gap:5px}header button,select{padding:0 6px;font-size:12px;max-width:88px}main{height:51dvh;min-height:335px}aside{height:auto;overflow:auto}footer{bottom:8px;left:9px;font-size:10px;padding:7px}#zoom{right:8px;bottom:46px}#zoom button{min-width:28px;padding:0 5px;min-height:31px}.mapcontrols{left:8px;top:8px;padding:4px;gap:3px}.mapcontrols button{min-height:30px}.kicker{font-size:11px}#tabs{margin:8px 0}#options{margin-top:10px}}
+</style>
+<header><div><span class="seal">图</span><h1>城位校核</h1><small>五十五城　·　1,485 对城距　·　111 条路</small></div><div><select id="find" aria-label="选择城市"></select><button id="all">全国</button><select id="year" aria-label="剧本"><option value="190">190 年</option><option value="214">214 年</option></select></div></header>
+<main><canvas id="map"></canvas><div class="mapcontrols"><button id="hex">格网</button><button id="roads">道路</button><button id="river">河道</button><button id="land">格子地形</button><button id="hit">点选范围</button></div><footer><span><i></i>核查城市</span><span><i></i>规则河道</span><span><i></i>寻路预览</span></footer><div id="zoom"><button id="out">−</button><button id="reset">定位</button><button id="in">＋</button></div></main>
+<aside><div class="kicker">原画前审阅　 /　 未改游戏</div><div id="tabs"></div><div id="panel"></div><hr>
+<details><summary>全图最近的七对城 · 现状</summary><div id="near"></div></details>
+<details><summary>55 城索引 · 最近邻与格距</summary><div id="index"></div></details>
+<details><summary>方位参考</summary><p class="note"><a style="color:#eacc90" target="_blank" rel="noopener" href="https://www.xinye.gov.cn/2018/10-01/977402.html">新野沿革</a> · <a style="color:#eacc90" target="_blank" rel="noopener" href="https://oss.nanyang.gov.cn/nanyang_xinyexian/attached/20250423/20250423165041_613.pdf#page=7">新野县国土空间规划</a> · <a style="color:#eacc90" target="_blank" rel="noopener" href="https://www.chaisang.gov.cn/zjcs/zrdl/202404/t20240428_6524079.html">柴桑自然地理</a> · <a style="color:#eacc90" target="_blank" rel="noopener" href="https://mzj.cq.gov.cn/sy_218/bmdt/mzyw/202410/t20241010_13692445.html">奉节与白帝城</a> · <a style="color:#eacc90" target="_blank" rel="noopener" href="https://tgaz.fudan.edu.cn/tgaz/placename/hvd_30280">龙编地名资料</a></p></details>
+<details><summary>口径与局限</summary><p class="note">以游戏的偏列六角格计算最短格距。预览沿用原版寻路，以起点开局势力和普通步兵计算，单位为 AP，不代表逐旬实扣。每个方案都重建地形和道路，未更改外交、兵力和固定道路途经点。费用变化按 111 对道路端点计，任一方向变化记一次。<br><br>示意底色来自全国概念图。规则河道为原始曲线，格子地形为生成后数据，河道过城处可能被强制改为平原。点选范围依照荆州试玩城体命中框，不含城名和驻军。<br><br>本次校核采用 190、214 两个剧本的开局城位。55 城均查了坐标和距离；历史方位只核了重点区域。拖图、滚轮和 ＋／− 可换视野。</p></details>
+</aside><script>
+const DATA=@DATA, $=id=>document.getElementById(id),canvas=$('map'),ctx=canvas.getContext('2d'),img=new Image();
+const byId=Object.fromEntries(DATA.cc.map(o=>[o.id,o]));
+const choices={
+ huai:['寿春与合肥','寿春—合肥','shouchun hefei','寿春与合肥共用一条格边，城体的点选区域也相交。两城之间没有独立的停驻格。',0,{current:'现位',Hshort:'东南 3 格',Hplain:'东南 4 格',H3:'正南试排',joint:'联测两地'}],
+ han:['南阳与新野','南阳—新野—襄阳','nanyang xinye xiangyang','本作南阳以宛县为治所。当前新野在南阳以北，新野前往襄阳还会穿过南阳。先交换两城的坐标，保留三处落点。',4,{current:'现位',NX:'交换南阳、新野',joint:'联测两地'}],
+ shu:['成都与雒城','成都—雒城','chengdu luocheng yizhou_n','城心仅隔两格，但可以分开点选。现位让梓潼到成都的铺路经过雒城。优先保留，给小城缩小轮廓。',1,{current:'现位',Lnear:'北挪一行'}],
+ chai:['柴桑江岸','武昌—柴桑','wuchang chaigang yuzhang','柴桑被放在长江曲线以北，和九江一带的南岸关系相反。旧路把武昌至建业的途经点写死在 (59,37)，移动前必须一起重审。',8,{current:'现位',C:'南岸试排'}],
+ yong:['永安峡口','永安—夷陵','yongan yiling bazhong','以奉节峡口为参照，永安应让人读出沿江入峡。现在长江规则线从东边才起笔，东侧接续的水道也远在城北。',9,{current:'现位',Y:'近江试排'}],
+ bank:['江陵河道','江陵—武昌','jingzhou wuchang','江陵城心在规则江线南侧，荆州样图却把江面画在城南。两者会让玩家对渡江方向产生相反判断。先校河线和实际水格，保留城位。',-1,{current:'规则位置'}],
+ south:['交州方位','交州—番禺','jiaozhou panyu','游戏属县表以龙编为交州治所，当前图上交州比番禺偏北。若取龙编的越北方位，应复核西南方向及南缘留白。',-1,{current:'规则位置'}]
+};
+const advice={
+ current:'当前开局位置。点上方试排按钮可比较格距、路径和相邻道路的变化。',
+ joint:'合肥移到 (65,30)，同时对调南阳与新野。两处的合计影响列在下表。',
+ Hshort:'优先试排。合肥落在原平地，留两格缓冲，建业至寿春的铺路仍经合肥。京口至寿春的铺路不再经过合肥。',
+ Hplain:'备选。城间可留三格，但建业和京口通往寿春的两条铺路都不再经过合肥。',
+ H3:'不建议。合肥落在旧山地，建城后程序会强制将地块刷为平原，单看试排容易漏掉。',
+ NX:'建议采用这个方向。图上北到南变为南阳、新野、襄阳。需联测 214 年魏蜀接壤区。',
+ Lnear:'拉开了距离，但梓潼至成都的铺路不再经雒城。暂不建议移动。',
+ C:'仅为量级试验。城落到南岸，仍须同步处理旧途经点、水格与渡口，不能直接生产。',
+ Y:'仅为反例。到夷陵的行军距离大幅缩水，应先研究河谷走向，避免孤立地挪城。'
+};
+
+let topic='huai',mode='current',year=190,ids=[],list=[],route,terrain={},picked,info,board,focus,W,H,s,cx,cy,baseS,objects=[];
+const on={roads:true,river:true,land:true,hex:true,hit:false};
+const point=(q,r)=>[q*9+14,(r+.5+(q%2)*.5)*6*Math.sqrt(3)+4];
+function dist(a,b){const x=a.q-b.q,z=a.r-b.r-Math.floor(a.q/2)+Math.floor(b.q/2);return Math.max(Math.abs(x),Math.abs(z),Math.abs(x+z))}
+const pairs=DATA.cc.flatMap((a,i)=>DATA.cc.slice(i+1).map(b=>[a,b,dist(a,b)])).sort((a,b)=>a[2]-b[2]);
+const nearest=a=>pairs.find(([c,b])=>c===a||b===a);
+const linked=(a,b)=>DATA.effects.current.routes.some(([i,j])=>i===a.id&&j===b.id||i===b.id&&j===a.id);
+const td=(cells,tag='td')=>'<tr>'+cells.map(e=>'<'+tag+'>'+e+'</'+tag+'>').join('')+'</tr>';
+const tab=(header,items)=>'<table>'+td(header,'th')+items.map(r=>td(r)).join('')+'</table>';
+const jump=(a,b)=>'<button class="small" data-city="'+a.id+'" style="min-height:24px;padding:1px 5px">'+a.name+' · '+b.name+'</button>';
+$('near').innerHTML=tab(['相邻城市','格距','有直接道路'],pairs.filter(p=>p[2]<=3).map(([a,b,d])=>[jump(a,b),d,linked(a,b)?'有':'无']));
+$('index').innerHTML=tab(['城池 · 最近邻','格位','格距'],DATA.cc.map(a=>{const [x,y,d]=nearest(a);return[jump(a,x===a?y:x),a.q+','+a.r,d]}));
+$('find').innerHTML='<option value="">查找 55 城</option>'+DATA.cc.map(c=>'<option value="'+c.id+'">'+c.name+'</option>').join('');
+$('tabs').innerHTML=Object.entries(choices).map(([k,v])=>'<button data-case="'+k+'">'+v[0]+'</button>').join('');
+function enter(k){topic=k;mode='current';picked=null;$('find').value='';update(true)}
+function locate(id){
+ if(!id)return;
+ const a=byId[id],[x,y,d]=nearest(a),b=x===a?y:x;
+ picked=[a,b,d];topic='one';mode='current';$('find').value=id;
+ update(true);
+}
+function update(position){
+ board=DATA.effects[mode];
+ terrain={...DATA.terrain,...Object.fromEntries(board.terrain)};
+ list=DATA.cc.map(a=>{let v=board.changes.find(([id])=>a.id===id);return v?{...a,q:v[1],r:v[2]}:a});
+ const set=board.byYear[year];
+ info=choices[topic];
+ if(picked){const [a,b,d]=picked;info=['',a.name+' · 最近邻 '+b.name,a.id+' '+b.id,'与最近邻相距 '+d+' 格。'+(linked(a,b)?'两城在路网中直接相连。':'两城之间没有直连路网边。')+' 距离接近只提示复核，不直接推定应当挪城。',-1,{current:'现位'}]}
+ if(topic==='all')info=['','全国城位','', '55 座城均有独立格位。寿春与合肥相邻，成都与雒城相距两格，另有五对城相距三格。选城查看最近邻，或点专题查看试排。',-1,{current:'现位'}];
+ ids=info[2]?info[2].split(' '):[];
+ route=set.paths[info[4]]||null;
+ const obj=i=>list.find(c=>c.id===i),a=obj(route?route[0]:ids[0]),b=obj(route?route[1]:ids[1]);
+ const metric=route?[[dist(a,b),'直线格距'],[route[2].n,'寻路步数'],[route[2].ap,'预览 AP']]:a?[[dist(a,b),'直线格距'],[a.q+','+a.r,a.name],[b.q+','+b.r,b.name]]:[[55,'城池'],[1485,'城对'],[7,'三格以内']];
+ let body='<h2>'+info[1]+'</h2><div id="options">'+Object.entries(info[5]).map(([k,v])=>'<button class="'+(mode===k?'on':'')+'" data-opt="'+k+'">'+v+'</button>').join('')+'</div>';
+ body+='<div id="story">'+info[3]+'</div>';
+ if(route)body+='<div class="note">'+a.name+' → '+b.name+'　·　'+year+' 年开局</div>';
+ body+='<div id="numbers">'+metric.map(([v,t])=>'<div><b>'+v+'</b><small>'+t+'</small></div>').join('')+'</div>';
+ if(ids.length)body+='<div class="note">'+ids.map(id=>obj(id).name+' ('+obj(id).q+', '+obj(id).r+')').join('　')+'</div>';
+ if(topic==='han')body+='<div class="status">新野 → 襄阳　'+set.paths[3][2].n+' 步 / '+set.paths[3][2].ap+' AP</div>';
+ if(mode!=='current'){
+ body+='<div class="status">'+advice[mode]+'</div><hr><div class="note">'+set.diff.length+' 对道路端点的预览 AP 变化，111 对仍双向可达。表内以所列顺序区分方向。</div>'+tab(['路段','去程 AP','返程 AP'],set.diff.map(([a,b,p,q,r,t])=>[a+'—'+b,p===q?'—':p+' → '+q,r===t?'—':r+' → '+t]));
+ }else if(topic==='huai')body+='<div class="status">建议先看「东南 3 格」。正南方向第三十一行是山地。点选范围只估计城体热区。</div>';
+ $('panel').innerHTML=body;
+ document.querySelectorAll('[data-case]').forEach(b=>b.classList.toggle('on',b.dataset.case===topic));
+ $('all').classList.toggle('on',topic==='all');
+ if(position)reset();else draw();
+}
+function reset(){
+ let points=ids.map(id=>point(byId[id].q,byId[id].r));
+ for(const k of Object.keys(info[5]))for(const [id,q,r]of DATA.effects[k].changes)if(ids.includes(id))points.push(point(q,r));
+ if(!points.length){cx=473;cy=368;s=baseS}
+ else{
+ const xx=points.map(p=>p[0]),yy=points.map(p=>p[1]);
+ cx=(Math.max(...xx)+Math.min(...xx))/2;cy=(Math.max(...yy)+Math.min(...yy))/2;
+ s=Math.min(13,(W-50)/(Math.max(...xx)-Math.min(...xx)+32),(H-110)/(Math.max(...yy)-Math.min(...yy)+32));
+ }
+ draw()
+}
+function resize(){const r=canvas.getBoundingClientRect();W=r.width;H=r.height;const d=Math.min(2,devicePixelRatio);canvas.width=W*d;canvas.height=H*d;ctx.setTransform(d,0,0,d,0,0);baseS=Math.min(W/937,H/736);if(info)reset()}
+const screen=([x,y])=>[W/2+(x-cx)*s,H/2+(y-cy)*s];
+function draw(){
+ const c=ctx;
+ c.clearRect(0,0,W,H);c.save();c.translate(W/2,H/2);c.scale(s,s);c.translate(-cx,-cy);
+ if(img.naturalWidth){c.globalAlpha=.83;c.drawImage(img,0,0,960,740);c.globalAlpha=1}
+ const hex=new Path2D();for(let i=0;i<6;i++)hex.lineTo(6*Math.cos(i*Math.PI/3),6*Math.sin(i*Math.PI/3));hex.closePath();
+ const colors={impassable:'#30291ba8',mountain:'#68402e83',forest:'#225d3e77',hill:'#96653350',river:'#30718499',swamp:'#6a836faa',deep_water:'#447389aa',water:'#5694a48a',coastal_water:'#467b8daa'};
+ if(on.hex||on.land)for(let i=0;i<102;i++)for(let j=0;j<68;j++){
+  const [x,y]=point(i,j);if(Math.abs(cx-x)*s>W/2+7*s||Math.abs(cy-y)*s>H/2+7*s)continue;
+  const k=i+','+j,t=terrain[k];c.save();c.translate(x,y);
+  if(on.land&&colors[t]){c.fillStyle=colors[t];c.fill(hex)}
+  if(on.hex&&s>2){c.lineWidth=.84/s;c.strokeStyle='#322c2344';c.stroke(hex)}
+  c.restore();
+ }
+ c.lineJoin=c.lineCap='round';
+ if(on.river)for(const path of DATA.rivers){let d=new Path2D(path);c.strokeStyle='#326174dc';c.lineWidth=Math.min(2.25,1.45+1/s);c.stroke(d);c.strokeStyle='#a9d4d7cc';c.lineWidth=.55;c.stroke(d)}
+ if(on.roads)for(const [a,b,steps] of board.routes){
+  c.strokeStyle=ids.includes(a)||ids.includes(b)?'#79441cba':'#67421d55';c.lineWidth=Math.min(.45,2/s);
+  c.beginPath();steps.forEach(p=>c.lineTo(...point(...p)));c.stroke();
+ }
+ if(route){
+  c.beginPath();route[2].steps.forEach(p=>c.lineTo(...point(...p)));
+  for(let [clr,l]of [['#633219',5.6],['#ffd18a',2.8]]){c.lineWidth=l/s;c.strokeStyle=clr;c.stroke()}
+  for(const p of route[2].steps.slice(1,-1)){c.beginPath();c.arc(...point(...p),4.6/s,0,7);c.fillStyle='#ffdf92';c.fill();c.strokeStyle='#5e3414';c.lineWidth=1.4/s;c.stroke()}
+ }
+ c.restore();
+ objects=[];const labels=[];
+ for(const [id]of board.changes){const o=byId[id],[x,y]=screen(point(o.q,o.r));if(list.some(b=>b.q===o.q&&b.r===o.r))continue;
+ c.beginPath();c.arc(x,y,11,0,7);c.setLineDash([3,3]);c.strokeStyle='#653d23';c.lineWidth=2;c.stroke();c.setLineDash([]);c.textAlign='center';c.font='bold 12px Microsoft YaHei';c.fillStyle='#452e1b';c.fillText('原位',x,y-16)}
+ const focus=list.filter(o=>ids.includes(o.id)).concat(list.filter(o=>!ids.includes(o.id)));
+ for(const o of focus){
+  const [x,y]=screen(point(o.q,o.r));if(x<0||x>W||y<0||y>H)continue;
+  const hot=ids.includes(o.id);
+  if(on.hit&&hot){const rx=Math.max(15,s*5),ry=Math.max(13,s*3.7);c.fillStyle='#9a382f2f';c.fillRect(x-rx,y-ry,rx*2,ry*2);c.strokeStyle='#8c3628';c.lineWidth=1;c.strokeRect(x-rx,y-ry,rx*2,ry*2)}
+  const r=hot?10:s<1.4?3.6:6;
+  c.save();c.translate(x,y);c.rotate(.785);c.fillStyle=hot?'#9c3921':'#263838';c.fillRect(-r*.72,-r*.72,r*1.44,r*1.44);c.lineWidth=1.5;c.strokeStyle='#ffe7af';c.strokeRect(-r*.72,-r*.72,r*1.44,r*1.44);c.restore();
+  objects.push({x,y,id:o.id});
+  const f=hot?20:s<1.4?12:15,w=f*o.name.length+12,h=f+8;
+  for(const [dx,dy]of [[0,-r-14],[0,r+14],[w*.5+r+4,0],[-w*.5-r-4,0]]){
+   const X=x+dx,Y=y+dy;
+   if(X<w/2||X>W-w/2||Y<14||Y>H-14||labels.some(p=>Math.abs(X-p.X)<(w+p.w)*.5+1&&Math.abs(Y-p.Y)<(h+p.h)*.5+1))continue;
+   labels.push({X,Y,w,h,id:o.id});c.font='bold '+f+'px KaiTi,SimSun,serif';c.textAlign='center';c.textBaseline='middle';
+   if(hot){c.fillStyle='#802f20';c.fillRect(X-w/2,Y-h/2,w,h);c.fillStyle='#fff2cf'}
+   else{c.lineWidth=3.5;c.strokeStyle='#f2ead8';c.strokeText(o.name,X,Y);c.fillStyle='#192b2c'}
+   c.fillText(o.name,X,Y);break;
+  }
+ }
+ for(let b of labels)objects.push({x:b.X,y:b.Y,id:b.id,w:b.w,h:b.h});
+}
+function zoom(k,x=W/2,y=H/2){let z=Math.min(21,Math.max(baseS,s*k));cx+=(x-W/2)*(1/s-1/z);cy+=(y-H/2)*(1/s-1/z);s=z;draw()}
+let drag;
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,cx,cy]};
+canvas.onpointermove=e=>{if(!drag)return;cx=drag[2]-(e.clientX-drag[0])/s;cy=drag[3]-(e.clientY-drag[1])/s;draw()};
+canvas.onpointercancel=()=>drag=null;
+canvas.onpointerup=e=>{if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<5){const b=objects.find(o=>Math.abs(o.x-e.offsetX)<(o.w/2||10)&&Math.abs(o.y-e.offsetY)<(o.h/2||10));if(b)locate(b.id)}drag=null};
+canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(Math.max(-.4,Math.min(.4,-e.deltaY*.0019))),e.offsetX,e.offsetY)};
+$('reset').onclick=reset;$('in').onclick=()=>zoom(1.3);$('out').onclick=()=>zoom(1/1.3);
+for(const key in on){$(key).classList.toggle('on',on[key]);$(key).onclick=()=>{on[key]=!on[key];$(key).classList.toggle('on',on[key]);draw()}}
+$('find').onchange=e=>locate(e.target.value);$('year').onchange=e=>{year=+e.target.value;update(false)};
+$('all').onclick=()=>enter('all');
+document.addEventListener('click',e=>{const {case:k,city,opt}=e.target.dataset;if(k)enter(k);if(city)locate(city);if(opt){mode=opt;update(false)}});
+resize();update(true);window.onresize=resize;img.onload=draw;img.src='data:image/webp;base64,@MAP';
+</script></html>

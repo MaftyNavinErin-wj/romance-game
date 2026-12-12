@@ -8,7 +8,7 @@
 
 ## 在做什么
 
-荆州会战样张（prototypes/jingzhou/field-build.cjs）沿用原色，按设备像素密度限制近景，拉远渐显 190 刘表所知城域，18 部与交锋仍为预设，原按旬行军试玩独立保留。
+荆州样张（prototypes/jingzhou）用 field-build.cjs 的 --micro 选项试验 1.5 倍近景，city-build.cjs 校核 55 城与 111 条道路，合肥移位及南阳新野对调只作试排，正式绘制前仍须复核江岸和实际行军。
 
 ## 已定（制作人认可，可作为实现依据）
 

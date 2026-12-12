@@ -90,6 +90,10 @@ main{background:#26271e}
 @media(max-width:710px){#far{font-size:14px;width:46px}aside button{width:32px}}
 @media(max-width:440px){#roster{gap:8px}#roster button{font-size:12px}#roster .piece{width:8px}#selection{padding-inline:8px;gap:4px}#selection small{font-size:10px}}
 @media(max-width:365px){#roster .piece,#selection .piece{display:none}#roster{gap:6px}#roster button{font-size:11px}}
+main:not([data-micro]) #micro{display:none}
+#fx #micro{border-left:1px solid #ab976c77;color:#ffda94;min-width:6.4em}
+@media(max-width:1020px){main[data-micro] #fx{bottom:calc(var(--edge) + 64px)}}
+@media(max-width:390px){main[data-micro] #fx button{padding-inline:6px}}
 </style>
 <main>
 <canvas id="ground"></canvas><canvas id="battle"></canvas><canvas id="ink"></canvas><div class="veil"></div>
@@ -97,7 +101,7 @@ main{background:#26271e}
 <nav class="panel" aria-label="战场状态"><button data-mode="0">净图</button><button data-mode="1">布阵</button><button data-mode="2">交锋</button><button id="pause" title="暂停或继续特效" aria-label="暂停特效">Ⅱ</button></nav>
 <div id="roster" class="panel" aria-label="定位各军主将"></div>
 <section class="panel" id="selection" hidden><span class="piece"></span><div><strong></strong><small></small></div><button aria-label="取消选择">×</button></section>
-<div class="panel" id="fx"><button id="natural">原色</button><button id="muted">降饱和</button><div class="line"></div><button id="paths" class="switch">行军线</button></div>
+<div class="panel" id="fx"><button id="natural">原色</button><button id="muted">降饱和</button><div class="line"></div><button id="paths" class="switch">行军线</button><button id="micro" title="选中军旗后，以该部队为中心对比原近限与更近一档。沿用现有底图。">微操 ×1.5</button></div>
 <aside class="panel"><button id="far" title="全州势力与山川切换">势力</button><button id="minus" aria-label="拉远">−</button><button id="home" title="回到江汉" aria-label="回到江汉"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v7m0 8v7M1 12h7m8 0h7"/><circle cx="12" cy="12" r="1"/></svg></button><button id="plus" aria-label="拉近">＋</button></aside>
 </main>
 <script>
@@ -119,6 +123,8 @@ const pos=(q,r)=>[14+q*9,4+(r+.5+.5*(q%2))*6*Math.sqrt(3)];
 units.forEach((u,i)=>{u.p=pos(u.q,u.r);u.index=i;u.engaged=fights.some(a=>a.includes(i));u.route=u.path?.map(v=>pos(...v))});
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 let W,H,ratio,scale,homeScale,minScale,maxScale,cx,cy,mode=2,fade=false,routes=true,chosen=null;
+const trial=stage.hasAttribute('data-micro');
+let standard;
 let pause=matchMedia('(prefers-reduced-motion: reduce)').matches,clock=1.52,last=0,scheduled=0,ready=false,dirty=true;
 const region=@TERRITORY;
 const paper=document.createElement('canvas'),surface=document.createElement('canvas');
@@ -142,6 +148,12 @@ function fit(){
  press($('far'),far);
  $('far').textContent=far?'山川':'势力';
  $('count').textContent=far?'初平元年 · 已知势力':['山川底图','三军 · 十八部','十八部 · 三处交锋'][mode];
+ if(trial){
+  const close=scale>standard+.001;
+  $('micro').textContent=close?'原近景 ×1':'微操 ×1.5';
+  press($('micro'),close);
+  if(close)$('count').textContent='现图试距 ×'+(scale/standard).toFixed(2);
+ }
  draw();
 }
 function glide(s,x,y,ms=330,anchor=null){
@@ -185,6 +197,8 @@ function resize(){
  maxScale=Math.max(minScale*1.26,Math.min(6.65,9.6/density));
  homeScale=clamp(Math.min(Math.max(W/196,Math.min(W/164,H/338)),H/137),minScale*1.145,Math.min(maxScale*.935,minScale+(maxScale-minScale)*.68));
  legendEnd=Math.min(homeScale,minScale+(maxScale-minScale)*.49);
+ standard=maxScale;
+ if(trial)maxScale=standard*1.5;
  travel=fromTerrain=null;
  if(initial){cx=441;cy=412;scale=homeScale}
  else scale=minScale+(maxScale-minScale)*oldZoom;
@@ -506,6 +520,7 @@ $('far').onclick=()=>{
  else{fromTerrain=scale>=legendEnd?[scale,cx,cy]:null;glide(minScale,419,437,600)}
 };
 $('home').onclick=()=>{chosen=null;home();ui()};
+$('micro').onclick=()=>glide(scale>standard+.001?standard:maxScale,...(chosen?.p||[cx,cy]),420);
 factions.forEach(([name,col])=>{
  const el=document.createElement('button');el.title='定位'+name;el.innerHTML='<span class="piece" style="--dye:'+col+'"></span>'+name;
  el.onclick=()=>{chosen=units.find(u=>u.n===name);glide(Math.min(maxScale,Math.max(homeScale,scale,4.8)),...chosen.p,430);ui()};
