@@ -142,6 +142,39 @@ async function main() {
       gold: 0, cd: 8, uses: 1, relations: [['neutral', 35], ['neutral', 35]],
     });
     console.log('PASS two tigers', JSON.stringify({ failed, success }));
+    for (const appointed of [false, true]) {
+      const victim = await page.evaluate(appointed => {
+        const jiaxu = '贾诩';
+        if (appointed) G.genPost[jiaxu] = ALL_POSTS[0].name;
+        else delete G.genPost[jiaxu];
+        const target = G.generals.shu.find(g => g.role !== 'ruler').name;
+        G.genLoyalty[target] = 80;
+        G.factions.wei.res.gold = 1200;
+        G.strategyCD.wei.spy = 0;
+        G._factionSchemeCount = {};
+        G.factions.wei._postBuffs = { stratRate: 0 };
+        // Set the ordinary rate to 42% so the 20-point office bonus crosses the 50% label.
+        G.factions.wei._postBuffs.stratRate = 0.42 - _strategyRate('wei', 0.40);
+        Math.random = () => 0.52;
+        return { name: target, onRoster: hasFacGen('wei', jiaxu), hasOffice: genHasOffice(jiaxu, 'wei') };
+      }, appointed);
+      assert.deepEqual([victim.onRoster, victim.hasOffice], [true, appointed]);
+      await tab('scheme');
+      const spy = at('#rightContent').locator('button[onclick^="stratSpy(\'shu\'"]');
+      assert.equal(await spy.innerText(), `反间计·1200金·${appointed ? '尚有把握' : '胜负难料'}`);
+      await at('#spy-gen-shu').selectOption(victim.name);
+      await spy.click();
+      const spyResult = await page.evaluate(name => ({
+        gold: G.factions.wei.res.gold,
+        loyalty: G.genLoyalty[name],
+        cooldown: G.strategyCD.wei.spy,
+      }), victim.name);
+      assert.deepEqual(spyResult, appointed
+        ? { gold: 0, loyalty: 65, cooldown: 8 }
+        : { gold: 600, loyalty: 80, cooldown: 8 });
+      console.log('PASS spy preview and settlement', JSON.stringify({ appointed, ...spyResult }));
+    }
+
     const settled = await page.evaluate(() => {
       const fid = 'shu', target = 'wei';
       const owned = Object.values(G.cities).filter(city => city.fac === fid);

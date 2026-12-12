@@ -945,6 +945,12 @@ function stratTwoTigers(targetA, targetB){
 }
 
 // ── 计谋：反间计（目标势力指定武将忠诚-15）──
+function getSpyBaseRate(fid){
+  // SKILL_INLINE: lijian — 贾诩离间：当官/君主时反间计成功率+20%
+  const jiaxuBonus = hasFacGen(fid, '贾诩') && genHasOffice('贾诩', fid) ? 0.20 : 0;
+  return 0.40 + jiaxuBonus;
+}
+
 function stratSpy(target, genName){
   const fid = G.playerFac;
   if(!G.strategyCD[fid]) return;
@@ -953,9 +959,7 @@ function stratSpy(target, genName){
   if(!fac||fac.res.gold<1200){ log('⚠ 金币不足（需1200）','diplo'); return; }
   if(target===fid){ log('⚠ 目标无效','diplo'); return; }
   safeSub(fac.res, 'gold', 1200);
-  // SKILL_INLINE: lijian — 贾诩离间：当官/君主时反间计成功率+20%
-  const _jiaxuBuff = hasFacGen(fid, '贾诩') && genHasOffice('贾诩', fid) ? 0.20 : 0;
-  const rate = _useStrategyRate(fid, 0.40 + _jiaxuBuff);
+  const rate = _useStrategyRate(fid, getSpyBaseRate(fid));
   if(Math.random()<rate){
     const gens = (G.generals[target]||[]).filter(g=>g.role!=='ruler');
     // ★ v116fix: 优先使用指定武将，找不到则随机
@@ -1977,8 +1981,7 @@ function _execSchemeSpy(fid, act) {
   const fac = G.factions[fid];
   if (fac.res.gold < 1200) return false;
   safeSub(fac.res, 'gold', 1200);
-  const _jiaxuBuff = hasFacGen(fid, '贾诩') && genHasOffice('贾诩', fid) ? 0.20 : 0;
-  const rate = _useStrategyRate(fid, 0.40 + _jiaxuBuff);
+  const rate = _useStrategyRate(fid, getSpyBaseRate(fid));
   if (Math.random() < rate) {
     const gens = (G.generals[target] || []).filter(g => g.role !== 'ruler');
     const victim = (genName && gens.find(g => g.name === genName)) || gens[Math.floor(Math.random() * gens.length)];

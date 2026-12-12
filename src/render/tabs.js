@@ -1299,7 +1299,7 @@ function renderSchemeTab(c){
     return `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
       <span style="font-size:9px;color:${getFactionDef(f)?.color};min-width:16px">${getFactionDef(f)?.name}</span>
       <select id="${selId}" style="${selStyle}">${genOpts||'<option>（无）</option>'}</select>
-      ${sBtn('反间计',1200,'spy',0.40,`stratSpy('${f}',document.getElementById('${selId}').value)`)}
+      ${sBtn('反间计',1200,'spy',getSpyBaseRate(fid),`stratSpy('${f}',document.getElementById('${selId}').value)`)}
     </div>`;
   }).join('');
 
