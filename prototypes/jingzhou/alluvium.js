@@ -60,7 +60,7 @@ function paddies(){
 }
 // The blue channel is a continuous depth profile near the shoreline.
 // Green stores the road profile. Red contains the local shade.
-function valleyMap(start,plots){
+function valleyMap(start,plots,verge=false){
  const c=surface(DX,DY),g=c.getContext('2d',{willReadFrequently:true});
  g.fillStyle='#000';g.fillRect(0,0,DX,DY);
  g.translate(-X0,-Y0);g.lineCap='round';g.lineJoin='round';
@@ -104,6 +104,15 @@ function valleyMap(start,plots){
    let line=p;
    if(i===1)line=[...p.slice(0,4),[539,501],[539,514],[554,535],...p.slice(5)];
    if(i===9)line=[[483,473],[525,474],[548,472],...p.slice(1)];
+   if(verge){
+    // End minor paths on the bank and carry the towpath to the jetty.
+    if(i===10)line=[...p.slice(0,5),[412,518],[435,531],[471,547],[513,552],[554,547]];
+    if(i===16)line=[...p.slice(0,3),[435,531]];
+    if(i===17)line=[[765,437],[722,480],[675,526],[625,498],[574,501],[539,501]];
+    if(i===11)line=[[653,673],[644,600],[628,566],[608,553],[554,547]];
+    if(i===5)line=[[631,386],[690,353],[801,337],[864,388],[912,427],[948,441]];
+    if(i===3)line=[[540,384],[636,391],[722,399],[765,436],[822,426],[948,441],[1034,503],[1107,520],[1234,547],[1443,548]];
+   }
    rc.beginPath();for(const q of curve(line))rc.lineTo(...q);rc.stroke();
   }
  }
@@ -198,7 +207,7 @@ function wildwood(tri,z,mask){
  }
 }
 // Angular weathered shelves and fragmented scree. A cluster shares a direction of bedding.
-function outcrops(tri,z,mask){
+function outcrops(tri,z,mask,bankOnly=false){
  const palettes=[['#666552','#7b7764','#89816d'],['#525951','#6d715f','#888979'],['#606245','#7b775e','#938b75']];
  function ledge(x,y,r,h,angle,pal){
   const bottom=z(x,y)-r*.68;
@@ -219,7 +228,7 @@ function outcrops(tri,z,mask){
   }
   for(let i=2;i<5;i++)tri(cap[0],cap[i-1],cap[i],pal[2]);
  }
- for(let i=0;i<1660;i++){
+ for(let i=0;!bankOnly&&i<1660;i++){
   let x=rnd()*1770-260,y=rnd()*924-145;
   if(z(x,y)<16||noise(x/51,y/24)<.34)continue;
   const a=-.42+rnd()*.4,p=palettes[Math.floor(rnd()*3)];

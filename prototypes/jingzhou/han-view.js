@@ -1,6 +1,6 @@
 const backup=null;
 const $=id=>document.getElementById(id),app=$('app'),ink=$('ink'),c=ink.getContext('2d'),photo=new Image(),sprites=new Image(),baseAngle=Math.asin(pitch);
-let mode=3,reference=2,live=true,troops=true,paths=false,compare=false,cut=.46,clean=false,shot=0,selected=-1,clock=5,ready=false,paint,frameId=0,dpr,az=0,el=baseAngle,cx=592,cy=393,w,h,zoom=1,min=1,max=4,anim,last=0,prevLayout=[],lastfps=0,frames=0,rate=0,tilt=0,flat=false;
+let mode=4,reference=3,breeze=3,flow=true,live=true,troops=true,paths=false,compare=false,cut=.46,clean=false,shot=0,selected=-1,clock=5,ready=false,paint,frameId=0,dpr,az=0,el=baseAngle,cx=592,cy=393,w,h,zoom=1,min=1,max=4,anim,last=0,prevLayout=[],lastfps=0,frames=0,rate=0,tilt=0,flat=false;
 const shots=[[600,419,1],[478,389,2.92],[550,517,2.65],[1058,269,1.88]];
 const center=(x,y,z=0)=>{
  let u=x-cx,v=(y-cy)/pitch;
@@ -43,21 +43,23 @@ function ui(){
  document.querySelectorAll('[data-mode]').forEach(o=>state(o,+o.dataset.mode===mode||compare&&+o.dataset.mode===reference));
  document.querySelectorAll('[data-shot]').forEach(o=>state(o,+o.dataset.shot===shot));
  for(const [id,v]of Object.entries({paths,compare,troops,tilt:!!tilt}))state($(id),v);
+ $('wind').disabled=flat||mode!==4;
+ state($('wind'),flow&&!flat&&mode===4);
  $('paths').disabled=!troops;$('tilt').disabled=flat;
  $('play').innerHTML='<svg viewBox="0 0 24 24" fill="#f7d595">'+(live?'<path d="M7 5v14M16 5v14" stroke-width="3.8"/>':'<path d="M6 4v16l14-8Z" fill="currentColor"/>')+'</svg>';
- $('swipe').hidden=!compare||clean;$('swipe').style.left=cut*100+'%';$('leftLabel').textContent=reference===1?'B　混合':'C　原版';
- $('status').textContent=flat?'兼容预览 · 固定视角':mode===1?'手绘山河 · 立体城军':mode===2?'初版地貌 · 立体城军':'山川林野 · 实时渲染';
- $('indicator').textContent=selected>=0?tracks[selected].name+'　·　'+(tracks[selected].horse?'骑兵':'步兵')+'　/　示意行军':compare?'拖动分界线　·　点 B / C 更换左侧':w<680?'双指缩放　·　点军旗看路线':mode&&!flat?'滚轮缩放　·　右键拖动看侧面　·　点旗选军':'滚轮缩放　·　拖动地图　·　点旗选军';
+ $('swipe').hidden=!compare||clean;$('swipe').style.left=cut*100+'%';$('leftLabel').textContent=reference===1?'B　混合':'D　前版';
+ $('status').textContent=flat?'兼容预览 · 固定视角':mode===1?'手绘山河 · 立体城军':mode===3?'山川林野 · 实时渲染':'晨雾流光 · 实时渲染';
+ $('indicator').textContent=selected>=0?tracks[selected].name+'　·　'+(tracks[selected].horse?'骑兵':'步兵')+'　/　示意行军':compare?'拖动分界线　·　点 B / D 更换左侧':w<680?'双指缩放　·　点军旗看路线':mode&&!flat?'滚轮缩放　·　右键拖动看侧面　·　点旗选军':'滚轮缩放　·　拖动地图　·　点旗选军';
  app.classList.toggle('clean',clean);draw()
 }
 function switchMode(m){
- if(m!==3)reference=m;
- if(m===3)compare=false;
- mode=compare?3:m;range();ui()
+ if(m!==4)reference=m;
+ if(m===4)compare=false;
+ mode=compare?4:m;range();ui()
 }
 function ground(x,y){
  const m=compare&&center(x,y)[0]<w*cut?reference:mode;
- return m===3?ridge(x,y):relief(x,y)*(m===1?.57:1)
+ return m===4?escarpment(x,y):m===3?ridge(x,y):relief(x,y)*(m===1?.57:1)
 }
 function pathLine(a,i){
  const active=i===selected;
@@ -96,13 +98,58 @@ function label(){
  const g=c.createLinearGradient(-49,0,49,0);for(const [i,v]of [[0,'#1a211800'],[.28,'#162019d9'],[.72,'#162019d9'],[1,'#16201900']])g.addColorStop(i,v);
  c.fillStyle=g;c.fillRect(-49,-16,98,30);c.fillStyle='#ffedbe';c.shadowBlur=3;c.shadowColor='black';c.fillText('襄 阳',0,6);c.restore()
 }
+// A single continuous flyover. Pan and zoom share the same world coordinates
+// as manual navigation. Each key carries time, target, scale, pitch and yaw.
+const journey=[
+ [0,600,419,1,.804,0],
+ [5.5,543,466,1.84,.706,-.11],
+ [10,535,509,3.04,.636,-.18],
+ [14,488,422,3.13,.702,.015],
+ [18,517,378,2.42,.786,.144],
+ [24,978,317,1.88,.706,.191],
+ [27.5,1092,270,2.04,.641,.083],
+ [32,859,346,1.36,.713,-.061],
+ [36,600,419,1,.804,0]
+];
+let tour=null;
+function fly(t){
+ const end=journey.length-1;
+ let k=0;while(k<end-1&&journey[k+1][0]<t)k++;
+ const a=journey[Math.max(k-1,0)],b=journey[k],q=journey[k+1],d=journey[Math.min(end,k+2)];
+ const length=q[0]-b[0],u=clamp((t-b[0])/length,0,1);
+ function sample(j){
+  const s=k?(q[j]-a[j])/(q[0]-a[0]):0;
+  const f=k+1<end?(d[j]-b[j])/(d[0]-b[0]):0;
+  return mix(b[j],q[j],u*u*(3-2*u))+length*u*(1-u)*(s*(1-u)-f*u)
+ }
+ cx=sample(1);cy=sample(2);zoom=clamp(sample(3)*min,min,max);el=sample(4);az=sample(5);range();
+}
+function tourStart(){
+ if(tour)return;
+ tour={elapsed:0,mode,compare,selected,troops,live,flow,cx,cy,zoom:zoom/min,el,az,shot,tilt};
+ anim=null;shot=-1;mode=4;compare=false;selected=-1;troops=live=false;clean=flow=true;
+ app.classList.add('touring');$('show').textContent='退出巡游';fly(0);ui()
+}
+function tourStop(){
+ if(!tour)return;
+ ({mode,compare,selected,troops,live,flow,cx,cy,el,az,shot,tilt}=tour);
+ zoom=clamp(tour.zoom*min,min,max);tour=null;clean=false;
+ app.classList.remove('touring');$('show').textContent='☰';range();ui()
+}
+$('tour').onclick=tourStart;
 function render(t){
  frameId=0;
  const dt=clamp((t-last)/1000||0,0,.09);last=t;
  if(anim){let a=clamp((t-anim.start)/400,0,1),v=a*a*(3-2*a);[cx,cy,zoom,el,az]=anim.from.map((x,i)=>mix(x,anim.dst[i],v));range();if(a>=1)anim=null}
+ if(tour){
+  tour.elapsed+=dt;
+  if(tour.elapsed>=journey.at(-1)[0])tourStop();
+  else fly(tour.elapsed);
+ }
  if(live)clock+=dt;
  const time=Math.min(1,clock/27),units=troops?tracks.map(a=>position(a,time)):[];
- const v={cx,cy,w,h,zoom,el,az};
+ if(flow&&!flat&&mode===4)breeze+=dt;
+ const v={cx,cy,w,h,zoom,el,az,breeze};
  paint(v,mode,clock,units,0);
  if(compare)paint(v,reference,clock,units,cut);
  c.clearRect(0,0,w,h);prevLayout=[];
@@ -114,7 +161,7 @@ function render(t){
  if(clock>=27&&live){live=false;ui()}
  frames++;if(t-lastfps>850){rate=Math.round(frames*1000/(t-lastfps));lastfps=t;frames=0}
  $('fps').textContent=live?(rate?rate+' FPS':'— FPS'):(clock>=27?'已抵达':'已暂停');
- if(live||anim)draw();
+ if(tour||live||anim||flow&&!flat&&mode===4)draw();
 }
 document.querySelectorAll('[data-mode]').forEach(o=>o.onclick=()=>switchMode(+o.dataset.mode));
 document.querySelectorAll('[data-shot]').forEach(o=>o.onclick=()=>go(+o.dataset.shot));
@@ -122,18 +169,19 @@ $('play').onclick=()=>{if(clock>=27)clock=0;live=!live;frames=0;last=lastfps=per
 $('restart').onclick=()=>{clock=0;live=true;frames=0;last=lastfps=performance.now();ui()};
 $('troops').onclick=()=>{troops=!troops;selected=-1;ui()};
 $('paths').onclick=()=>{paths=!paths;ui()};
-$('compare').onclick=()=>{compare=!compare;mode=3;range();ui()};
+$('compare').onclick=()=>{compare=!compare;mode=4;range();ui()};
 $('compass').onclick=()=>{tilt=0;glide(cx,cy,zoom,baseAngle,0);ui()};
 $('tilt').onclick=()=>{tilt=(tilt+1)%3;glide(cx,cy,zoom,[baseAngle,.64,1.075][tilt],[0,-.12,.13][tilt]);ui()};
-$('hide').onclick=$('show').onclick=()=>{clean=!clean;ui()};
+$('hide').onclick=$('show').onclick=()=>{if(tour)return tourStop();clean=!clean;ui()};
 $('plus').onclick=()=>magnify(1.32);$('minus').onclick=()=>magnify(1/1.32);
+$('wind').onclick=()=>{flow=!flow;ui()};
 const slider=$('swipe');
 slider.onpointerdown=e=>{slider.setPointerCapture(e.pointerId)};
 slider.onpointermove=e=>{if(slider.hasPointerCapture(e.pointerId)){cut=clamp(e.clientX/w,.16,.84);ui()}};
 ink.oncontextmenu=e=>e.preventDefault();
-ink.onwheel=e=>{e.preventDefault();magnify(Math.exp(-clamp(e.deltaY,-220,220)*.0019),e.clientX,e.clientY)};
+ink.onwheel=e=>{e.preventDefault();if(tour)return tourStop();magnify(Math.exp(-clamp(e.deltaY,-220,220)*.0019),e.clientX,e.clientY)};
 const fingers=new Map();let drag=false,dist0;
-ink.onpointerdown=e=>{ink.setPointerCapture(e.pointerId);anim=null;fingers.set(e.pointerId,[e.clientX,e.clientY]);drag=fingers.size>1;dist0=0};
+ink.onpointerdown=e=>{if(tour){tourStop();drag=true;return}ink.setPointerCapture(e.pointerId);anim=null;fingers.set(e.pointerId,[e.clientX,e.clientY]);drag=fingers.size>1;dist0=0};
 ink.onpointermove=e=>{
  if(!fingers.has(e.pointerId))return;
  const a=fingers.get(e.pointerId),dx=e.clientX-a[0],dy=e.clientY-a[1];
@@ -152,8 +200,9 @@ ink.onpointerup=ink.onpointercancel=e=>{
  fingers.delete(e.pointerId)
 };
 window.onkeydown=e=>{
+ if(tour){e.preventDefault();tourStop();return}
  if(e.code==='Space'){e.preventDefault();$('hide').click()}
- if(/^[123]$/.test(e.key))switchMode(+e.key);
+ if(/^[123]$/.test(e.key))switchMode([0,1,3,4][+e.key]);
  if(e.key==='Escape'){clean=false;compare=false;selected=-1;ui()}
 };
 window.onresize=resize;
@@ -179,7 +228,7 @@ sprites.src='data:image/webp;base64,@SPRITES';
   paint=(v,m,clock,units,cut)=>{
    ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
    if(cut){ctx.beginPath();ctx.rect(0,0,w*cut,h);ctx.clip()}
-   const [x,y]=center(m?X0:-1560,m?Y0:-324),i=m?copies[m-1]:photo;
+   const [x,y]=center(m?X0:-1560,m?Y0:-324),i=m?copies[[1,3,4].indexOf(m)]:photo;
    ctx.drawImage(i,x,y,i.naturalWidth*zoom,i.naturalHeight*zoom);
    ctx.restore()
   }
