@@ -1287,8 +1287,10 @@ function _resolveCityId(name) {
   return entry ? entry.id : null;
 }
 function _resolveFacId(name) {
-  if (G.factions[name]) return name;
-  const entry = Object.entries(getAllFactions()).find(([k, v]) => v.name === name || v.full === name);
+  if (typeof name !== 'string') return null;
+  if (Object.hasOwn(G.factions, name)) return name;
+  const entry = Object.entries(getAllFactions()).find(([fid, def]) =>
+    Object.hasOwn(G.factions, fid) && (def.name === name || def.full === name));
   return entry ? entry[0] : null;
 }
 function _findUnit(fid, leaderName) {
