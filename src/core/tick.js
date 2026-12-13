@@ -654,7 +654,7 @@ async function nextTurn(){
 
 
   // 叛乱和夺城可能使本旬已经打开的事件失效。
-  if(G._pendingEvent && !_isQueuedEventStillValid(G._pendingEvent)){
+  if(G._pendingEvent && !_isQueuedEventStillValid(G._pendingEvent, true)){
     _clearPendingEvent();
     if(!_fastForward) _popEventQueue();
   }

@@ -441,7 +441,7 @@ function _autoResolvePlayerEvent(evt){
   log(`${evt.def.icon} ${evt.ctx.city?.name||evt.ctx.genName||evt.ctx.facLabel||evt.ctx.complainerName||''}${evt.def.name}`,'event');
 }
 
-function _isQueuedEventStillValid(evt){
+function _isQueuedEventStillValid(evt, active = false){
   if(!evt || !evt.def || !evt.ctx) return false;
   if((evt.fid ?? evt.ctx.fid) !== G.playerFac) return false;
   // 系统通知的显示名称可能是多名武将或城名。
@@ -453,6 +453,8 @@ function _isQueuedEventStillValid(evt){
     // 鲁莽闹事处理己方城市，水淹围城仍可指向敌城。
     if(!city || (evt.def.id === 'reckless_trouble' && city.fac !== G.playerFac)) return false;
   }
+  // An open starvation prompt still offers “不必”. Its choices re-check both units.
+  if(active && evt.def.id === 'enemy_starving') return true;
   const unitRefs = [ctx.unit, ctx.enemyUnit].filter(Boolean);
   for(const unit of unitRefs){
     const live = G.units.find(u => u === unit || (unit.id != null && u.id === unit.id));
@@ -487,7 +489,7 @@ function _popEventQueue(){
 function resolveEventChoice(idx){
   const evt = G._pendingEvent;
   if(!evt) return;
-  if(!_isQueuedEventStillValid(evt)){
+  if(!_isQueuedEventStillValid(evt, true)){
     _finishEventChoice();
     return;
   }
