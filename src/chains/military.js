@@ -6098,7 +6098,7 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
       passiveDuel: battleReport.passiveDuel || null,
       breakoutReports,
       siegeCaptureReports,
-      deathReports: battleReport.deathReports,
+      deathReports: battleReport.deathReports?.length ? battleReport.deathReports : undefined,
       annihilated: battleReport.annihilated,
       skillLogs: battleReport.skillLogs || null,
       // ★ v149fix B01: 参战部队ID
@@ -6138,7 +6138,7 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
       passiveDuel: battleReport.passiveDuel || null,
       breakoutReports: [],
       siegeCaptureReports: battleReport.captureReports,
-      deathReports: battleReport.deathReports,
+      deathReports: battleReport.deathReports?.length ? battleReport.deathReports : undefined,
       annihilated: battleReport.annihilated,
       skillLogs: battleReport.skillLogs || null,
       // ★ v149fix B01: 参战部队ID
