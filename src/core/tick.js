@@ -770,6 +770,7 @@ async function fastForwardTurns(n){
     return;
   }
   const startTurn = G.turn;
+  const alreadyWon = G._victoryShown;
   const btn = document.getElementById('btnTurn');
   const ffBtn = document.getElementById('btnFastForward');
   if(btn) btn.disabled = true;
@@ -794,6 +795,7 @@ async function fastForwardTurns(n){
     // ★ v119: 胜利/玩家淘汰时中断快进
     const alive = getScenarioFactions().filter(f => !G.factions[f]?._eliminated);
     if(alive.length <= 1) { log(`⏩ 快进中断：天下已定`, 'event'); break; }
+    if(G.factions[G.playerFac]?._eliminated) break;
   }
   _fastForward = false;
 
@@ -806,7 +808,8 @@ async function fastForwardTurns(n){
   else log(`⏩ 快进中断：实际推进 ${turnsAdvanced}/${n} 旬（第${G.turn}旬）`, 'economy');
   // ★ v119: 快进结束后若已有胜负，弹出结算画面
   const _aliveFF = getScenarioFactions().filter(f => !G.factions[f]?._eliminated);
-  if(_aliveFF.length <= 1 && !G._victoryShown){
+  // checkElimination sets the flag silently during the loop.
+  if(_aliveFF.length <= 1 && !alreadyWon){
     G._victoryShown = true;
     const winner = _aliveFF[0];
     if(winner === G.playerFac) scheduleGameEndOverlay(500, true);

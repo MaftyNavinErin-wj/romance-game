@@ -240,6 +240,7 @@ function runIntegrityAudit(){
 // ═══════════════════════════════════════════════════════
 
 function checkElimination(){
+  let playerEliminated = false;
   getScenarioFactions().forEach(fid => {
     if(G.factions[fid]?._eliminated) return; // 已淘汰
     const cities = Object.values(G.cities).filter(c => c.fac === fid);
@@ -279,7 +280,7 @@ function checkElimination(){
 
       if(fid === G.playerFac){
         // 玩家被淘汰
-        if(!_fastForward) scheduleGameEndOverlay(800, false);
+        playerEliminated = true;
       } else {
         if(!_fastForward) showNotif(`${facName}已覆灭！`, 'success');
       }
@@ -288,6 +289,10 @@ function checkElimination(){
 
   // ── 胜利判定：只剩一家未淘汰 ──
   const alive = getScenarioFactions().filter(f => !G.factions[f]?._eliminated);
+  // Resolve simultaneous eliminations before choosing a single defeat screen.
+  if(playerEliminated && !_fastForward && alive.length !== 1){
+    scheduleGameEndOverlay(800, false);
+  }
   if(alive.length === 1){
     const winner = alive[0];
     if(!G._victoryShown){
