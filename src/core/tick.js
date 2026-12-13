@@ -315,6 +315,9 @@ function _resetTurnOverlay(){
   document.getElementById('turnOv')?.classList.remove('show');
   const button = document.getElementById('btnTurn');
   if(button) button.disabled = false;
+  _fastForward = false;
+  const fastButton = document.getElementById('btnFastForward');
+  if(fastButton){ fastButton.disabled = false; fastButton.textContent = '⏩ 快进'; }
 }
 
 async function nextTurn(){
@@ -761,6 +764,7 @@ async function nextTurn(){
  * 连续推进 n 旬，期间跳过所有 sleep 和弹窗，完成后统一 renderAll
  */
 async function fastForwardTurns(n){
+  const gameEpoch = _claudeAIGameEpoch;
   if(_hasUnresolvedPlayerDecision()){
     showNotif('请先完成册封、俘虏处置或战前确认','warn');
     return;
@@ -775,13 +779,18 @@ async function fastForwardTurns(n){
   for(let i=0;i<n;i++){
     const _tStart = performance.now();
     await nextTurn();
+    // A load or return to title has already reset the controls for another game.
+    if(gameEpoch !== _claudeAIGameEpoch) return;
     // 安全阀：单旬超10秒视为卡死，强制中断
     if(performance.now() - _tStart > 10000) {
       console.error(`❌ Turn ${G.turn} exceeded 10s, aborting fast-forward`);
       break;
     }
     // 每5旬让出事件循环，防止浏览器判定脚本卡死
-    if(i % 5 === 4) await new Promise(r => setTimeout(r, 0));
+    if(i % 5 === 4){
+      await new Promise(r => setTimeout(r, 0));
+      if(gameEpoch !== _claudeAIGameEpoch) return;
+    }
     // ★ v119: 胜利/玩家淘汰时中断快进
     const alive = getScenarioFactions().filter(f => !G.factions[f]?._eliminated);
     if(alive.length <= 1) { log(`⏩ 快进中断：天下已定`, 'event'); break; }
