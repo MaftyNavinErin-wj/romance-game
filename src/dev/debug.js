@@ -682,18 +682,18 @@
     if((res.wood||0) < cost.wood) res.wood = cost.wood;
   }
 
-  // BFS找最近river hex(从q,r出发,半径maxR)
+  // 按正式战斗的水域判定查找附近可水战地格
   function _dbgFindNearbyRiverHex(q, r, maxR){
     if(typeof HEX_TERRAIN === 'undefined') return null;
     maxR = maxR || 8;
-    if(HEX_TERRAIN[hkey(q,r)] === 'river') return {q:q, r:r};
+    if(isWaterHex(q, r)) return {q:q, r:r};
     // 简单同心环搜索
     for(let d=1; d<=maxR; d++){
       for(let dq=-d; dq<=d; dq++){
         for(let dr=-d; dr<=d; dr++){
           if(Math.abs(dq)+Math.abs(dr) < d) continue; // 只看环上
           const nq = q+dq, nr = r+dr;
-          if(HEX_TERRAIN[hkey(nq, nr)] === 'river') return {q:nq, r:nr};
+          if(isWaterHex(nq, nr)) return {q:nq, r:nr};
         }
       }
     }
@@ -722,7 +722,7 @@
       //   既绕过retreat过滤,又让hasPlayer通过。完成后立即恢复。
       if(kind === 'naval'){
         const water = _dbgFindNearbyRiverHex(atk.hq, atk.hr, 12);
-        if(!water) throw new Error('攻方附近12格无river hex,无法水战');
+        if(!water) throw new Error('攻方附近12格无水域，无法水战');
         atk.hq = water.q; atk.hr = water.r;
         def.hq = water.q; def.hr = water.r;
       } else {
