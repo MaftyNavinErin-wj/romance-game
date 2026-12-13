@@ -6023,7 +6023,8 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
 
     // 城内守方野战部队触发突围判定
     // ★ v126fix: 排除已在resolveBattle中被俘获的武将（避免双重俘获）
-    const _alreadyCaptured = new Set((battleReport.captureReports||[]).map(p=>p.name));
+    const siegeCaptureReports = [...(battleReport.captureReports || [])];
+    const _alreadyCaptured = new Set(siegeCaptureReports.map(p => p.name));
     const cityDefUnits = G.units.filter(u => !u._isGarrisonUnit && u.fac === oldFac && getUnitNodeId(u) === city.id);
     const breakoutReports = [];
     cityDefUnits.forEach(u => {
@@ -6055,7 +6056,7 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
           const captureRate = Math.min(CAPTURE_RATE_CAP, calcCaptureRate('city_fall', 1.0));
           if(Math.random() < captureRate){
             const rpts = resolvePrisoners([sq.genName], atkFac, atkFac===G.playerFac);
-            if(rpts.length) breakoutReports.forEach(r=>{});  // 已有报告，不额外记录
+            siegeCaptureReports.push(...rpts);
             log('⛓ ' + sq.genName + '被' + (getFactionDef(atkFac)?.name||atkFac) + '俘获', 'battle');
           }
         });
@@ -6096,6 +6097,8 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
       atkLost: battleReport.atkLost, defLost: battleReport.defLost,
       passiveDuel: battleReport.passiveDuel || null,
       breakoutReports,
+      siegeCaptureReports,
+      deathReports: battleReport.deathReports,
       annihilated: battleReport.annihilated,
       skillLogs: battleReport.skillLogs || null,
       // ★ v149fix B01: 参战部队ID
@@ -6134,6 +6137,8 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
       atkLost: battleReport.atkLost, defLost: battleReport.defLost,
       passiveDuel: battleReport.passiveDuel || null,
       breakoutReports: [],
+      siegeCaptureReports: battleReport.captureReports,
+      deathReports: battleReport.deathReports,
       annihilated: battleReport.annihilated,
       skillLogs: battleReport.skillLogs || null,
       // ★ v149fix B01: 参战部队ID
