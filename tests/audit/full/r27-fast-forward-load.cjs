@@ -30,6 +30,9 @@ const {launchGame,start214ShuDirect}=require('../../visual_common');
         await advancing;
         states.push([G.turn,document.getElementById('btnTurn').disabled,_fastForward,
           !!document.getElementById('btnFastForward')?.disabled]);
+        // If an old loop advanced the restored game, fail on that turn instead of
+        // waiting for a second yield whose starting turn would now be wrong.
+        if(G.turn!==1) return [states,G.turn];
       }
       await fastForwardTurns(1);
       return [states,G.turn];
