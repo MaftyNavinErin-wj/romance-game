@@ -1140,7 +1140,7 @@ function aiDoRecruitTalent(fid){
     const gen = GEN_MAP[name]; // ★ v167fix #33: O(1)查找替代flat().find()
     if(!gen) return;
     const topStat = Math.max(gen.com, gen.war, gen.int, gen.pol, gen.cha);
-    const cost = topStat >= 90 ? 3000 : 1500;
+    const cost = Math.floor((topStat >= 90 ? 3000 : 1500) * (1 + getTechEffect(fid, 'poachCostMult')));
     if(cost > talentBudget) return;
     const regionData = calcRegionRecruitBonus(name, fid);
     const clanData = calcClanRecruitBonus(name, fid);
