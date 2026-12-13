@@ -2259,6 +2259,7 @@ function aiDoDisband(fid){
   const tinyUnits = G.units.filter(u => u.fac === fid && getUnitTroops(u) < 100 && getUnitTroops(u) > 0);
   if(tinyUnits.length) {
     tinyUnits.forEach(u => {
+      u.squads.forEach(sq => setRetainers(sq.genName, 0));
       const genNames = u.squads.map(sq=>sq.genName).join('、');
       log(`✂ [AI-${fid}] ${genNames}部残兵(${getUnitTroops(u)}人)就地遣散`, 'event');
     });
@@ -2328,6 +2329,7 @@ function aiDoDisband(fid){
         continue;
       }
     }
+    unit.squads.forEach(sq => setRetainers(sq.genName, 0));
     removedSet.add(unit);
     log(`✂ [AI-${fid}] 欠饷${fac._salaryDebtTurns}旬→裁军：${genNames}部(${getUnitTroops(unit)}兵)`, 'event');
   }
