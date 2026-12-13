@@ -1,0 +1,376 @@
+组别	回归命令	V8	插桩	插桩采集数
+smoke	node tests/smoke.js 190	passed	passed	1
+smoke	node tests/smoke.js 214	passed	passed	1
+browser	node tests/audit/full/start-roster.cjs	passed	passed	1
+browser	node tests/player_event_matrix.js	passed	passed	1
+browser	node tests/audit/full/event-options.cjs	passed	passed	1
+legacy	node tests/ai_billet_retainer.js	passed	passed	1
+legacy	node tests/ai_migration.js	passed	passed	1
+legacy	node tests/scenario_ai_personality.js	passed	passed	1
+legacy	node tests/wild_recruit_chance.js	passed	passed	1
+legacy	node tests/wild_recruit_technology.js	passed	passed	1
+legacy	node tests/strategist_bonus.js	passed	passed	1
+legacy	node tests/death_hook.js	passed	passed	1
+legacy	node tests/reputation_zero.js	passed	passed	1
+legacy	node tests/battle_casualties.js	passed	passed	1
+legacy	node tests/city_famine.js	passed	passed	1
+legacy	node tests/big_city_food_technology.js	passed	passed	1
+legacy	node tests/court_production_decrees.js	passed	passed	1
+legacy	node tests/prefect_production_technology.js	passed	passed	1
+legacy	node tests/tax_refresh.js	passed	passed	1
+legacy	node tests/grain_transfer.js	passed	passed	1
+legacy	node tests/recruit_civic_impact.js	passed	passed	1
+legacy	node tests/offices_regression.js	passed	passed	1
+legacy	node tests/gentry_batch_loyalty.js	passed	passed	1
+legacy	node tests/diplomacy_regression.js	passed	passed	1
+legacy	node tests/fire_attack.js	passed	passed	1
+legacy	node tests/march_road_ap.js	passed	passed	1
+legacy	node tests/siege_defender_challenge.js	passed	passed	1
+legacy	node tests/research_prefect_eligibility.js	passed	passed	1
+legacy	node tests/pending_event_save.js	passed	passed	1
+legacy	node tests/event_queue_same_turn.js	passed	passed	1
+legacy	node tests/vassal_offer.js	passed	passed	1
+legacy	node tests/siege_aftermath_save.js	passed	passed	1
+legacy	node tests/save_tick_calendar.js	passed	passed	1
+legacy	node tests/peace_court_save.js	passed	passed	1
+legacy	node tests/player_event_paths.js	passed	passed	1
+active	node tests/peace_court_save.js --with-envoy	passed	passed	1
+active	node tests/battle_confirm_save.js	passed	passed	1
+active	node tests/envoy_intel_save.js	passed	passed	1
+active	node tests/fast_forward_prisoners.js	passed	passed	1
+active	node tests/field_auto_duel.js	passed	passed	1
+active	node tests/field_retreat.js	passed	passed	1
+active	node tests/siege_sortie.js	passed	passed	1
+active	node tests/research_host_duration.js	passed	passed	1
+active	node tests/scenario_advance.js	passed	passed	1
+active	node tests/scenario_flow.js	passed	passed	1
+active	node tests/scenario_reset.js	passed	passed	1
+active	node tests/stats_history_save.js	passed	passed	1
+active	node tests/visual_appoint.js	passed	passed	1
+active	node tests/visual_boot.js	passed	passed	1
+active	node tests/visual_event_queue.js	passed	passed	1
+active	node tests/economy_audit.js 24	passed	passed	1
+active	node tests/economy_audit.js 26	passed	passed	1
+active	node tests/economy_audit.js 27	passed	passed	1
+active	node tests/economy_audit.js 29	passed	passed	1
+active	node tests/economy_audit.js 30	passed	passed	1
+active	node tests/economy_audit.js 33	passed	passed	1
+active	node tests/economy_audit.js 60	passed	passed	1
+rules	node tests/rules/troops.cjs	passed	passed	1
+rules	node tests/rules/economy_freight.cjs first	passed	passed	1
+rules	node tests/rules/economy_freight.cjs long-first	passed	passed	1
+rules	node tests/rules/economy_freight.cjs long-renewal	passed	passed	1
+rules	node tests/rules/economy_freight.cjs cancel	passed	passed	1
+rules	node tests/rules/economy_freight.cjs stale-once	passed	passed	1
+rules	node tests/rules/economy_freight.cjs stale-long	passed	passed	1
+rules	node tests/rules/economy_balances.cjs taxes	passed	passed	1
+rules	node tests/rules/economy_balances.cjs tribute	passed	passed	1
+rules	node tests/rules/economy_balances.cjs dispatched-transfer	passed	passed	1
+rules	node tests/rules/economy_balances.cjs arrival-owner	passed	passed	1
+rules	node tests/rules/economy_balances.cjs city-unit-food	passed	passed	1
+rules	node tests/rules/economy_balances.cjs opening-turn	passed	passed	1
+rules	node tests/rules/ownership.js	passed	passed	1
+rules	node tests/rules/decisions.cjs	passed	passed	1
+rules	node tests/rules/sequence.cjs 190 rules-A 4	passed	passed	1
+rules	node tests/rules/sequence.cjs 190 rules-B 4	passed	passed	1
+rules	node tests/rules/sequence.cjs 214 rules-A 4	passed	passed	1
+rules	node tests/rules/sequence.cjs 214 rules-B 4	passed	passed	1
+audit	node tests/audit/full/r5-envoy-slot.cjs	passed	passed	1
+audit	node tests/audit/full/r6-camp-assault.cjs	passed	passed	1
+audit	node tests/audit/full/r7-raid-initiative.cjs	passed	passed	1
+audit	node tests/audit/full/r7-battle-queue.cjs	passed	passed	1
+audit	node tests/audit/full/r7-battle-succession.cjs	passed	passed	1
+audit	node tests/audit/full/r7-annihilation.cjs	passed	passed	1
+audit	node tests/audit/full/r7-siege-garrison.cjs	passed	passed	1
+audit	node tests/audit/full/army-expand.cjs	passed	passed	1
+audit	node tests/audit/full/building-rumor.cjs	passed	passed	1
+audit	node tests/audit/full/economy_browser.cjs --assert-signing-log --assert-display	passed	passed	1
+audit	node tests/audit/full/events.cjs	passed	passed	1
+audit	node tests/audit/full/gentry-writes.cjs	passed	passed	1
+audit	node tests/audit/full/load-cache.cjs	passed	passed	1
+audit	node tests/audit/full/map_ui.cjs	passed	passed	1
+audit	node tests/audit/full/people.cjs --verify	passed	passed	1
+audit	node tests/audit/full/personnel-conflict.cjs	passed	passed	1
+audit	node tests/audit/full/personnel-options.cjs	passed	passed	1
+audit	node tests/audit/full/r3-diplomatic-effects.cjs	passed	passed	1
+audit	node tests/audit/full/r3-population-quality.cjs	passed	passed	1
+audit	node tests/audit/full/r3-riot-save.cjs	passed	passed	1
+audit	node tests/audit/full/research-charm-exp.cjs	passed	passed	1
+audit	node tests/audit/full/retreat-loss.cjs	passed	passed	1
+audit	node tests/audit/full/round2-events.cjs	passed	passed	1
+audit	node tests/audit/full/round2-supply.cjs starvation	passed	passed	1
+audit	node tests/audit/full/round2-supply.cjs battle	passed	passed	1
+audit	node tests/audit/full/round2-supply.cjs deadline-save-multiple	passed	passed	1
+audit	node tests/audit/full/round2-supply.cjs expired	passed	passed	1
+audit	node tests/audit/full/round2-supply.cjs already-zero	passed	passed	1
+audit	node tests/audit/full/round2-supply.cjs desertion	passed	passed	1
+audit	node tests/audit/full/round2-supply.cjs rations-control	passed	passed	1
+audit	node tests/audit/full/round2-supply.cjs rations	passed	passed	1
+audit	node tests/audit/full/round2-supply.cjs rations-legacy	passed	passed	1
+audit	node tests/audit/full/scenario.cjs	passed	passed	1
+audit	node tests/audit/full/shared-events.cjs	passed	passed	1
+audit	node tests/audit/full/siege-arrival-save.cjs	passed	passed	1
+audit	node tests/audit/full/starving-target.cjs	passed	passed	1
+audit	node tests/audit/full/starving-target.cjs --decline	passed	passed	1
+audit	node tests/audit/full/r10-ai-timeout.cjs	passed	passed	1
+audit	node tests/audit/full/r10-camp-relief.cjs	passed	passed	1
+audit	node tests/audit/full/r10-event-pool.cjs	passed	passed	1
+audit	node tests/audit/full/r10-field-boundaries.cjs	passed	passed	1
+audit	node tests/audit/full/r10-formation.cjs	passed	passed	1
+audit	node tests/audit/full/r10-map-interaction.cjs	passed	passed	1
+audit	node tests/audit/full/r10-personnel-consequences.cjs	passed	passed	1
+audit	node tests/audit/full/r10-vassal-conflicts.cjs	passed	passed	1
+audit	node tests/audit/full/r11-ai-diagnostics.cjs	passed	passed	1
+audit	node tests/audit/full/r11-battle-confirmations.cjs	passed	passed	1
+audit	node tests/audit/full/r11-breakdowns.cjs	passed	passed	1
+audit	node tests/audit/full/r11-civic-events.cjs	passed	passed	1
+audit	node tests/audit/full/r11-court-stage.cjs	passed	passed	1
+audit	node tests/audit/full/r11-schemes-envoy.cjs	passed	passed	1
+audit	node tests/audit/full/r11-siege-multiforce.cjs	passed	passed	1
+audit	node tests/audit/full/r12-ai-siege-move.cjs	passed	passed	1
+audit	node tests/audit/full/r12-ai-war-peace.cjs	passed	passed	1
+audit	node tests/audit/full/r12-budget-logistics.cjs	passed	passed	1
+audit	node tests/audit/full/r12-gentry-pressure-decay.cjs	passed	passed	1
+audit	node tests/audit/full/r12-map-animation.cjs	passed	passed	1
+audit	node tests/audit/full/r12-march-billet-orders.cjs	passed	passed	1
+audit	node tests/audit/full/r12-offices-research.cjs	passed	passed	1
+audit	node tests/audit/full/r12-people.cjs	passed	passed	1
+audit	node tests/audit/full/r12-scenario-guards.cjs	passed	passed	1
+audit	node tests/audit/full/r12-siege-relief-arrival.cjs	passed	passed	1
+audit	node tests/audit/full/r13-alerts.cjs	passed	passed	1
+audit	node tests/audit/full/r13-fire-commit.cjs	passed	passed	1
+audit	node tests/audit/full/r13-map-orders.cjs	passed	passed	1
+audit	node tests/audit/full/r13-prefect-ruler.cjs	passed	passed	1
+audit	node tests/audit/full/r13-promise-contracts.cjs	passed	passed	1
+audit	node tests/audit/full/r13-successive-rulers.cjs	passed	passed	1
+audit	node tests/audit/full/r13-tradepost-parity.cjs	passed	passed	1
+audit	node tests/audit/full/r13-vassal-offer-replay.cjs	passed	passed	1
+audit	node tests/audit/full/r14-ai-intel.cjs	passed	passed	1
+audit	node tests/audit/full/r14-billet-wages.cjs	passed	passed	1
+audit	node tests/audit/full/r14-diplomacy-revalidation.cjs	passed	passed	1
+audit	node tests/audit/full/r14-event-persistence.cjs	passed	passed	1
+audit	node tests/audit/full/r14-military-discount.cjs	passed	passed	1
+audit	node tests/audit/full/r14-payroll-debt.cjs	passed	passed	1
+audit	node tests/audit/full/r14-returning-prisoner.cjs	passed	passed	1
+audit	node tests/audit/full/r14-scout-costs.cjs	passed	passed	1
+audit	node tests/audit/full/r14-siege-aftermath-save.cjs	passed	passed	1
+audit	node tests/audit/full/r15-ai-enthronement.cjs	passed	passed	1
+audit	node tests/audit/full/r15-debug-teleport.cjs	passed	passed	1
+audit	node tests/audit/full/r15-governance-events.cjs	passed	passed	1
+audit	node tests/audit/full/r15-natural-diplomacy.cjs	passed	passed	1
+audit	node tests/audit/full/r15-siege-victor-position.cjs	passed	passed	1
+audit	node tests/audit/full/r15-unit-details.cjs	passed	passed	1
+audit	node tests/audit/full/r16-ai-alliance-armistice.cjs	passed	passed	1
+audit	node tests/audit/full/r16-ai-ambush-orders.cjs	passed	passed	1
+audit	node tests/audit/full/r16-ambush-cancel-location.cjs	passed	passed	1
+audit	node tests/audit/full/r16-debug-save-isolation.cjs	passed	passed	1
+audit	node tests/audit/full/r16-debug-teleport-load.cjs	passed	passed	1
+audit	node tests/audit/full/r16-elite-formation.cjs	passed	passed	1
+audit	node tests/audit/full/r16-poach-accounting.cjs	passed	passed	1
+audit	node tests/audit/full/r16-rebellion-ledger.cjs	passed	passed	1
+audit	node tests/audit/full/r17-harvest-overlay.cjs	passed	passed	1
+audit	node tests/audit/full/r17-march-contact.cjs	passed	passed	1
+audit	node tests/audit/full/r17-siege-defender.cjs	passed	passed	1
+audit	node tests/audit/full/r18-formation-and-profile.cjs	passed	passed	1
+audit	node tests/audit/full/r18-wild-order.cjs	passed	passed	1
+audit	node tests/audit/full/r19-ai-recruit-ledger.cjs	passed	passed	1
+audit	node tests/audit/full/r19-camp-foreign-city.cjs	passed	passed	1
+audit	node tests/audit/full/r19-court-panels.cjs	passed	passed	1
+audit	node tests/audit/full/r19-diplomacy-intel.cjs	passed	passed	1
+audit	node tests/audit/full/r19-diplomacy-policy.cjs	passed	passed	1
+audit	node tests/audit/full/r19-player-sortie.cjs	passed	passed	1
+audit	node tests/audit/full/r19-rebellion-last-city.cjs	passed	passed	1
+audit	node tests/audit/full/r19-reload-continuity.cjs	passed	passed	1
+audit	node tests/audit/full/r19-retreat-foreign-city.cjs	passed	passed	1
+audit	node tests/audit/full/r19-reused-controls.cjs	passed	passed	1
+20	node tests/audit/full/r20-ai-army-orders.cjs	passed	passed	1
+20	node tests/audit/full/r20-ai-recruit-orders.cjs	passed	passed	1
+20	node tests/audit/full/r20-battle-ambush-outcomes.cjs	passed	passed	1
+20	node tests/audit/full/r20-battle-camp-defender.cjs	passed	passed	1
+20	node tests/audit/full/r20-battle-duel-officers.cjs	passed	passed	1
+20	node tests/audit/full/r20-battle-fire-ledger.cjs	passed	passed	1
+20	node tests/audit/full/r20-battle-retreat-fatigue.cjs	passed	passed	1
+20	node tests/audit/full/r20-battle-retreat-terrain.cjs	passed	passed	1
+20	node tests/audit/full/r20-disband-ledger.cjs	passed	passed	1
+20	node tests/audit/full/r20-march-orders.cjs	passed	passed	1
+20	node tests/audit/full/r20-player-army-orders.cjs	passed	passed	1
+21	node tests/audit/full/r21-ai-billet-overflow.cjs	passed	passed	1
+21	node tests/audit/full/r21-ai-formation.cjs	passed	passed	1
+21	node tests/audit/full/r21-auto-disband-ledger.cjs	passed	passed	1
+21	node tests/audit/full/r21-battle-ai-camp-fire.cjs	passed	passed	1
+21	node tests/audit/full/r21-battle-diplomatic-engagement.cjs	passed	passed	1
+21	node tests/audit/full/r21-battle-field-thresholds.cjs	passed	passed	1
+21	node tests/audit/full/r21-battle-naval-animation.cjs	passed	passed	1
+21	node tests/audit/full/r21-battle-prisoner-report.cjs	passed	passed	1
+21	node tests/audit/full/r21-battle-siege-arrival.cjs	passed	passed	1
+21	node tests/audit/full/r21-battle-siege-breakout.cjs	passed	passed	1
+21	node tests/audit/full/r21-battle-siege-wall.cjs	passed	passed	1
+21	node tests/audit/full/r21-billet-arrival.cjs	passed	passed	1
+21	node tests/audit/full/r21-fog-march-animation.cjs	passed	passed	1
+21	node tests/audit/full/r21-maritime-march.cjs	passed	passed	1
+21	node tests/audit/full/r21-player-elite-squad.cjs	passed	passed	1
+21	node tests/audit/full/r21-reinforce-budget.cjs	passed	passed	1
+21	node tests/audit/full/r21-siege-controls.cjs	passed	passed	1
+21	node tests/audit/full/r21-siege-decay.cjs	passed	passed	1
+21	node tests/audit/full/r21-supply-blockade.cjs	passed	passed	1
+21	node tests/audit/full/r21-unit-intelligence.cjs	passed	passed	1
+21	node tests/audit/full/r21-wangzuo-county.cjs	passed	passed	1
+22	node tests/audit/full/r22-battle-capture-passives.cjs	passed	passed	1
+22	node tests/audit/full/r22-court-decrees.cjs	passed	passed	1
+22	node tests/audit/full/r22-duty-reassignment.cjs	passed	passed	1
+22	node tests/audit/full/r22-gentry-county-init.cjs	passed	passed	1
+22	node tests/audit/full/r22-gentry-county-recovery.cjs	passed	passed	1
+22	node tests/audit/full/r22-gentry-multipliers.cjs	passed	passed	1
+22	node tests/audit/full/r22-imperial-proclamation.cjs	passed	passed	1
+22	node tests/audit/full/r22-loyalty-departure.cjs	passed	passed	1
+22	node tests/audit/full/r22-natural-succession-fallback.cjs	passed	passed	1
+22	node tests/audit/full/r22-office-order-guards.cjs	passed	passed	1
+22	node tests/audit/full/r22-poach-record-guards.cjs	passed	passed	1
+22	node tests/audit/full/r22-poach-rule-discount.cjs	passed	passed	1
+22	node tests/audit/full/r22-research-guards.cjs	passed	passed	1
+22	node tests/audit/full/r22-siege-disposition-queue.cjs	passed	passed	1
+22	node tests/audit/full/r22-wild-recruit-retry.cjs	passed	passed	1
+23	node tests/audit/full/r23-ai-alliance-ledger.cjs	passed	passed	1
+23	node tests/audit/full/r23-ai-scheme-budget.cjs	passed	passed	1
+23	node tests/audit/full/r23-claim-expiry-and-betrayal.cjs	passed	passed	1
+23	node tests/audit/full/r23-coalition-war-peace.cjs	passed	passed	1
+23	node tests/audit/full/r23-common-enemy-drift.cjs	passed	passed	1
+23	node tests/audit/full/r23-envoy-scout-ledgers.cjs	passed	passed	1
+23	node tests/audit/full/r23-peace-offer-refund.cjs	passed	passed	1
+23	node tests/audit/full/r23-rumor-stale-owner.cjs	passed	passed	1
+23	node tests/audit/full/r23-vassal-independence.cjs	passed	passed	1
+24	node tests/audit/full/r24-city-gold.cjs	passed	passed	1
+24	node tests/audit/full/r24-city-morale.cjs	passed	passed	1
+24	node tests/audit/full/r24-faction-gold.cjs	passed	passed	1
+24	node tests/audit/full/r24-food-production.cjs	passed	passed	1
+24	node tests/audit/full/r24-material-income.cjs	passed	passed	1
+24	node tests/audit/full/r24-population-cap.cjs	passed	passed	1
+24	node tests/audit/full/r24-population-quality.cjs	passed	passed	1
+24	node tests/audit/full/r24-storage-runway.cjs	passed	passed	1
+25	node tests/audit/full/r25-civic-appointments.cjs	passed	passed	1
+25	node tests/audit/full/r25-court-and-legitimacy.cjs	passed	passed	1
+25	node tests/audit/full/r25-diplomatic-repercussions.cjs	passed	passed	1
+25	node tests/audit/full/r25-disaster-ai.cjs	passed	passed	1
+25	node tests/audit/full/r25-event-queue.cjs	passed	passed	1
+25	node tests/audit/full/r25-personnel-commander.cjs	passed	passed	1
+25	node tests/audit/full/r25-personnel-conflict.cjs	passed	passed	1
+25	node tests/audit/full/r25-personnel-pledges.cjs	passed	passed	1
+25	node tests/audit/full/r25-personnel-referral.cjs	passed	passed	1
+25	node tests/audit/full/r25-rebellion-blocked-spawn.cjs	passed	passed	1
+25	node tests/audit/full/r25-reckless-morale-bounds.cjs	passed	passed	1
+26	node tests/audit/full/r26-anthropic-offline-responses.cjs	passed	passed	1
+26	node tests/audit/full/r26-command-dispatch.cjs	passed	passed	1
+26	node tests/audit/full/r26-intel-age-and-trends.cjs	passed	passed	1
+26	node tests/audit/full/r26-openai-wire-protocol.cjs	passed	passed	1
+26	node tests/audit/full/r26-snapshot-constraints.cjs	passed	passed	1
+27	node tests/audit/full/r27-checkpoint-balance.cjs	passed	passed	1
+27	node tests/audit/full/r27-county-migration.cjs	passed	passed	1
+27	node tests/audit/full/r27-event-targets.cjs	passed	passed	1
+27	node tests/audit/full/r27-fast-forward-guards.cjs	passed	passed	1
+27	node tests/audit/full/r27-fast-forward-load.cjs	passed	passed	1
+27	node tests/audit/full/r27-legacy-defaults.cjs	passed	passed	1
+27	node tests/audit/full/r27-legacy-identity.cjs	passed	passed	1
+27	node tests/audit/full/r27-missing-definitions.cjs	passed	passed	1
+27	node tests/audit/full/r27-pending-recruit-restore.cjs	passed	passed	1
+28	node tests/audit/full/r28-card-queue.cjs	passed	passed	1
+28	node tests/audit/full/r28-debug-camp.cjs	passed	passed	1
+28	node tests/audit/full/r28-debug-naval.cjs	passed	passed	1
+28	node tests/audit/full/r28-debug-retry.cjs	passed	passed	1
+28	node tests/audit/full/r28-debug-siege.cjs	passed	passed	1
+28	node tests/audit/full/r28-eco-ai-appointments.cjs	passed	passed	1
+28	node tests/audit/full/r28-eco-ai-construction.cjs	passed	passed	1
+28	node tests/audit/full/r28-eco-ai-migration.cjs	passed	passed	1
+28	node tests/audit/full/r28-eco-ai-policy.cjs	passed	passed	1
+28	node tests/audit/full/r28-eco-ai-shipments.cjs	passed	passed	1
+28	node tests/audit/full/r28-eco-build-queue.cjs	passed	passed	1
+28	node tests/audit/full/r28-eco-food-army.cjs	passed	passed	1
+28	node tests/audit/full/r28-eco-freight.cjs	passed	passed	1
+28	node tests/audit/full/r28-eco-garrison-runway.cjs	passed	passed	1
+28	node tests/audit/full/r28-eco-gentry-income.cjs	passed	passed	1
+28	node tests/audit/full/r28-eco-market-season.cjs	passed	passed	1
+28	node tests/audit/full/r28-eco-player-migration.cjs	passed	passed	1
+28	node tests/audit/full/r28-eco-trade-limits.cjs	passed	passed	1
+28	node tests/audit/full/r28-eco-vassal-ledger.cjs	passed	passed	1
+28	node tests/audit/full/r28-ethos-thresholds.cjs	passed	passed	1
+28	node tests/audit/full/r28-events-major-revolt.cjs	passed	passed	1
+28	node tests/audit/full/r28-events-plague-spread.cjs	passed	passed	1
+28	node tests/audit/full/r28-events-promise-lifecycle.cjs	passed	passed	1
+28	node tests/audit/full/r28-events-riot-and-legacy.cjs	passed	passed	1
+28	node tests/audit/full/r28-events-stale-choice.cjs	passed	passed	1
+28	node tests/audit/full/r28-exit-fallback.cjs	passed	passed	1
+28	node tests/audit/full/r28-fast-forward-event-recovery.cjs	passed	passed	1
+28	node tests/audit/full/r28-final-turn.cjs	passed	passed	1
+28	node tests/audit/full/r28-modal-preview-text.cjs	passed	passed	1
+28	node tests/audit/full/r28-stack-transfer.cjs	passed	passed	1
+28	node tests/audit/full/r28-tutorial-cycle.cjs	passed	passed	1
+29	node tests/audit/full/r29-animation-cleanup.cjs	passed	passed	1
+29	node tests/audit/full/r29-betray-retreat.cjs	passed	passed	1
+29	node tests/audit/full/r29-county-breakdown.cjs	passed	passed	1
+29	node tests/audit/full/r29-debug-random-restore.cjs	passed	passed	1
+29	node tests/audit/full/r29-disabled-ai-events.cjs	passed	passed	1
+29	node tests/audit/full/r29-released-command.cjs	passed	passed	1
+29	node tests/audit/full/r29-siege-ownership.cjs	passed	passed	1
+29	node tests/audit/full/r29-zhangbao-morale.cjs	passed	passed	1
+audit	node tests/audit/full/r4-ai-stale-response.cjs	passed	passed	1
+audit	node tests/audit/full/r4-ai-state.cjs	passed	passed	1
+audit	node tests/audit/full/r4-ai-transfer-finite.cjs	passed	passed	1
+audit	node tests/audit/full/r4-ai.cjs	passed	passed	1
+audit	node tests/audit/full/r4-battles.cjs	passed	passed	1
+audit	node tests/audit/full/r4-camp-cost.cjs	passed	passed	1
+audit	node tests/audit/full/r4-debug.cjs	passed	passed	1
+audit	node tests/audit/full/r4-diplomacy.cjs --verify	passed	passed	1
+audit	node tests/audit/full/r4-faction-overlay.cjs	passed	passed	1
+audit	node tests/audit/full/r4-game-end.cjs	passed	passed	1
+audit	node tests/audit/full/r4-map-city.cjs	passed	passed	1
+audit	node tests/audit/full/r4-migration-slider.cjs	passed	passed	1
+audit	node tests/audit/full/r4-nanman-capital.cjs	passed	passed	1
+audit	node tests/audit/full/r4-redeploy-duplicate.cjs	passed	passed	1
+audit	node tests/audit/full/r4-schemes.cjs	passed	passed	1
+audit	node tests/audit/full/r4-screens.cjs	passed	passed	1
+audit	node tests/audit/full/r4-succession.cjs	passed	passed	1
+audit	node tests/audit/full/r8-ai-camp.cjs	passed	passed	1
+audit	node tests/audit/full/r8-ai-claims.cjs	passed	passed	1
+audit	node tests/audit/full/r8-ai-costs.cjs	passed	passed	1
+audit	node tests/audit/full/r8-ai-dismiss.cjs	passed	passed	1
+audit	node tests/audit/full/r8-ai-faction-targets.cjs	passed	passed	1
+audit	node tests/audit/full/r8-ai-offline.cjs	passed	passed	1
+audit	node tests/audit/full/r8-ai-orders.cjs	passed	passed	1
+audit	node tests/audit/full/r8-ai-recruit.cjs	passed	passed	1
+audit	node tests/audit/full/r8-ai-siege-retreated-army.cjs	passed	passed	1
+audit	node tests/audit/full/r8-ai-vassal.cjs	passed	passed	1
+audit	node tests/audit/full/r8-battle-deng-ai.cjs	passed	passed	1
+audit	node tests/audit/full/r8-battle-naval-skills.cjs	passed	passed	1
+audit	node tests/audit/full/r8-battle-skill-matrix.cjs	passed	passed	1
+audit	node tests/audit/full/r8-battle-temporary-morale.cjs	passed	passed	1
+audit	node tests/audit/full/r8-diplo-ui.cjs	passed	passed	1
+audit	node tests/audit/full/r8-econ-orders.cjs	passed	passed	1
+audit	node tests/audit/full/r8-econ-supply-ownership.cjs	passed	passed	1
+audit	node tests/audit/full/r8-econ-supply.cjs	passed	passed	1
+audit	node tests/audit/full/r8-events.cjs	passed	passed	1
+audit	node tests/audit/full/r8-gentry-surrender-garrison.cjs	passed	passed	1
+audit	node tests/audit/full/r8-poach.cjs	passed	passed	1
+audit	node tests/audit/full/r8-ruler.cjs	passed	passed	1
+audit	node tests/audit/full/r8-siege-arriving-garrison.cjs	passed	passed	1
+audit	node tests/audit/full/r8-succession-save.cjs	passed	passed	1
+audit	node tests/audit/full/r8-ui-controls.cjs	passed	passed	1
+audit	node tests/audit/full/r8-ui-redeploy.cjs	passed	passed	1
+audit	node tests/audit/full/r8-ui-saves.cjs	passed	passed	1
+audit	node tests/audit/full/r9-ai-memory.cjs	passed	passed	1
+audit	node tests/audit/full/r9-battle-duels.cjs	passed	passed	1
+audit	node tests/audit/full/r9-battle-exits.cjs	passed	passed	1
+audit	node tests/audit/full/r9-count-input.cjs	passed	passed	1
+audit	node tests/audit/full/r9-dip-boundaries.cjs	passed	passed	1
+audit	node tests/audit/full/r9-military.cjs	passed	passed	1
+audit	node tests/audit/full/r9-people-appointments.cjs	passed	passed	1
+audit	node tests/audit/full/r9-people-prisoner-refusal.cjs	passed	passed	1
+audit	node tests/audit/full/r9-people-prisoners.cjs	passed	passed	1
+audit	node tests/audit/full/r9-people-wild-death.cjs	passed	passed	1
+audit	node tests/audit/full/r9-rebels.cjs	passed	passed	1
+audit	node tests/audit/full/r9-reinforcement.cjs	passed	passed	1
+audit	node tests/audit/full/r9-relief.cjs	passed	passed	1
+audit	node tests/audit/full/r9-tips-numbers.cjs	passed	passed	1
+audit	node tests/audit/full/r9-trade.cjs	passed	passed	1
+audit	node tests/stress-chrome.cjs 190 0 1 300 1	passed	passed	1
+audit	node tests/stress-chrome.cjs 190 63 1 300 1	passed	passed	1
+audit	node tests/stress-chrome.cjs 214 0 1 300 1	passed	passed	1
+audit	node tests/stress-chrome.cjs 214 63 1 300 1	passed	passed	1

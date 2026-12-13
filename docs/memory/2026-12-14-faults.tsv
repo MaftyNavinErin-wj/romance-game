@@ -1,0 +1,57 @@
+序号	回归脚本	修改位置	原表达式	替换表达式	对照	故障注入
+1	r8-ai-recruit	src/chains/military.js	"const goldCost = calcRecruitCost(fid, cityId, troops, troopDef.costMult || 1.0);"	"const goldCost = 1 + calcRecruitCost(fid, cityId, troops, troopDef.costMult || 1.0);"	通过	断言拦截
+2	r8-econ-supply-ownership	src/render/notifications.js	"destination?.fac!==G.playerFac||"	""	通过	断言拦截
+3	r8-battle-deng-ai	src/chains/military.js	"applySkills('onCalcATK', {unit, terrain: ter})"	"applySkills('onCalcATK', {unit})"	通过	断言拦截
+4	r8-ruler	src/chains/general.js	"if(getPrisonerRulerFaction(prisonerName)) return 'release';"	""	通过	断言拦截
+5	r7-battle-succession	src/chains/general.js	"clanCandidates[0] || foundingCandidates[0]"	"foundingCandidates[0] || clanCandidates[0]"	通过	断言拦截
+6	r10-ai-timeout	src/core/tick.js	"controller.abort();"	""	通过	断言拦截
+7	r12-ai-siege-move	src/chains/military.js	"if (unit.status === 'siege') { console.warn('[ClaudeAI] move: 围城中需先 cancel_siege', act.leader); return false; }"	""	通过	断言拦截
+8	r12-siege-relief-arrival	src/chains/military.js	"              unit._arrivedThisTurn = true;"	""	通过	断言拦截
+9	r12-gentry-pressure-decay	src/chains/general.js	"total += decay.perTurn;"	""	通过	断言拦截
+10	r13-prefect-ruler	src/chains/general.js	"if(genName && city.fac && !G.generals[city.fac]?.some(g => g.name === genName && g.role !== 'ruler')) return false;"	""	通过	断言拦截
+11	r19-camp-foreign-city	src/chains/military.js	"unit.status=G.cities[curNode]?.fac===unit.fac?"	"unit.status=G.cities[curNode]?"	通过	断言拦截
+12	r19-retreat-foreign-city	src/chains/military.js	"u.status=G.cities[curNode]?.fac===u.fac?"	"u.status=G.cities[curNode]?"	通过	断言拦截
+13	r19-rebellion-last-city	src/chains/event.js	"if(u.status === 'garrison') u.status = 'halt';"	""	通过	断言拦截
+14	r19-player-sortie	src/chains/military.js	"besiegers.forEach(u => { if(u.status !== 'siege') clearSiegeProgress(u); });"	""	通过	断言拦截
+15	r17-siege-defender	src/chains/military.js	"haozhaoInDef ? 0.15 : 0"	"haozhaoInDef ? 0.12 : 0"	通过	断言拦截
+16	r18-wild-order	src/chains/general.js	"_doRecruitWild(genName, fid, true);"	"return _doRecruitWild(genName, fid, true);"	通过	断言拦截
+17	r18-wild-order	src/chains/general.js	"until: G.turn + 3, failCount: newFailCount"	"until: G.turn + 2, failCount: newFailCount"	通过	断言拦截
+18	r16-ambush-cancel-location	src/chains/military.js	"u.status=G.cities[curNode]?.fac === u.fac ?"	"u.status=G.cities[curNode] ?"	通过	断言拦截
+19	r16-ambush-cancel-location	src/chains/military.js	"unit.status = G.cities[curNode]?.fac === unit.fac ?"	"unit.status = G.cities[curNode] ?"	通过	断言拦截
+20	r14-billet-wages	src/chains/military.js	"return getFieldArmySalary(fid, units) + getBilletSalary(fid);"	"return getFieldArmySalary(fid, units);"	通过	断言拦截
+21	r14-billet-wages	src/chains/military.js	"bp.troops*0.008*0.20"	"bp.troops*0.008*0.25"	通过	断言拦截
+22	r14-billet-wages	src/chains/military.js	"if((bp.readyTurn||0) <= G.turn) s+="	"if(true) s+="	通过	断言拦截
+23	r15-unit-details	src/render/map_interaction.js	"!isEnemyAmbushHidden(u) && hkey"	"hkey"	通过	断言拦截
+24	r15-unit-details	src/render/tooltips.js	"!isEnemyAmbushHidden(u) && hkey"	"hkey"	通过	断言拦截
+25	r14-military-discount	src/chains/economy.js	"const discount = bld.cat === 'mil' ?"	"const discount = false ?"	通过	断言拦截
+26	r10-camp-relief	src/chains/military.js	"if (city && !isOwnCity && unit.status === 'march' && unit.hexPath?.length) return;"	""	通过	断言拦截
+27	r13-alerts	src/render/boot_screens.js	"document.getElementById('foodAlerts')?.remove();"	""	通过	断言拦截
+28	r13-tradepost-parity	src/chains/economy.js	"(tag === '_tradepost' && !!_canBuildTradePost(city.id))"	"false"	通过	断言拦截
+29	r11-schemes-envoy	src/render/tabs.js	"!onCD && !blockedReason && hasGold"	"!onCD && hasGold"	通过	断言拦截
+30	r11-breakdowns	src/render/tooltips.js	"temperament === 'generous'){\n      qd += 0.02;"	"temperament === 'generous'){\n      if(qd>0) qd += 0.02;"	通过	断言拦截
+31	r9-rebels	src/chains/military.js	"!(unit.fac === 'rebel' && squad.genName === '叛军')"	"true"	通过	断言拦截
+32	r9-reinforcement	src/chains/military.js	"const base = 200;"	"const base = 350;"	通过	断言拦截
+33	r9-dip-boundaries	src/render/tabs.js	"getPlayerArmisticeRate(fid, other) : 0"	"peaceWillingness(other, fid) : 0"	通过	断言拦截
+34	r9-dip-boundaries	src/chains/diplomacy.js	"return 0.40 + jiaxuBonus;"	"return 0.40;"	通过	断言拦截
+35	r9-people-wild-death	src/chains/general.js	"(G.deadGenerals ??= new Set()).add(genName);"	""	通过	断言拦截
+36	r8-ai-siege-retreated-army	src/chains/military.js	"if(unit.status !== 'siege' || !unit.siegeTarget || !G.units.includes(unit)) return;"	""	通过	断言拦截
+37	r8-gentry-surrender-garrison	src/chains/gentry.js	"if(u.fac === siegingFac && cityDef){"	"if(false){"	通过	断言拦截
+38	r8-siege-arriving-garrison	src/chains/military.js	"if(city.fac !== conf.siegeDefFac) return false;"	""	通过	断言拦截
+39	r8-diplo-ui	src/render/tabs.js	"const allyRelOk = d.rel>=75"	"const allyRelOk = Math.round(d.rel)>=75"	通过	断言拦截
+40	r8-ai-orders	src/chains/diplomacy.js	"![1, 2, 3].includes(level)"	"false"	通过	断言拦截
+41	r8-ai-dismiss	src/chains/politics.js	"if (!genName || !_genInFac(genName, fid) || !G.genPost?.[genName]) return false;"	"if(!genName) return false;"	通过	断言拦截
+42	r8-ai-claims	src/chains/diplomacy.js	"if (claimType !== null) {"	"if (false) {"	通过	断言拦截
+43	r8-ai-vassal	src/chains/diplomacy.js	"if(fid === other || getSuzerain(other) !== fid) return false;"	""	通过	断言拦截
+44	r8-ai-camp	src/chains/military.js	"if (isUnitOnWater(unit) || unit.status === 'camp') return false;"	"if(isUnitOnWater(unit)) return false;"	通过	断言拦截
+45	r8-ai-camp	src/chains/military.js	"if (isUnitOnWater(unit) || unit.status === 'camp') return false;"	"if(unit.status === 'camp') return false;"	通过	断言拦截
+46	r9-people-prisoners	src/chains/general.js	"removePrisonerSquads(genName, targetFid);"	""	通过	断言拦截
+47	r12-gentry-pressure-decay	src/core/tick.js	"--decay.remaining <= 0"	"--decay.remaining <= 1"	通过	断言拦截
+48	r27-checkpoint-balance	src/core/persist.js	"Object.assign(G, snap);"	"Object.assign(G, snap); G.factions[G.playerFac].res.gold++;"	通过	断言拦截
+49	r12-scenario-guards	src/core/scenario_accessors.js	"return WILD_GEN_META[name] || null;"	"return null;"	通过	断言拦截
+50	r13-promise-contracts	src/core/hubs.js	"if(G.turn > p.deadline){"	"if(G.turn >= p.deadline){"	通过	断言拦截
+51	r14-ai-intel	src/core/claude_ai.js	"filter(lc => lc.turn === G.turn)"	"filter(lc => lc.turn < G.turn)"	通过	断言拦截
+52	r11-ai-diagnostics	src/render/boot_screens.js	"if (r.status === 429)"	"if (r.status === 499)"	通过	断言拦截
+53	r27-fast-forward-load	src/core/tick.js	"await nextTurn();\n    // A load or return to title has already reset the controls for another game.\n    if(gameEpoch !== _claudeAIGameEpoch) return;"	"await nextTurn();"	通过	断言拦截
+54	r28-final-turn	src/core/tick.js	"if(_aliveFF.length <= 1 && !alreadyWon){"	"if(_aliveFF.length <= 1 && !G._victoryShown){"	通过	断言拦截
+55	r28-final-turn	src/core/tick.js	"if(G.factions[G.playerFac]?._eliminated) break;"	""	通过	断言拦截
+56	r23-rumor-stale-owner	src/chains/diplomacy.js	"if(cityId && selectedCity?.fac !== target)"	"if(false)"	通过	断言拦截
