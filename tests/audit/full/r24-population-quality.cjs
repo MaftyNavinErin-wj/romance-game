@@ -44,6 +44,7 @@ async function main() {
     assert.match(row(rows, '占领中'), /停止恢复/);
     assert.match(row(rows, '附近敌军'), /停止恢复/);
     assert.match(row(rows, '徭役'), /-0\.08/);
+    assert.equal(row(rows, '净恢复/旬'), '-0.06');
     const oldPop = city.pop;
     w.processPop(city);
     near(city.popQuality, 79.94, 'occupation/war reset precedes the temperament and corvee effects');

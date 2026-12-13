@@ -444,7 +444,7 @@ function showBreakdown(e, type, cityId){
       html += `<div class="bd-row"><span class="bd-label">⚠ 本旬征兵</span><span class="bd-val neg">即时-${city._lastRecruitPenalty.toFixed(2)}</span></div>`;
     }
     html += `<div class="bd-sep"></div>`;
-    html += `<div class="bd-row"><span class="bd-total">净恢复/旬</span><span class="bd-total ${qd>0?'pos':'neg'}">+${qd.toFixed(2)}</span></div>`;
+    html += `<div class="bd-row"><span class="bd-total">净恢复/旬</span><span class="bd-total ${qd>0?'pos':'neg'}">${qd>=0?'+':''}${qd.toFixed(2)}</span></div>`;
     html += `<div class="bd-row"><span class="bd-total">当前质量</span><span class="bd-total">${city.popQuality.toFixed(1)}%</span></div>`;
     const fullTurns = qd > 0 ? ((100 - city.popQuality) / qd).toFixed(0) : '∞';
     // 新兵等级预览
