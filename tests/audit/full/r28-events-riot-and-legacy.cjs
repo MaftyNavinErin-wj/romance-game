@@ -15,8 +15,13 @@ function run(launch = launchGame) {
     for (const target of [city, other, silentlyRiot]) {
       Object.assign(target, { morale: 17, garrison: 300, pop: 10001, gentry: 29 });
       target.counties.forEach(c => { c.loyalty = 29; });
-      show('gentry_unrest', { city: target, localGentryGens: [] }, target.fac);
-      click(2);
+      const ctx = { city: target, localGentryGens: [], fid: target.fac };
+      if (target.fac === fid) {
+        show('gentry_unrest', ctx);
+        click(2);
+      } else {
+        eventAudit.def('gentry_unrest').choices(ctx)[2].effect();
+      }
     }
     const cityPromises = G._eventPromises.slice();
     assert(cityPromises.map(p => [p.fid, p._c4data.cityId, p.deadline]),

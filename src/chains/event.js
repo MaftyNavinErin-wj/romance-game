@@ -443,12 +443,16 @@ function _autoResolvePlayerEvent(evt){
 
 function _isQueuedEventStillValid(evt){
   if(!evt || !evt.def || !evt.ctx) return false;
-  if(evt.fid !== G.playerFac) return false;
+  if((evt.fid ?? evt.ctx.fid) !== G.playerFac) return false;
   // 系统通知的显示名称可能是多名武将或城名。
   if(evt.def === PROMISE_REMINDER_DEF || evt.def === C4_RIOT_DEF) return true;
   const ctx = evt.ctx;
   if(ctx.city && (!G.cities[ctx.city.id] || G.cities[ctx.city.id].fac !== G.playerFac)) return false;
-  if(ctx.cityId && !G.cities[ctx.cityId]) return false;
+  if(ctx.cityId){
+    const city = G.cities[ctx.cityId];
+    // 鲁莽闹事处理己方城市，水淹围城仍可指向敌城。
+    if(!city || (evt.def.id === 'reckless_trouble' && city.fac !== G.playerFac)) return false;
+  }
   const unitRefs = [ctx.unit, ctx.enemyUnit].filter(Boolean);
   for(const unit of unitRefs){
     const live = G.units.find(u => u === unit || (unit.id != null && u.id === unit.id));
@@ -483,6 +487,10 @@ function _popEventQueue(){
 function resolveEventChoice(idx){
   const evt = G._pendingEvent;
   if(!evt) return;
+  if(!_isQueuedEventStillValid(evt)){
+    _finishEventChoice();
+    return;
+  }
   const {def, ctx} = evt;
   const choices = def.choices(ctx);
   if(idx<0 || idx>=choices.length || choices[idx].disabled) return;
@@ -502,8 +510,16 @@ function resolveEventChoice(idx){
   log(`${def.icon} ${ctx.city?.name||ctx.genName||ctx.facLabel||ctx.complainerName||''}${def.name}——${choices[idx].label}`,'event');
 
   // 关闭弹窗
+  _finishEventChoice();
+}
+
+function _clearPendingEvent(){
   G._pendingEvent = null;
   document.getElementById('eventModal').style.display = 'none';
+}
+
+function _finishEventChoice(){
+  _clearPendingEvent();
 
   // 同一旬内串行处理队列事件，不拖到下旬
   const queue = G._eventQueue;

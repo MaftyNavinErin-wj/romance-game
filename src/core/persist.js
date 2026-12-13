@@ -86,7 +86,8 @@ function _restoreSavedEvent(evt){
   if(!evt?.ctx) return null;
   if(evt.def?.id === '_promise_reminder') return _restorePromiseReminder(evt);
   if(evt.def?.id === '_c4_riot') return _restoreRiotNotice(evt);
-  if(evt.fid !== G.playerFac) return null;
+  const fid = evt.fid ?? evt.ctx.fid;
+  if(fid !== G.playerFac) return null;
   const def = EVENT_DEFS.find(d => d.id === evt.def?.id);
   if(!def) return null;
   const ctx = evt.ctx;
@@ -100,14 +101,14 @@ function _restoreSavedEvent(evt){
     ctx[key] = G.units.find(u => u.id === id);
     if(!ctx[key]) return null;
   }
-  const findGen = saved => G.generals[evt.fid].find(g => g.name === saved.name);
+  const findGen = saved => G.generals[fid].find(g => g.name === saved.name);
   if(ctx.gen) ctx.gen = findGen(ctx.gen);
   if(ctx.wildGen) ctx.wildGen = getWildGenDef(ctx.wildName);
   for(const key of ['localGentryGens', 'humbleNoOffice']){
     if(ctx[key]) ctx[key] = ctx[key].map(findGen).filter(Boolean);
   }
   evt.def = def;
-  return evt;
+  return _isQueuedEventStillValid(evt) ? evt : null;
 }
 
 function _deserializeG(jsonStr){

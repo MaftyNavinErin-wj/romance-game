@@ -653,6 +653,12 @@ async function nextTurn(){
   }
 
 
+  // 叛乱和夺城可能使本旬已经打开的事件失效。
+  if(G._pendingEvent && !_isQueuedEventStillValid(G._pendingEvent)){
+    _clearPendingEvent();
+    if(!_fastForward) _popEventQueue();
+  }
+
   // 快进模式：静默消化所有待确认战斗，清空战报
   if(_fastForward){
     // ★ v149fix B07: 快进时自动处理阻塞事件（选默认选项0），避免卡死
@@ -669,8 +675,7 @@ async function nextTurn(){
       if(_ffEvt.def.oneTime){ if(!G._eventFired) G._eventFired={}; G._eventFired[_ffEvt.def.id]=G.turn; }
       // D-132 fix: 全局快进路径补 log, 跟 rollEventsV2 内 fastForward (event.js:427) / AI 静默 (line 405) / 玩家弹窗 (resolveEventChoice line 465) 三路径一致
       log(`${_ffEvt.def.icon} ${_ffEvt.ctx.city?.name||_ffEvt.ctx.genName||_ffEvt.ctx.facLabel||_ffEvt.ctx.complainerName||''}${_ffEvt.def.name}`,'event');
-      G._pendingEvent = null;
-      document.getElementById('eventModal').style.display = 'none';
+      _clearPendingEvent();
     }
     while(_pendingBattleConfirms.length){
       const conf = _pendingBattleConfirms.shift();
