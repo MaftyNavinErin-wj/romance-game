@@ -1066,16 +1066,14 @@ function aiDoBuild(fid){
     const usedSlots = countUsedBuildingSlots(city);
     if(!city.buildings[bldId] && usedSlots >= ts.slots) return -1;
     const lvDef = bld.levels[curLv];
-    const goldCost = lvDef.c.gold || 0;
-    // ★ I3: 朝议军防工程buff — 军事建筑成本折扣
-    const _aiRoiMilDisc = (bld.cat==='mil') ? (getCourtDecreeBuffs(fid).milBuildCost||0) : 0;
-    const adjGoldCostRoi = _aiRoiMilDisc ? Math.max(100, Math.floor(goldCost*(1+_aiRoiMilDisc))) : goldCost;
-    if(adjGoldCostRoi > (fac._aiBudget?.build || 0)) return -1;
-    if(!Object.entries(lvDef.c).every(([r,amt]) => (fac.res[r]||0) >= amt)) return -1;
+    const costs = _getBuildCosts(fid, bld, lvDef);
+    const goldCost = costs.gold || 0;
+    if(goldCost > buildBudget) return -1;
+    if(!Object.entries(costs).every(([r,amt]) => (fac.res[r]||0) >= amt)) return -1;
 
     const front = isFrontline(city.id);
     const prod = getCityProd(city);
-    const effGoldCost = Math.max(adjGoldCostRoi, 100);
+    const effGoldCost = Math.max(goldCost, 100);
 
     if(bldId === 'farm'){
       // ★ v124: base加值模型 — 计算增产量=新base vs旧base经过popMult/tags后的差值
@@ -1180,21 +1178,15 @@ function aiDoBuild(fid){
     const curLv = cand.city.buildings[cand.bldId] || 0;
     if(curLv >= 3) continue;
     const lvDef = bld.levels[curLv];
-    const goldCost = lvDef.c.gold || 0;
-    // ★ I3: 朝议军防工程buff — 军事建筑金钱折扣
-    const _aiMilDisc = (bld.cat==='mil') ? (getCourtDecreeBuffs(fid).milBuildCost||0) : 0;
-    const adjGoldCost = _aiMilDisc ? Math.max(100, Math.floor(goldCost*(1+_aiMilDisc))) : goldCost;
-    if(adjGoldCost > (fac._aiBudget?.build || 0)) continue;
-    const adjCosts = {};
-    for(const [r,amt] of Object.entries(lvDef.c)){
-      adjCosts[r] = (r==='gold' && _aiMilDisc) ? Math.max(100, Math.floor(amt*(1+_aiMilDisc))) : amt;
-    }
-    if(!Object.entries(adjCosts).every(([r,amt]) => (fac.res[r]||0) >= amt)) continue;
+    const costs = _getBuildCosts(fid, bld, lvDef);
+    const goldCost = costs.gold || 0;
+    if(goldCost > (fac._aiBudget?.build || 0)) continue;
+    if(!Object.entries(costs).every(([r,amt]) => (fac.res[r]||0) >= amt)) continue;
 
-    for(const [r, amt] of Object.entries(adjCosts)){
+    for(const [r, amt] of Object.entries(costs)){
       safeSub(fac.res, r, amt); // ★ v155fix: 统一用safeSub
     }
-    if(fac._aiBudget) fac._aiBudget.build -= adjGoldCost;
+    if(fac._aiBudget) fac._aiBudget.build -= goldCost;
     cand.city.buildQueue.push({id:cand.bldId, targetLevel:curLv+1, turnsLeft:lvDef.t, totalTurns:lvDef.t});
     log(`🏗 [AI] ${cand.city.name} 开始建设 ${bld.name}Lv${curLv+1}（${lvDef.t}旬，ROI=${cand.score.toFixed(0)}）`, 'economy');
     built++;
