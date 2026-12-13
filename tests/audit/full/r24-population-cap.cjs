@@ -42,9 +42,15 @@ async function main() {
     rows = tip(w, 'showPopBreakdown', city.id);
     assert.match(row(rows, '饥荒损耗'), /100%人口挨饿/);
     assert.match(row(rows, '赋税'), /^-63/);
+    assert.equal(row(rows, '人口下限'), '+1,210/旬');
+    assert.equal(row(rows, '净变化/旬'), '-100');
     const deficit = w.processCityFood(city);
     assert.equal(deficit, 1);
     w.processPop(city, deficit);
+    assert.equal(city.pop, 25000);
+    rows = tip(w, 'showPopBreakdown', city.id);
+    assert.equal(row(rows, '净变化/旬'), '+0');
+    w.processPop(city, w.processCityFood(city));
     assert.equal(city.pop, 25000);
     console.log('PASS population technology threshold, production cap, famine and population floor');
   });

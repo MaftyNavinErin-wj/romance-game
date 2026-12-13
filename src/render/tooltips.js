@@ -1167,6 +1167,7 @@ function showPopBreakdown(e, cityId){
   const hasTechBoost = pd > 0 && city.morale > 70 && _techPopGrow > 0;
   if(hasTechBoost) pd = Math.floor(pd * (1 + _techPopGrow));
 
+  const settledDelta = Math.max(25000, city.pop + pd) - city.pop;
   let html = `<div class="bd-title">👥 ${city.name} · 人口变化</div>`;
   html += `<div class="bd-row"><span class="bd-label">当前人口</span><span class="bd-val" style="font-weight:700">${fmt(city.pop)}</span></div>`;
   html += `<div class="bd-row"><span class="bd-label">产粮上限</span><span class="bd-val">${fmt(cap)}（当前${capPct}%，${(city.tags||[]).join('+')||'基础'}）${city.pop > cap ? '<span style=\"color:#8a6a10;font-size:9px\"> 超出部分不参与生产</span>':''}</span></div>`;
@@ -1199,8 +1200,11 @@ function showPopBreakdown(e, cityId){
     html += `<div class="bd-row"><span class="bd-label">🔬 太平盛世</span><span class="bd-val pos">增长×${(1+_techPopGrow).toFixed(2)}（民心>70）</span></div>`;
   }
 
+  if(settledDelta > pd){
+    html += `<div class="bd-row"><span class="bd-label">人口下限</span><span class="bd-val pos">+${fmt(settledDelta - pd)}/旬</span></div>`;
+  }
   html += `<div class="bd-sep"></div>`;
-  html += `<div class="bd-row"><span class="bd-total">净变化/旬</span><span class="bd-total ${pd>=0?'pos':'neg'}">${pd>=0?'+':''}${fmt(pd)}</span></div>`;
+  html += `<div class="bd-row"><span class="bd-total">净变化/旬</span><span class="bd-total ${settledDelta>=0?'pos':'neg'}">${settledDelta>=0?'+':''}${fmt(settledDelta)}</span></div>`;
   if(pd > 0 && city.pop < cap){
     const turnsToFull = Math.ceil((cap - city.pop) / pd);
     html += `<div class="bd-row" style="font-size:9px;color:rgba(92,74,50,.35)"><span>满人口预估 ${turnsToFull > 999 ? '999+' : turnsToFull} 旬</span></div>`;
