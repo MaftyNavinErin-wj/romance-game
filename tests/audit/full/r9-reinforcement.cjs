@@ -42,7 +42,8 @@ const {launchGame, start214ShuDirect} = require('../../visual_common');
       assert.ok(Math.abs(spent-(actual[0]+actual[1])*0.05)<1e-8);
     }
     const [full,none,half,debt,limited] = samples.map(s=>s.actual);
-    assert.ok(full[0]>=200);
+    // Fixed 214 fixture. Preview and settlement share the same base, so check the absolute amount too.
+    assert.deepEqual(full,[686,1372]);
     assert.equal(full[1],full[0]*2);
     assert.deepEqual(none,[0,0]);
     assert.deepEqual(half,[Math.floor(full[0]/2),full[0]]);

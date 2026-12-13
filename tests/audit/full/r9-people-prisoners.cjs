@@ -120,6 +120,18 @@ async function run() {
       console.log(JSON.stringify(await checkRulerPrisoner(page, action)));
     }
     console.log(JSON.stringify(await checkExiledPrisoner(page)));
+    await reset(page);
+    // A non-ruler changing sides must not retain command of the losing army.
+    const joined=await page.evaluate(()=>{
+      const name='张辽';
+      const old=createUnit({fac:'wei',spawnCityId:'xuchang',
+        squads:[{genName:name,troops:500,maxTroops:500,morale:80,type:'heavy'}]});
+      G.units=[old];
+      G.selUnitId=old.id;
+      surrenderGen(name,'shu');
+      return [hasFacGen('shu',name),hasFacGen('wei',name),G.units.length,G.selUnitId];
+    });
+    assert.deepEqual(joined,[true,false,0,null]);
     consoleCollector.assertClean();
   } finally {
     await browser.close();

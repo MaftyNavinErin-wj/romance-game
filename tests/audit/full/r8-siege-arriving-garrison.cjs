@@ -30,10 +30,15 @@ async function run(launch = launchGame) {
       G.units.push(arriving);
 
       Math.random = () => 0.5;
+      const owner=city.fac;
+      city.fac='wu';
+      const stale=refreshBattleConfirm({...queued});
+      city.fac=owner;
+      const fresh=refreshBattleConfirm({...queued});
       autoResolvePendingBattle(queued);
       const report = _battleReports.at(-1);
       return {
-        owner: city.fac, won: report.atkWins, startingDefenders: report.defTroops,
+        stale, fresh, owner: city.fac, won: report.atkWins, startingDefenders: report.defTroops,
         breakoutNames: report.breakoutReports.map(entry => entry.name),
         departing: getUnitTroops(departing),
         hostileGarrison: G.units.some(unit => unit.status === 'garrison' &&
@@ -41,7 +46,7 @@ async function run(launch = launchGame) {
       };
     });
     assert.deepEqual(state, {
-      owner: 'wei', won: true, startingDefenders: 350,
+      stale:false, fresh:true, owner: 'wei', won: true, startingDefenders: 350,
       breakoutNames: ['魏延'], departing: 700, hostileGarrison: false,
     });
     console.log('Siege confirmation: replacement defender fights and handles breakout, departed unit is untouched');

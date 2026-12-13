@@ -32,17 +32,30 @@ async function run(launch = launchGame) {
         targets: [first.siegeTarget, second.siegeTarget],
         survivors: G.units.map(unit => unit.id),
       };
+      // Model a second force that has already moved on to a new order during settlement.
+      const active=makeBesieger('active',1600);
+      const reassigned=makeBesieger('reassigned',1600);
+      G.units=[active,reassigned];
+      city.siegeDecay=1;
+      const resolve=resolveSiegeBattle;
+      resolveSiegeBattle=()=>{
+        Object.assign(reassigned,{status:'march',siegeTarget:null});
+        return null;
+      };
+      try {aiDoSiege('dongzhuo');} finally {resolveSiegeBattle=resolve;}
+      const preserved=reassigned.status;
       city.fac = 'dongzhuo';
       const inside = Object.assign(makeBesieger('inside', 1600), { hq: q, hr: r });
       const outside = makeBesieger('outside', 1600);
       G.units = [inside, outside];
       aiDoSiege('dongzhuo');
-      return { defeat, friendly: {
+      return { preserved, defeat, friendly: {
         status: [inside.status, outside.status], targets: [inside.siegeTarget, outside.siegeTarget],
         positions: [getUnitNodeId(inside), getUnitNodeId(outside)], reports: _battleReports.length,
       } };
     });
     assert.deepEqual(state, {
+      preserved:'march',
       defeat: {
         owner: 'yuanshu', reports: [{ won: false, annihilated: false }],
         status: ['halt', 'halt'], targets: [null, null], survivors: ['first', 'second'],
