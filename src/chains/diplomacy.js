@@ -1004,7 +1004,9 @@ function stratRumor(target, cityId){
   if(!fac||fac.res.gold<600){ log('⚠ 金币不足（需600）','diplo'); return; }
   if(target===fid){ log('⚠ 目标无效','diplo'); return; }
   const targetCities = Object.values(G.cities).filter(c=>c.fac===target);
-  const city = G.cities[cityId] || targetCities.sort((a,b)=>b.pop-a.pop)[0];
+  const selectedCity = G.cities[cityId];
+  if(cityId && selectedCity?.fac !== target){ log('⚠ 所选城市已不属于目标势力','diplo'); return; }
+  const city = selectedCity || targetCities.sort((a,b)=>b.pop-a.pop)[0];
   if(!city){ log('⚠ 目标势力无城市','diplo'); return; }
   safeSub(fac.res, 'gold', 600);
   const rate = _useStrategyRate(fid, 0.45);
