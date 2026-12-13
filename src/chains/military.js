@@ -6073,6 +6073,16 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
       const cityDef = CITY_MAP[city.id];
       if(cityDef){ u.hq = cityDef.q; u.hr = cityDef.r; }
     });
+    // 未参战的同势力围军就地解除围城，保留对其他城市的命令。
+    for(const u of G.units){
+      if(u.fac !== atkFac || u.status !== 'siege' || u.siegeTarget !== city.id) continue;
+      u.status = G.cities[getUnitNodeId(u)]?.fac === u.fac ? 'garrison' : 'halt';
+      clearSiegeProgress(u);
+      if(u._aiRole === 'attack' && u._aiTarget === city.id){
+        u._aiTarget = null;
+        u._aiRole = 'idle';
+      }
+    }
     // 其他攻方（非siege野战部队）也停下来
     winners.forEach(u => {
       if(u.status !== 'garrison'){
