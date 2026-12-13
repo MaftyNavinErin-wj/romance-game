@@ -1171,7 +1171,7 @@ function showPopBreakdown(e, cityId){
   html += `<div class="bd-row"><span class="bd-label">当前人口</span><span class="bd-val" style="font-weight:700">${fmt(city.pop)}</span></div>`;
   html += `<div class="bd-row"><span class="bd-label">产粮上限</span><span class="bd-val">${fmt(cap)}（当前${capPct}%，${(city.tags||[]).join('+')||'基础'}）${city.pop > cap ? '<span style=\"color:#8a6a10;font-size:9px\"> 超出部分不参与生产</span>':''}</span></div>`;
   html += `<div class="bd-row"><span class="bd-label">人口质量</span><span class="bd-val">${city.popQuality.toFixed(0)}%</span></div>`;
-  html += `<div class="bd-row"><span class="bd-label">效用人口</span><span class="bd-val">${fmt(Math.floor(city.pop * city.popQuality / 100))}（决定资源产出）</span></div>`;
+  html += `<div class="bd-row"><span class="bd-label">效用人口</span><span class="bd-val">${fmt(Math.floor(getCityProductionPopulation(city)))}（决定资源产出）</span></div>`;
 
   html += `<div class="bd-sep"></div>`;
   html += `<div class="bd-row" style="color:rgba(92,74,50,.55)"><span>每旬人口变化因素</span></div>`;
@@ -1201,7 +1201,7 @@ function showPopBreakdown(e, cityId){
 
   html += `<div class="bd-sep"></div>`;
   html += `<div class="bd-row"><span class="bd-total">净变化/旬</span><span class="bd-total ${pd>=0?'pos':'neg'}">${pd>=0?'+':''}${fmt(pd)}</span></div>`;
-  if(pd > 0){
+  if(pd > 0 && city.pop < cap){
     const turnsToFull = Math.ceil((cap - city.pop) / pd);
     html += `<div class="bd-row" style="font-size:9px;color:rgba(92,74,50,.35)"><span>满人口预估 ${turnsToFull > 999 ? '999+' : turnsToFull} 旬</span></div>`;
   }

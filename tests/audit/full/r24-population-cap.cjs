@@ -18,6 +18,7 @@ async function main() {
     assert.match(row(rows, '太平盛世'), /×1\.40/);
     assert.equal(row(rows, '净变化/旬'), '+' + growth);
     assert.ok(rows.some(entry => entry.text.includes('满人口预估 5 旬')));
+    assert.equal(row(rows, '效用人口'), w.fmt(298000) + '（决定资源产出）');
     w.processPop(city);
     assert.equal(city.pop, 298000 + growth);
 
@@ -27,6 +28,8 @@ async function main() {
     assert.equal(w.getCityProductionPopulation(city), 300000);
     rows = tip(w, 'showPopBreakdown', city.id);
     assert.match(row(rows, '产粮上限'), /超出部分不参与生产/);
+    assert.equal(row(rows, '效用人口'), w.fmt(300000) + '（决定资源产出）');
+    assert.ok(!rows.some(entry => entry.text.includes('满人口预估')));
     assert.ok(!rows.some(entry => entry.label?.includes('太平盛世')));
     w.processPop(city);
     assert.equal(city.pop, 500570, 'production saturation still permits population growth');
