@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { launchGame, start214ShuViaClicks } = require('../../visual_common');
 
 (async () => {
-  const { browser, page } = await launchGame('r23-rumor-stale-owner');
+  const { browser, page } = await launchGame('r23-rumor-stale-owner', context => context.route(/^https?:\/\//, route => route.abort()));
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   try {
@@ -53,6 +53,32 @@ const { launchGame, start214ShuViaClicks } = require('../../visual_common');
     await rumor.click();
     assert.deepEqual(await page.evaluate(() => r23Rumor.read()),
       {owner: 'wu', morale: 40, otherMorale: 40, gold: 0, cd: 6, uses: 2});
+
+    const guardLedger = await page.evaluate(() => {
+      const fac = G.factions.shu;
+      const cd = G.strategyCD.shu;
+      stratRumor('wu', 'jianye');  // Repeat on the cooling-down strategy.
+      const replay = r23Rumor.read();
+      cd.rumor = 0;
+      fac.res.gold = 599;
+      stratRumor('wu', 'jianye');
+      const poor = r23Rumor.read();
+      fac.res.gold = 600;
+      stratRumor('shu', 'chengdu');
+      const self = r23Rumor.read();
+      stratRumor('eliminated-side');
+      const noCity = r23Rumor.read();
+      Math.random = () => 0.999;
+      stratRumor('wu', 'jianye');
+      return {replay, poor, self, noCity, failed: r23Rumor.read()};
+    });
+    const replay = {owner: 'wu', morale: 40, otherMorale: 40, gold: 0, cd: 6, uses: 2};
+    assert.deepEqual(guardLedger.replay, replay);
+    assert.deepEqual(guardLedger.poor, {...replay, gold: 599, cd: 0});
+    assert.deepEqual(guardLedger.self, {...replay, gold: 600, cd: 0});
+    assert.deepEqual(guardLedger.noCity, guardLedger.self);
+    assert.deepEqual(guardLedger.failed, {...replay, gold: 300, uses: 3});
+
     assert.deepEqual(errors, []);
     console.log('PASS stale rumor buttons do not charge or retarget and current targets still work');
   } finally {
