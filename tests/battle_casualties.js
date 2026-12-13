@@ -35,7 +35,8 @@ async function playCase(scenario, fid, enemy, action) {
       };
     });
     await action(page);
-    await page.locator('#battleModal').waitFor();
+    // Field duels and the collision animation finish before the report opens.
+    await page.locator('#battleModal').waitFor({ timeout: 20000 });
     const reported = await page.locator('#battleModal .br-result-row')
       .filter({ hasText: '胜方损失' }).first().textContent();
     return { ...await page.evaluate(() => window.combat), reported };
