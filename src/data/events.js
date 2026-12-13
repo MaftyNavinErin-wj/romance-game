@@ -1981,7 +1981,7 @@ const EVENT_DEFS = [
             const fac = G.factions[fid];
             if(fac) fac.res.gold = Math.max(0, (fac.res.gold||0) - 200);
             const city = G.cities[cid];
-            if(city) city.morale = Math.min(100, (city.morale||50) + 3);
+            if(city) city.morale = Math.min(100, (city.morale??50) + 3);
             if(G.genLoyalty[name] !== undefined) G.genLoyalty[name] = Math.max(0, G.genLoyalty[name] - 5);
             if(G.loyaltyAccum) G.loyaltyAccum[name] = G.genLoyalty[name];
             addGenChronicle(name, `在${ctx.cityName}酒后伤人，被主公严惩赔偿，忿忿不平。`);
@@ -1994,7 +1994,7 @@ const EVENT_DEFS = [
             const city = G.cities[cid];
             const gentryChange = describeCityGentryChange(city, -5);
             if(city){
-              city.morale = Math.max(0, (city.morale||50) - 3);
+              city.morale = Math.max(0, (city.morale??50) - 3);
               changeCityGentry(city, -5);
             }
             if(G.genLoyalty[name] !== undefined) G.genLoyalty[name] = Math.min(100, G.genLoyalty[name] + 5);
