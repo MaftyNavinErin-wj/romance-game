@@ -48,6 +48,62 @@ const run = battleCase('r20-battle-ambush-outcomes', async page => {
   }
   assert.ok(outcomes.some(state => state.report.annihilated));
   assert.ok(outcomes.slice(2).some(state => state.report.skillLogs === null));
+
+  const tactics = await page.evaluate(() => {
+    const { field, army, stage, roll } = window.battleFixture;
+    const pos = hexNeighbors(field.col, field.row)[0];
+    const cases = [0.01, 0.50].map(luck => {
+      const atk = army('wei', '张辽', 3000, { status: 'ambush' });
+      const def = army('shu', '魏延', 3000, { pos });
+      stage(atk, def);
+      // The target spots the ambush. The next draws trigger a real passive
+      // duel and select each officer, then the specified roll decides it.
+      roll(0.999, 0, 0, 0, luck, 0.5);
+      const report = resolveAmbush([atk], [def], 'forest', false);
+      return { hit: report.ambushHit, duel: report.passiveDuel?.outcome,
+        rows: [atk, def].map(unit => G.genChronicle[unit.squads[0].genName].at(-1).text) };
+    });
+    const counsel = army('wei', '司马懿', 3600, { status: 'ambush' });
+    counsel.squads[0]._classChoice = 'strategist';
+    const rebels = army('rebel', '叛军', 1200, { pos });
+    stage(counsel, rebels);
+    roll(0.01, 0.999, 0.5);
+    const unknown = resolveAmbush([counsel], [rebels], 'forest', false);
+    return { cases, unknown };
+  });
+  assert.deepEqual(tactics.cases.map(({ hit, duel }) => [hit, duel]), [[false, 'defWin'], [false, 'draw']]);
+  assert.ok(tactics.cases[0].rows.some(row => /不敌而退/.test(row)));
+  assert.ok(tactics.cases[1].rows.every(row => /不分胜负/.test(row)));
+  assert.ok(tactics.unknown.skillLogs.some(row => row.name === '谋士增幅'));
+  assert.deepEqual([tactics.unknown.ambushHit, tactics.unknown.victimCom, tactics.unknown.victimInt], [true, 60, 0]);
+
+  const selected = await page.evaluate(() => {
+    const { field, army, stage, roll } = window.battleFixture;
+    const pos = hexNeighbors(field.col, field.row)[0];
+    Object.assign(HEX_TERRAIN, { [hkey(field.col, field.row)]: 'forest' });
+    const ambusher = army('wei', '荀彧', 100, { status: 'ambush' });
+    const discoverer = army('shu', '魏延', 15000, { pos, status: 'halt' });
+    stage(ambusher, discoverer);
+    G.selUnitId = ambusher.id;
+    G.diplo['wei-shu'].status = G.diplo['shu-wei'].status = 'enemy';
+    roll(0.02);
+    checkAmbushTriggers();
+    return { id: ambusher.id, selected: G.selUnitId };
+  });
+  assert.equal(selected.id, selected.selected);
+  const retreat = page.locator('#bcBtnRetreat');
+  assert.match(await retreat.innerText(), /放弃伏击/);
+  await retreat.click();
+  const report = page.locator('#battleModal');
+  await report.waitFor();
+  assert.match(await report.locator('#brTitle').innerText(), /伏兵撤退被发现/);
+  const routed = await page.evaluate(id => ({
+    troops: _currentBattleReport.defLost, active: G.units.some(u => u.id === id),
+    selection: G.selUnitId, queued: _battleReports.length, pending: _currentBattleConfirm,
+    purged: !document.getElementById('bcFireArea'),
+  }), selected.id);
+  assert.deepEqual(routed, { troops: 100, active: false, selection: null, queued: 0, pending: null, purged: true });
+  await report.locator('button[onclick="closeBattleModal()"]').click();
 });
 
 module.exports = { run };

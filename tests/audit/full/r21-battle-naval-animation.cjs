@@ -46,6 +46,84 @@ const run = battleCase('r21-battle-naval-animation', async page => {
   assert.deepEqual(after, { layerSeen: false, animate: 0, reports: 0, isNaval: true });
   await close.click();
   assert.equal(await page.evaluate(() => _currentBattleReport), null);
+
+  const fast = await page.evaluate(() => {
+    const { field, army, stage, roll } = window.battleFixture;
+    const contact = hexNeighbors(field.col, field.row)[0];
+    const player = army('wei', '张辽', 8000);
+    const opponent = army('shu', '魏延', 800, { pos: contact, _retreatedThisTurn: true });
+    const reserve = army('wei', '许褚', 8000, { status: 'garrison' });
+    stage(player, opponent, reserve);
+    G.diplo['wei-shu'].status = G.diplo['shu-wei'].status = 'enemy';
+    roll(0.5);
+    _fastForward = true;
+    try {
+      _pendingBattleConfirms.push({ playerSide: [player], enemySide: [opponent], playerIsAttacker: true,
+        nodeLabel: '快进查验' });
+      _showNextBattleConfirm();
+      const waiting = _battleReports.length;
+      const read = () => [player.exp, reserve.exp];
+      const before = read();
+      showNextBattleReport();
+      const after = read();
+      showNextBattleReport();
+      return { waiting, before, after, repeat: read(), confirmation: _currentBattleConfirm,
+        report: _currentBattleReport, queue: _battleReports.length,
+        visible: document.getElementById('battleModal').style.display === 'flex' };
+    } finally {
+      _fastForward = false;
+    }
+  });
+  assert.equal(fast.waiting, 1);
+  assert.ok(fast.after[0] > fast.before[0]);
+  assert.equal(fast.after[1], fast.before[1]);
+  assert.deepEqual(fast.repeat, fast.after);
+  assert.deepEqual([fast.confirmation, fast.report, fast.queue, fast.visible], [null, null, 0, false]);
+
+  const playerShips = await page.evaluate(() => {
+    const { tile, army, stage, roll } = window.battleFixture;
+    const water = tile('water', ({ col, row }) =>
+      hexNeighbors(col, row).some(p => getTerrainAt(p.col, p.row) === 'water'));
+    const approach = hexNeighbors(water.col, water.row).find(p => getTerrainAt(p.col, p.row) === 'water');
+    const atk = army('wei', '张辽', 7000, { pos: approach });
+    const def = army('shu', '魏延', 7000, { pos: water });
+    stage(atk, def);
+    G.diplo['wei-shu'].status = G.diplo['shu-wei'].status = 'enemy';
+    const cost = getFireCost('wei');
+    Object.assign(G.factions.wei.res, { gold: cost.gold, wood: cost.wood - 1 });
+    _aiBattleProcessedThisTurn.clear();
+    updateFog('wei');
+    const center = hexToPixel(approach.col, approach.row);
+    _mapScale = 3;
+    _mapTx = 480 - center.x * _mapScale;
+    _mapTy = 370 - center.y * _mapScale;
+    renderAll();
+    // Simulate a stale layer from an interrupted animation, then use the
+    // real water-battle controls to verify animation startup removes it.
+    const stale = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    stale.classList.add('naval-anim-layer');
+    stale.id = 'stale-naval-audit';
+    document.getElementById('mapRoot').appendChild(stale);
+    window.battleAudit.layers.length = 0;
+    roll(0.999);
+    return { atk: atk.id, def: def.id, cost };
+  });
+  const flag = id => page.locator(`#unitsLayer g[onclick^="onUnitLeftClick('${id}',"]`);
+  await flag(playerShips.atk).click();
+  await flag(playerShips.def).click();
+  const lock = page.locator('#bcNavalFireCheck');
+  assert.equal(await lock.isDisabled(), true);
+  assert.match(await page.locator('#bcNavalFireArea').innerText(), /资源不足/);
+  await page.locator('#bcBtnFight').click();
+  await close.waitFor();
+  const settled = await page.evaluate(() => ({
+    gold: G.factions.wei.res.gold, wood: G.factions.wei.res.wood,
+    stale: !!document.getElementById('stale-naval-audit'), seen: window.battleAudit.layers.includes('naval-anim-layer'),
+    fire: _currentBattleReport.fireResult,
+  }));
+  assert.deepEqual(settled, { gold: playerShips.cost.gold, wood: playerShips.cost.wood - 1,
+    stale: false, seen: true, fire: null });
+  await close.click();
 });
 
 module.exports = { run };
