@@ -5,8 +5,8 @@ const { battleCase } = require('../r20-battle-fixture.cjs');
 
 const modal = '#battleConfirmModal';
 
-async function stageCase(page, kind, change) {
-  return page.evaluate(({ kind, change }) => {
+async function stageCase(page, kind, change, mode) {
+  return page.evaluate(({ kind, change, mode }) => {
     const { army, stage, roll, at } = battleFixture;
     const siege = kind.startsWith('siege-');
     const attackSiege = kind === 'siege-player';
@@ -108,13 +108,17 @@ async function stageCase(page, kind, change) {
       if (!support._retreatedThisTurn) throw Error('Support did not retreat');
     }
     const after = [support.hq, support.hr];
-    window.supportAudit = { roster };
-    return {
+    const snapshot = {
       lead: lead.id, guard: guard.id, attackSupport: attackSupport.id, defendSupport: defendSupport.id,
       original, before, after, supportTroops: getUnitTroops(support), supportPresent: G.units.includes(support),
       supportStatus: support.status, marchTarget: support.movePath[0] ?? null,
     };
-  }, { kind, change });
+    // Show in the same task as staging. A deferred map click must not run while
+    // the test temporarily has fast-forward enabled for the march.
+    _fastForward = mode === 'fast';
+    _showNextBattleConfirm();
+    return { before: snapshot, preview: _currentBattleConfirm ? roster() : null };
+  }, { kind, change, mode });
 }
 
 const run = battleCase('r54-support-orders', async page => {
@@ -133,12 +137,7 @@ const run = battleCase('r54-support-orders', async page => {
   ]) {
     for (const mode of kind.startsWith('siege-defense') ? ['fast', 'manual', 'sortie'] : ['fast', 'manual']) {
       for (const change of changes) {
-        const before = await stageCase(page, kind, change);
-        const preview = await page.evaluate(mode => {
-          _fastForward = mode === 'fast';
-          _showNextBattleConfirm();
-          return _currentBattleConfirm ? supportAudit.roster() : null;
-        }, mode);
+        const { before, preview } = await stageCase(page, kind, change, mode);
         if (mode !== 'fast') {
           const button = mode === 'sortie' ? '#bcBtnRetreat' : '#bcBtnFight';
           await page.locator(modal).locator(button).click({ timeout: 5000 });
