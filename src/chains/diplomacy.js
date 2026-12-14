@@ -1022,8 +1022,7 @@ function stratScout(targetCityId){
   if(G.strategyCD[fid].scout > 0){ log(`⚠ 细作探报冷却中（剩${G.strategyCD[fid].scout}旬）`,'diplo'); return; }
   const fac = G.factions[fid];
   // SKILL_INLINE: xiantu — 张松·献图：当官时细作探报花费800→400
-  const _zhangsongDiscount = (hasFacGen(fid, '张松') && genHasOffice('张松', fid));
-  const _scoutCost = _zhangsongDiscount ? 400 : 800;
+  const _scoutCost = getSchemeScoutCost(fid);
   if(!fac||fac.res.gold<_scoutCost){ log(`⚠ 金币不足（需${_scoutCost}）`,'diplo'); return; }
   const targetCity = G.cities[targetCityId];
   if(!targetCity||targetCity.fac===fid){ log('⚠ 目标无效','diplo'); return; }
@@ -2024,6 +2023,10 @@ function _execSchemeRumor(fid, act) {
   return true;
 }
 
+function getSchemeScoutCost(fid) {
+  return hasFacGen(fid, '张松') && genHasOffice('张松', fid) ? 400 : 800;
+}
+
 function _execSchemeScout(fid, act) {
   const cityId = _resolveCityId(act.city);
   if (!cityId) { console.warn('[ClaudeAI] scout: 城市无效', act.city); return false; }
@@ -2031,8 +2034,7 @@ function _execSchemeScout(fid, act) {
   if (!targetCity || targetCity.fac === fid) { console.warn('[ClaudeAI] scout: 目标是己方城市', cityId); return false; }
   if (!G.strategyCD?.[fid] || G.strategyCD[fid].scout > 0) { console.warn('[ClaudeAI] scout: CD中', G.strategyCD?.[fid]?.scout); return false; }
   const fac = G.factions[fid];
-  const _zhangsongDiscount = hasFacGen(fid, '张松') && genHasOffice('张松', fid);
-  const cost = _zhangsongDiscount ? 400 : 800;
+  const cost = getSchemeScoutCost(fid);
   if (fac.res.gold < cost) { console.warn('[ClaudeAI] scout: 金不足', fac.res.gold, '<', cost); return false; }
   const myCities = Object.values(G.cities).filter(c => c.fac === fid);
   const isAdj = myCities.some(c => (ROAD_ADJ[c.id] || []).includes(cityId));

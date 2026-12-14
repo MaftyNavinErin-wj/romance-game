@@ -381,7 +381,11 @@ function _buildConstraints(fid) {
   // 侦察
   const scoutCd = G.strategyCD?.[fid]?.scout || 0;
   if (scoutCd > 0) c.push(`侦察CD剩${scoutCd}旬`);
-  else if (gold < 800) c.push(`金${gold}不足侦察(需800)`);
+  else {
+    const cost = getSchemeScoutCost(fid);
+    const available = fac.res?.gold ?? 0;
+    if (available < cost) c.push(`金${available}不足侦察(需${cost})`);
+  }
 
   // 送礼
   if (gold < 500) c.push('金不足送礼(需500+)');

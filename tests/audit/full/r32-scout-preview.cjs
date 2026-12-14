@@ -17,7 +17,7 @@ const { launchGame } = require('../../visual_common');
       const rows = [], rand = Math.random;
       try {
         Math.random = () => 0;
-        for (const [discount,gold] of [[false,799],[false,800],[true,399],[true,400],[true,799]]) {
+        for (const [discount,gold] of [[false,799],[false,800],[true,399],[true,399.75],[true,400],[true,799]]) {
           _deserializeG(base);
           if (!discount) clearAllPostsByGen('张松');
           G.factions[fid].res.gold = gold;
@@ -31,11 +31,11 @@ const { launchGame } = require('../../visual_common');
       return rows;
     });
     console.log('Scout preview vs booked cost', JSON.stringify(controls));
-    assert.deepEqual(controls.map(r => r.appointed), [false,false,true,true,true]);
+    assert.deepEqual(controls.map(r => r.appointed), [false,false,true,true,true,true]);
     for (const row of controls) {
       const cost = row.appointed ? 400 : 800, success = Number(row.gold >= cost);
       assert.deepEqual([row.spent,row.ok,row.skipped,row.revealed], [success*cost,success,2-success,success]);
-      if (!row.appointed) assert.equal(row.preview.length,1-success);
+      assert.deepEqual(row.preview, success ? [] : [`金${row.gold}不足侦察(需${cost})`]);
     }
     consoleCollector.assertClean();
     console.log('PASS r32-scout-preview');
