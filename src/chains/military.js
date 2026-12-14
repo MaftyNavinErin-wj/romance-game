@@ -1796,6 +1796,17 @@ function aiExecuteOrders(fid) {
     u.status === 'halt'
   ).forEach(unit => {
     const targetId = unit._aiTarget;
+    // 有残余路径的停军会跳过上面的出发检查，恢复进攻前重新核实外交关系。
+    const targetCity = G.cities[targetId];
+    if (!targetCity || targetCity.fac === fid || !isHostile(fid, targetCity.fac)) {
+      unit._aiTarget = null;
+      unit._aiRole = 'idle';
+      unit.hexPath = [];
+      unit.movePath = [];
+      delete unit._aiHaltTurn;
+      delete unit._aiBlockedCount;
+      return;
+    }
     const targetCdef = CITY_MAP[targetId];
     if (!targetCdef) return;
     const dist = hexDist(unit.hq ?? 0, unit.hr ?? 0, targetCdef.q, targetCdef.r);
