@@ -187,7 +187,7 @@ function cases() {
     ['starving-target'], ['starving-target', ['--decline']],
   ];
   const standalone = fs.readdirSync(path.join(__dirname, 'audit/full'))
-    .filter(name => /^r(?:4|8|9|[12][0-9]|3[0-3])-[\w-]+\.cjs$/.test(name)).map(name =>
+    .filter(name => /^r(?:4|8|9|[12][0-9]|3[0-4])-[\w-]+\.cjs$/.test(name)).map(name =>
       audit(name.slice(0, -4), name === 'r4-diplomacy.cjs' ? ['--verify'] : []));
   return [
     ...scenarios.map(scenario => make('smoke', 'tests/smoke.js', [scenario], scenario)),
@@ -201,6 +201,10 @@ function cases() {
     ...rules,
     ...auditCommands.map(([script, args]) => audit(script, args)),
     ...standalone,
+    make('audit', 'tests/audit/r33-compensation-repro.cjs'),
+    make('audit', 'tests/audit/r33-lure-repro.cjs'),
+    make('audit', 'tests/audit/r34-econ-invalid-policy-repro.cjs'),
+    make('audit', 'tests/audit/r34-ma-stale-truce-repro.cjs'),
     make('audit', 'tests/audit/poach-selection-repro.cjs'),
     make('audit', 'tests/audit/map-target-repro.cjs'),
     make('audit', 'tests/audit/hidden-arrival-repro.cjs'),
