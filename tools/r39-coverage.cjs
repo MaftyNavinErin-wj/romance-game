@@ -1,6 +1,7 @@
 'use strict';
 // Run from the game root: node --expose-internals tools/r39-coverage.cjs <r33 tree> <output prefix> <report dirs...>
-// R33 is a signed cumulative checkpoint. Invalidate modified functions, including nested callbacks.
+// Add --round43 before the tree path to use R39 as the reference for R43.
+// The prior round is a signed cumulative checkpoint. Invalidate modified functions, including nested callbacks.
 // Never merge captures from a different fingerprint or from unsuccessful cases.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -11,10 +12,14 @@ const { parse } = require('internal/deps/acorn/acorn/dist/acorn');
 const { JSDOM } = require('jsdom');
 const { instrument } = require('../tests/flow-instrument.cjs');
 const { versionFingerprint } = require('../tests/measure-source-coverage.cjs');
-const [oldRoot, prefix, ...runs] = process.argv.slice(2);
+const round43 = process.argv[2] === '--round43';
+const [oldRoot, prefix, ...runs] = process.argv.slice(round43 ? 3 : 2);
+const base = 'docs/memory/2026-12-14-' + (round43 ? 'r39' : 'r33');
+const current = 'docs/memory/2026-12-14-' + (round43 ? 'r43' : 'r39');
+const gameCommit = round43 ? '680dd65' : '2ddc62e';
 const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const sha = value => createHash('sha256').update(value).digest('hex');
-const prior = JSON.parse(read('docs/memory/2026-12-14-r33-coverage.json'));
+const prior = JSON.parse(read(base+'-coverage.json'));
 const entry = 'project_romance_v181.html';
 const core = f => /^src\/(chains\/\w+|data\/events|core\/(claude_ai|hubs|main|persist|scenario_accessors|tick))\.js$/.test(f);
 const fingerprint = versionFingerprint();
@@ -27,7 +32,7 @@ function verifySource(root,revision){
   git('git',[...args,'diff','--quiet',revision,'--',...paths]);
 }
 verifySource(oldRoot,prior.commit);
-verifySource('.','2ddc62e');
+verifySource('.',gameCommit);
 const input = (dir,file) => read(path.join(dir,file));
 function inventory(root) {
   const dom = new JSDOM(input(root,entry), {includeNodeLocations:true});
@@ -96,7 +101,12 @@ function inventory(root) {
 const priorInv = inventory(oldRoot), now = inventory('.');
 assert.deepEqual(priorInv.inputs,prior.inputs);
 assert.equal(sha(JSON.stringify(priorInv.points)),prior.pointHash);
-assert.equal(priorInv.functions.size,4295);
+assert.equal(priorInv.functions.size,round43 ? 4301 : 4295);
+if (round43) {
+  assert.equal(sha(input(oldRoot,entry)),prior.html);
+  assert.deepEqual(prior.evidence.external.missing,[]);
+  assert.deepEqual(prior.evidence.inline.missing,[]);
+}
 assert.deepEqual(now.inputs.map(x=>x[0]),prior.inputs.map(x=>x[0]));
 const then = inflateSync(Buffer.from(prior.hitsDeflateBase64,'base64'));
 assert.equal(then.length, prior.points);
@@ -118,7 +128,7 @@ function summarize(inv,hits) {
 const check = summarize(priorInv,then);
 assert.deepEqual(check.summary,prior.summary);
 assert.deepEqual(check.core,prior.core);
-assert.equal(check.missing.trim(),read('docs/memory/2026-12-14-r33-remaining.tsv').trim());
+assert.equal(check.missing.trim(),read(base+'-remaining.tsv').trim());
 const oldKeys = new Map();
 priorInv.keys.forEach((k,i)=>{if(k){assert(!oldKeys.has(k),k);oldKeys.set(k,i);}});
 const inherited = Buffer.from(now.keys.map(k=>oldKeys.has(k)?then[oldKeys.get(k)]:0));
@@ -154,13 +164,14 @@ for(const dir of runs) {
   assert.deepEqual(summarize(now,batch).summary,report.summary);
   for(let j=0;j<batch.length;j++) fresh[j]|=batch[j];
 }
-// Account for every R33 core miss, separately from the new denominator.
+// Account for every previous core miss, separately from the new denominator.
 const byKey = new Map(now.keys.map((key,i)=>[key,i]));
-const reviews = new Map(read('docs/memory/2026-12-14-r34-review.tsv').trimEnd().split('\n').slice(1).map(line=>{
+const reviews = new Map(read(round43 ? base+'-remaining.tsv' : 'docs/memory/2026-12-14-r34-review.tsv').trimEnd().split('\n').slice(1).map(line=>{
   const fields=line.split('\t');
   return [fields.slice(0,5).join('\t'),fields[5]];
 }));
 const ledger = ['文件\t原行\t原列\t判定\t未见结果\t现行\t本轮结果\t初审'];
+if (round43) ledger[0] = ledger[0].replace('\t初审','');
 const review = {};
 priorInv.points.forEach((p,i)=>{
   if(p.kind!=='decision'||!core(p.file)) return;
@@ -171,10 +182,10 @@ priorInv.points.forEach((p,i)=>{
     review[outcome]=(review[outcome]||0)+1;
     const k = [p.file,p.line,p.column,p.detail,Boolean(bit)].join('\t');
     assert(reviews.has(k),k);
-    ledger.push([k,now.points[j]?.line??'',outcome,reviews.get(k)].join('\t'));
+    ledger.push([k,now.points[j]?.line??'',outcome,...(round43 ? [] : [reviews.get(k)])].join('\t'));
   }
 });
-assert.equal(ledger.length,578);
+assert.equal(ledger.length,1+prior.core.total-prior.core.hit);
 const combined = inherited.map((value,i)=>value|fresh[i]);
 const {summary,core:coreStats,missing} = summarize(now,combined);
 const count = inline => {
@@ -184,10 +195,11 @@ const count = inline => {
 };
 const direct = summarize(now,fresh);
 const evidence = {review, fresh:direct.summary, freshCore:direct.core, flow:flow.size,v8:v8.size, external:count(false),inline:count(true)};
-const expected = read('docs/memory/2026-12-14-r39-cases.txt').trim().split('\n');
-assert.equal(new Set(expected).size,101);
+const expected = read(current+'-cases.txt').trim().split('\n');
+assert.equal(new Set(expected).size,expected.length);
+assert(expected.length>0);
 const outstanding = expected.filter(t=>!flow.has(t)||!v8.has(t));
-const checkpoint = {version:1,commit:'2ddc62e',node:process.version,fields:prior.fields,base:prior.commit,fingerprint,
+const checkpoint = {version:1,commit:gameCommit,node:process.version,fields:prior.fields,base:prior.commit,fingerprint,
   inputs:now.inputs,html:sha(read(entry)),instrument:prior.instrument,points:now.points.length,
   pointHash:sha(JSON.stringify(now.points)),summary,core:coreStats,evidence,
   hitsDeflateBase64:deflateSync(combined).toString('base64')};

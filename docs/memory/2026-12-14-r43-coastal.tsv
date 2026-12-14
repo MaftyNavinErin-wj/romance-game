@@ -1,0 +1,14 @@
+剧本	场景	城池	城外/目标初始地形	起点坐标	战斗入口	结算地形参数	战报类别	攻方	守方	胜方	初始兵力	战后兵力	战后坐标	战后状态	战后城主	围城旬数	城防衰减
+214	水上点城	huiji	["water","plain"]	[[93,43],[92,43]]	无	—	无	—	—	—	[5200,4200]	[5200,4200]	[[93,43],[92,43]]	["halt","garrison"]	wei	0	0
+214	水上点城内军旗	huiji	["water","plain"]	[[93,43],[92,43]]	无	—	无	—	—	—	[5200,4200]	[5200,4200]	[[93,43],[92,43]]	["halt","garrison"]	wei	0	0
+214	围而不攻	huiji	["forest","plain"]	[[93,42],[92,43]]	无	—	无	—	—	—	[5200,4200]	[5200,4200]	[[93,42],[92,43]]	["siege","garrison"]	wei	0	0
+214	直接攻城	huiji	["forest","plain"]	[[93,42],[92,43]]	resolveSiegeBattle	plain	攻城战	shu	wei	wei	[5200,4200]	[3409,3986]	[[93,41],[92,43]]	["halt","garrison"]	wei	0	0
+214	陆攻水	huiji	["forest","water"]	[[93,42],[93,43]]	resolveNavalBattle	water	水战	shu	wei	shu	[5200,4200]	[4007,2786]	[[93,43],[93,47]]	["halt","halt"]	wei	0	0
+214	水攻陆	huiji	["water","forest"]	[[93,43],[93,42]]	resolveBattle	water	野战	shu	wei	wei	[5200,4200]	[3572,3407]	[[93,47],[93,43]]	["halt","halt"]	wei	0	0
+214	坚守城池	huiji	["forest","plain"]	[[93,42],[92,43]]	resolveSiegeBattle	plain	攻城战	wei	shu	shu	[5200,4200]	[4179,3685]	[[93,41],[92,43]]	["halt","garrison"]	shu	0	0.35
+214	守城弹窗出城迎战	huiji	["forest","plain"]	[[93,42],[92,43]]	resolveBattle	forest	野战	wei	shu	wei	[5200,4200]	[4527,2457]	[[93,42],[92,43]]	["siege","garrison"]	shu	3	0.35
+214	城池面板出城迎击	huiji	["forest","plain"]	[[93,42],[92,43]]	resolveBattle	plain	野战	shu	wei	wei	[5200,4200]	[4510,2457]	[[93,42],[85,39]]	["siege","halt"]	shu	3	0.35
+214	守军点敌军旗	huiji	["forest","plain"]	[[93,42],[92,43]]	resolveBattle	plain	野战	shu	wei	wei	[5200,4200]	[4538,2456]	[[93,42],[85,39]]	["siege","halt"]	shu	3	0.35
+190	围而不攻	huiji	["forest","plain"]	[[93,42],[92,43]]	无	—	无	—	—	—	[5200,4200]	[5200,4200]	[[93,42],[92,43]]	["siege","garrison"]	liubei	0	0
+190	直接攻城	huiji	["forest","plain"]	[[93,42],[92,43]]	resolveSiegeBattle	plain	攻城战	caocao	liubei	liubei	[5200,4200]	[3762,3877]	[[93,41],[92,43]]	["halt","garrison"]	liubei	0	0
+190	陆攻水	huiji	["forest","water"]	[[93,42],[93,43]]	resolveNavalBattle	water	水战	caocao	liubei	liubei	[5200,4200]	[3095,3283]	[[86,39],[93,42]]	["halt","halt"]	liubei	0	0
