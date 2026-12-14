@@ -47,6 +47,7 @@ const { launchGame, start214ShuDirect } = require('../../visual_common');
     assert.ok(intel.some(s=>s.includes('夺取南阳')));
     assert.ok(!intel.some(s=>s.includes('夺取许昌') || s.includes('夺取洛阳')));
     assert.ok(intel.some(s=>s.includes('南阳→许昌')));
+    assert.equal(intel.filter(s=>s.includes('南阳已19旬无情报')).length,1);
     assert.deepEqual(rows.map(r=>r.days),[5,4,0]);
     for(const [i,r] of rows.entries()){
       assert.equal(r.summary.fnet,Math.round(r.net));

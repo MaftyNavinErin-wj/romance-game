@@ -228,10 +228,12 @@ function _buildIntelWarnings(fid) {
 
   // 长期情报空白
   const myCities = Object.values(G.cities).filter(c => c.fac === fid);
-  const myIds = new Set(myCities.map(c => c.id));
+  // 多座己城可能邻接同一目标，按城市去重后再限制警告条数。
+  const seenCities = new Set(myCities.map(c => c.id));
   myCities.forEach(mc => {
     (ROAD_ADJ[mc.id] || []).forEach(nbId => {
-      if (myIds.has(nbId)) return;
+      if (seenCities.has(nbId)) return;
+      seenCities.add(nbId);
       const snap = fogSnap[nbId];
       if (!snap) return;
       const stale = G.turn - (snap.turn || 0);
