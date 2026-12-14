@@ -5530,7 +5530,7 @@ function calcPursuitLoss(fleeSide, chaseSide){
  * @param {Array} chasers - 追击方部队（用于方向计算和追击）
  * @param {string} retreatResult - 'full'|'partial'|'failed'
  */
-function doRetreat(units, chasers, retreatResult){
+function doRetreat(units, chasers, retreatResult, { advance = true } = {}){
   // 兼容旧调用（无chasers参数时按旧逻辑处理）
   if(!chasers || !retreatResult){
     retreatResult = retreatResult || 'partial';
@@ -5667,7 +5667,7 @@ function doRetreat(units, chasers, retreatResult){
   });
 
   // ★ v102: 胜方前进到败方原位置（移到forEach外，只执行一次，加堆叠检查）
-  if(_retreatOrigPos && chasers.length > 0 && (retreatResult === 'full' || retreatResult === 'partial')){
+  if(advance && _retreatOrigPos && chasers.length > 0 && (retreatResult === 'full' || retreatResult === 'partial')){
     const chaser = chasers[0];
     const oc = _retreatOrigPos.col, or = _retreatOrigPos.row;
     if(chaser && (chaser.hq !== oc || chaser.hr !== or)){
@@ -6159,7 +6159,8 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
       if(G.selUnitId === u.id) G.selUnitId = null;
     });
     const survivors = losers.filter(u => u.squads.some(sq => sq.troops > 0));
-    if(survivors.length > 0) doRetreat(survivors, winners, 'partial'); // ★ v101: 传chasers
+    // 坚守获胜时仍结算追击损失和退路，守军留城，不前进到攻方原格。
+    if(survivors.length > 0) doRetreat(survivors, winners, 'partial', { advance: false });
     survivors.forEach(u => {
       u.status = u.status === 'siege' ? 'halt' : u.status;
       u.siegeTarget = null;
