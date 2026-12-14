@@ -127,6 +127,9 @@ const run = battleCase('r54-support-orders', async page => {
     ['siege-defense', ['control', 'attack-move', 'defend-move', 'attack-other-city']],
     ['siege-defense-area', ['control', 'attack-move', 'defend-move', 'attack-other-city']],
     ['siege-player', ['control', 'attack-move', 'attack-other-city']],
+    ['field-named', ['control', 'attack-move', 'defend-move', 'defend-retreat', 'attack-other-city']],
+    ['field-area', ['control', 'attack-move', 'defend-move', 'attack-other-city']],
+    ['field-player', ['control', 'attack-move', 'defend-move', 'attack-other-city']],
   ]) {
     for (const mode of kind.startsWith('siege-defense') ? ['fast', 'manual', 'sortie'] : ['fast', 'manual']) {
       for (const change of changes) {

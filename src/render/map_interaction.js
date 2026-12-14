@@ -75,7 +75,7 @@ function _checkInstantBattleTrigger(playerUnit, targetUnitId = null){
       playerSide: sideA, enemySide: sideB,
       nodeLabel,
       playerIsAttacker: true,
-      fieldContact: {attacker: playerUnit, target: target || sideB[0]},
+      fieldContact: {attacker: playerUnit, target},
     });
   }
   if(_pendingBattleConfirms.length) setTimeout(_showNextBattleConfirm, 300);

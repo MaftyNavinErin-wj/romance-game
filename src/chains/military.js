@@ -6373,13 +6373,17 @@ function _prepareBattleEngagement(aggressorUnit, targetUnit = null, contacts = n
 
 function refreshBattleConfirm(conf) {
   // An earlier battle in this turn may remove or move some of the armies that were queued.
-  if(conf.fieldAggressor){
-    const attacker = conf.fieldAggressor;
+  if(conf.fieldContact || conf.fieldAggressor){
+    const attacker = conf.fieldAggressor || conf.fieldContact.attacker;
+    const target = conf.fieldContact?.target;
     const original = new Set([...conf.playerSide, ...conf.enemySide]);
     const present = G.units.filter(u => original.has(u));
     if(!present.includes(attacker) || getUnitTroops(attacker) <= 0 || attacker.status === 'ambush') return false;
-    const sides = collectBattleSides(attacker, null, present);
+    // 点名 AI 只从目标展开，地图接战保留发起者两侧的同阵营支援。
+    // 两者均只复核原名单，不能临时换目标或招入新援军。
+    const sides = collectBattleSides(attacker, conf.namedBattle?.target, present);
     if(!sides || sides.defenders.some(u => u.status === 'camp')) return false;
+    if(target && (!sides.defenders.includes(target) || !unitsContact(attacker, target))) return false;
     conf.playerSide = conf.playerIsAttacker ? sides.attackers : sides.defenders;
     conf.enemySide = conf.playerIsAttacker ? sides.defenders : sides.attackers;
   }
@@ -7407,7 +7411,7 @@ function issueUnitMove(unit, destCol, destRow, destLabel, attackIntent, targetUn
         _pendingBattleConfirms.push({
           playerSide: sideA, enemySide: sideB, nodeLabel,
           playerIsAttacker: true,
-          fieldContact: {attacker: unit, target: sideB.includes(destHostile) ? destHostile : sideB[0]},
+          fieldContact: {attacker: unit, target: sideB.includes(destHostile) ? destHostile : null},
         });
       }
       setTimeout(_showNextBattleConfirm, 100);
