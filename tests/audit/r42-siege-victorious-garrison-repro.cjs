@@ -21,10 +21,9 @@ async function run() {
     assert.equal(after.city.owner, before.city.owner);
     const guard = after.units[1];
     assert.ok(guard.troops > 0);
-    if (guard.status === 'garrison') {
-      assert.deepEqual(guard.hex, before.units[1].hex,
-        '守城胜利后仍标为驻城的存活守军，坐标必须在所属城池格');
-    }
+    assert.equal(guard.status, 'garrison');
+    assert.deepEqual(guard.hex, before.units[1].hex, '守城获胜的存活驻军应留在城内');
+    assert.equal(guard.node, ids.city);
     console.log('PASS r42-siege-victorious-garrison');
   } finally {
     await browser.close();

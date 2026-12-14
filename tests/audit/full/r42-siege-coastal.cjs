@@ -110,11 +110,12 @@ function snapshot(page) {
       units: [attacker, defender].map(unit => ({
         id: unit.id, hex: [unit.hq, unit.hr], terrain: getTerrainAt(unit.hq, unit.hr), water: isUnitOnWater(unit),
         troops: getUnitTroops(unit), ap: unit._apRemaining, status: unit.status,
-        target: unit.siegeTarget ?? null, turns: unit._siegeTurnCount ?? 0,
+        node: getUnitNodeId(unit), target: unit.siegeTarget ?? null, turns: unit._siegeTurnCount ?? 0,
       })),
       city: { owner: city.fac, garrison: city.garrison, decay: city.siegeDecay },
       report: battle && { type: battle.type, isNaval: !!battle.isNaval, atkWins: battle.atkWins,
-        atkFac: battle.atkFac, defFac: battle.defFac, defTroops: battle.defTroops },
+        atkFac: battle.atkFac, defFac: battle.defFac, defTroops: battle.defTroops,
+        defMult: battle.defMult ?? null },
       calls,
       logs: G.logs.slice(0, 6).map(entry => entry.msg),
     };
@@ -136,6 +137,9 @@ async function runCase(page, mode) {
   if (mode === 'panel') {
     await clickCity(page);
     await page.getByRole('button', { name: /出城迎击/ }).click({ timeout: 5000 });
+  } else if (mode === 'garrison-click') {
+    await unit(page, ids.defender).click({ timeout: 5000 });
+    await unit(page, ids.attacker).click({ timeout: 5000 });
   } else if (mode === 'defend' || mode === 'sortie') {
     assert.equal(await page.evaluate(() => {
       const { attacker, defender } = window.coastalAudit;
@@ -181,8 +185,10 @@ async function runCase(page, mode) {
   } else if (mode === 'attack' || mode === 'defend') {
     assert.equal(after.calls[0].name, 'resolveSiegeBattle');
     assert.equal(after.report.type, 'siege');
-    if (!after.report.atkWins && after.units[1].status === 'garrison' && after.units[1].troops > 0) {
+    if (!after.report.atkWins && after.units[1].troops > 0) {
+      assert.equal(after.units[1].status, 'garrison');
       assert.deepEqual(after.units[1].hex, before.units[1].hex);
+      assert.equal(after.units[1].node, ids.city);
     }
   } else {
     assert.equal(after.calls[0].name, mode === 'intercept-water' ? 'resolveNavalBattle' : 'resolveBattle');
@@ -199,7 +205,8 @@ async function run() {
     const cases = process.argv.slice(2);
     for (const entry of cases.length ? cases : [
       '214:water-city', '214:water-flag', '214:siege', '214:attack', '214:intercept-water', '214:intercept-land',
-      '214:defend', '214:sortie', '214:panel', '190:siege', '190:intercept-water',
+      '214:defend', '214:sortie', '214:panel', '214:garrison-click',
+      '190:siege', '190:attack', '190:intercept-water',
     ]) {
       const [scenario, mode] = entry.split(':');
       await page.reload({ waitUntil: 'domcontentloaded' });
