@@ -1712,10 +1712,10 @@ function setTax(id){
 }
 
 function setPolicy(id){
-  G.factions[G.playerFac].policyId=id;
-  document.getElementById('polRow').innerHTML=POLICY.map(p=>`<button class="pl-b${G.factions[G.playerFac].policyId===p.id?' active':''}" onclick="setPolicy('${p.id}')">${p.name}</button>`).join('');
   const pol=POLICY.find(p=>p.id===id);
   if(!pol) return; // ★ v149fix: 防御性检查
+  G.factions[G.playerFac].policyId=id;
+  document.getElementById('polRow').innerHTML=POLICY.map(p=>`<button class="pl-b${G.factions[G.playerFac].policyId===p.id?' active':''}" onclick="setPolicy('${p.id}')">${p.name}</button>`).join('');
   log(`⚔ 补员政策→「${pol.name}」（后方精兵${pol.rear*100}% / 就地新兵${pol.front*100}%）`,'economy');
 }
 
@@ -1727,10 +1727,10 @@ function toggleResupply(){
 
 // ★ v163: 徭役档位切换
 function setCorvee(id){
-  G.factions[G.playerFac].corveeId=id;
-  document.getElementById('corveeRow').innerHTML=CORVEE.map(c=>`<button class="pl-b${G.factions[G.playerFac].corveeId===c.id?' active':''}" onclick="setCorvee('${c.id}')">${c.name}</button>`).join('');
   const cv=CORVEE.find(c=>c.id===id);
   if(!cv) return;
+  G.factions[G.playerFac].corveeId=id;
+  document.getElementById('corveeRow').innerHTML=CORVEE.map(c=>`<button class="pl-b${G.factions[G.playerFac].corveeId===c.id?' active':''}" onclick="setCorvee('${c.id}')">${c.name}</button>`).join('');
   if(cv.id==='low') log(`📋 徭役→「${cv.name}」（不征发徭役）`,'economy');
   else log(`📋 徭役→「${cv.name}」（建设加速+${Math.round(cv.buildBonus*100)}%，有在建城市民心${cv.moralePen}/旬·质量${cv.qualPen}/旬）`,'economy');
 }
