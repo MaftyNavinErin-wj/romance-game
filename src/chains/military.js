@@ -5714,6 +5714,17 @@ function doRetreat(units, chasers, retreatResult, { advance = true } = {}){
         const hasUnit = G.units.some(ou => ou.id !== chaser.id && ou.hq === oc && ou.hr === or);
         if(!isHostileCity && (!hasUnit || isOwnCity)){
           chaser.hq = oc; chaser.hr = or;
+          // 野战追击仍在原城陆地邻格才可继续围城，不能隔格削减城防。
+          // 破城突围过程中，攻方已进目标城，留给攻城结算统一入城和清 AP。
+          if(chaser.status === 'siege' && !(isOwnCity && origCityId === chaser.siegeTarget)){
+            const target = CITY_MAP[chaser.siegeTarget];
+            if(!target || hexDist(oc, or, target.q, target.r) !== 1 || isUnitOnWater(chaser)){
+              chaser.status = isOwnCity ? 'garrison' : 'halt';
+              clearSiegeProgress(chaser);
+              chaser.movePath = isOwnCity ? [origCityId] : [];
+              chaser.hexPath = [];
+            }
+          }
           // 追击可能把行军者带离原路线，不能从新位置直接跳到旧的第一格。
           const next = chaser.hexPath?.[0];
           if(next && hexDist(oc, or, next.col, next.row) !== 1){
