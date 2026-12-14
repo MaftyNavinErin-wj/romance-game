@@ -6401,6 +6401,15 @@ function refreshBattleConfirm(conf) {
         G.units.includes(u) && getUnitTroops(u) > 0 && !u._retreatedThisTurn
       );
       if(!conf[side].length) return false;
+      // 接战转攻城沿用原接战范围：主攻仍须接城，原援军仍须接触主攻或城格。
+      const lead = conf.siegeAggressor;
+      if(lead){
+        const gate = cityToGrid(city.id);
+        if(!conf[side].includes(lead) || !unitsContact(lead, gate) || isUnitOnWater(lead) ||
+           lead.status === 'ambush' || !isHostile(lead.fac, city.fac)) return false;
+        conf[side] = conf[side].filter(u => u.fac === lead.fac && u.status !== 'ambush' &&
+          (unitsContact(u, lead) || unitsContact(u, gate)));
+      }
     }
     const defenders = G.units.filter(u => u.fac === city.fac && getUnitNodeId(u) === city.id && getUnitTroops(u) > 0);
     if(conf.playerIsAttacker === false) conf.playerSide = defenders;
@@ -6509,6 +6518,7 @@ function aiInitiateBattle(aggressorUnit, targetUnit = null, contacts = null) {
         playerSide, enemySide,
         nodeLabel: _defCitySiege.name,
         siegeBattle: true, siegeCity: _defCitySiege, siegeDefFac: _defCitySiege.fac,
+        siegeAggressor: aggressorUnit,
         playerIsAttacker, namedBattle,  // ★ v130fix: 记录玩家是攻方还是守方
       });
     } else {
