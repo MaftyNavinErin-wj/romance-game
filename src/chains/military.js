@@ -5712,6 +5712,11 @@ function doRetreat(units, chasers, retreatResult, { advance = true } = {}){
         const hasUnit = G.units.some(ou => ou.id !== chaser.id && ou.hq === oc && ou.hr === or);
         if(!isHostileCity && (!hasUnit || isOwnCity)){
           chaser.hq = oc; chaser.hr = or;
+          // 野战追击离城后不能继续享有驻城状态；坚守胜利不进入此前进分支。
+          if(chaser.status === 'garrison' && !isOwnCity){
+            chaser.status = 'halt';
+            if(!chaser.hexPath?.length) chaser.movePath = [];
+          }
         }
       }
     }
