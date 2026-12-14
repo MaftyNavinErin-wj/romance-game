@@ -1182,7 +1182,7 @@ let _ffTurns = 5; // 快进旬数，持久化用户选择
 // 军事链 MIL8.a (issueUnitMove,L19839-L19969) 已抽离到 src/chains/military.js
 
 // ★ v99: 即时行军核心——逐格动画 + 迷雾揭开 + 战斗检测
-async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attackIntent){
+async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attackIntent, targetUnitId = null){
   if(_marchAnimating) return;
   _marchAnimating = true;
   const btn = document.getElementById('btnTurn');
@@ -1434,7 +1434,7 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
   // ★ v100: 被伏击中断后跳过（避免伏击后立即触发二次战斗）
   // 移动到空地/城市不会自动找架打
   if(attackIntent && !ambushed && unit.status !== 'garrison' && unit.status !== 'siege' && getUnitTroops(unit) > 0){
-    _checkInstantBattleTrigger(unit);
+    _checkInstantBattleTrigger(unit, targetUnitId);
   }
   // 围城到达弹窗
   if(_pendingSiegeArrival){

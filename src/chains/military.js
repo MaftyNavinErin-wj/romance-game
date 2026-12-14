@@ -6287,6 +6287,14 @@ function collectBattleSides(aggressorUnit, targetUnit = null, units = G.units) {
 // 收集双方 → 营寨战/普通野战 → 弹窗或自动结算
 // 返回true=战斗已触发，false=未触发
 let _aiBattleProcessedThisTurn = new Set(); // 每旬去重
+function collectPlayerContact(unit, target) {
+  if (!target) return collectBattleSides(unit);
+  if (target.status === 'ambush' || !isHostile(unit.fac, target.fac) ||
+      getUnitTroops(target) <= 0 || !unitsContact(unit, target)) return null;
+  // 点名限制阵营，不丢掉发起者另一侧的同阵营守方支援。
+  return collectBattleSides(unit, null, G.units.filter(u => u.fac === unit.fac || u.fac === target.fac));
+}
+
 function _prepareBattleEngagement(aggressorUnit, targetUnit = null) {
   if(!aggressorUnit || getUnitTroops(aggressorUnit) <= 0) return null;
 
@@ -7306,10 +7314,7 @@ function issueUnitMove(unit, destCol, destRow, destLabel, attackIntent, targetUn
     if(destHostile && hexDist(unit.hq??0, unit.hr??0, destCol, destRow) <= 1){
       G.selUnitId = null;
       clearMovePreview();
-      const battleUnits = targetUnitId === null ? G.units :
-        G.units.filter(u => u.fac === unit.fac || u.fac === destHostile.fac);
-      const sides = targetUnitId !== null && destHostile.status === 'ambush' ? null :
-        collectBattleSides(unit, null, battleUnits);
+      const sides = collectPlayerContact(unit, targetUnitId === null ? null : destHostile);
       if(!sides || !sides.defenders.length){ showNotif('附近未发现可攻击的敌军','warn'); renderAllLight(); return false; }
       endUnitMuster(unit);
       const { attackers: sideA, defenders: sideB } = sides;
@@ -7383,7 +7388,7 @@ function issueUnitMove(unit, destCol, destRow, destLabel, attackIntent, targetUn
   }
 
   // 启动逐格行军动画
-  _execInstantMarch(unit, walkPath, apSim, remainPath, attackIntent);
+  _execInstantMarch(unit, walkPath, apSim, remainPath, attackIntent, targetUnitId);
   return true;
 }
 

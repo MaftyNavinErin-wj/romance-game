@@ -49,10 +49,12 @@ function _animateFogReveal(revealedKeys, oldFogLevels){
 }
 
 // ★ v99/v100: 即时战斗检测（玩家部队移动后，检查是否与敌军接触）
-function _checkInstantBattleTrigger(playerUnit){
+function _checkInstantBattleTrigger(playerUnit, targetUnitId = null){
   if(!playerUnit || getUnitTroops(playerUnit) <= 0) return;
 
-  const sides = collectBattleSides(playerUnit);
+  const target = targetUnitId === null ? null : G.units.find(u => u.id === targetUnitId);
+  if (targetUnitId !== null && !target) return;
+  const sides = collectPlayerContact(playerUnit, target);
   if(!sides) return;
   const { attackers: sideA, defenders: sideB } = sides;
   const nodeLabel = G.cities[getUnitNodeId(playerUnit)]?.name || '野外';
@@ -70,6 +72,7 @@ function _checkInstantBattleTrigger(playerUnit){
       playerSide: sideA, enemySide: sideB,
       nodeLabel,
       playerIsAttacker: true,
+      fieldContact: {attacker: playerUnit, target: target || sideB[0]},
     });
   }
   if(_pendingBattleConfirms.length) setTimeout(_showNextBattleConfirm, 300);
