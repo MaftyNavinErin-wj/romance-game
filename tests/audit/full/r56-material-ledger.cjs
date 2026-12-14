@@ -48,21 +48,25 @@ function snapshot(stock) {
   return materials.map(material => stock[material]);
 }
 
-function checkCityBreakdowns(document, g, errors) {
+function checkCityBreakdowns(document, g, tech) {
   if (g.selCity) click(document, '#rightContent [onclick*="G.selCity=null"]');
   click(document, '#rightContent [onclick="selCity(\'bazhong\')"]');
   const gold = breakdown(document, playerCitySelector('gold', 'bazhong'));
   assert.equal(gold.find(([label]) => label === '人口系数')?.[1], '×0.720');
-  for (const [material, title, expected] of [['wood', '本旬木产', 144], ['iron', '本旬铁产', 10]]) {
+  for (const [material, title, expected] of [['wood', '本旬木产', 144], ['iron', '本旬铁产', tech ? 10 : 9]]) {
     const rows = breakdown(document, playerCitySelector(material, 'bazhong'));
     assert.equal(perTurn(rows.find(([label]) => label === title)?.[1]), expected, 'Bazhong ' + title);
     const factor = rows.find(([label]) => label === '人口系数')?.[1];
     // 山地承载 180,000，100% 质量，产出人口系数 = 180,000 / 250,000。
-    if (!factor?.startsWith('×0.720')) errors.push(`${material}: expected ×0.720, got ${factor}`);
+    assert.equal(factor, '×0.720');
+    if (material === 'iron') {
+      const bonus = rows.find(([label]) => label.includes('盐铁官营'));
+      assert.equal(bonus?.[1], tech ? '×1.20' : undefined, 'iron technology bonus');
+    }
   }
 }
 
-async function checkLedger(mode, errors) {
+async function checkLedger(mode) {
   await runEconomyCase(async (w, g) => {
     const document = w.document;
     const res = g.factions.shu.res;
@@ -106,7 +110,7 @@ async function checkLedger(mode, errors) {
         assert.equal(perTurn(row?.[1]), expected, `${mode.label} ${material} ${city.name}`);
       }
     }
-    if (mode.details) checkCityBreakdowns(document, g, errors);
+    if (mode.details) checkCityBreakdowns(document, g, mode.tech);
 
     const settle = w.processFacEconomy;
     let ledger;
@@ -132,10 +136,9 @@ async function checkLedger(mode, errors) {
 }
 
 async function main() {
-  const detailErrors = [];
   const modes = [
     { label: 'unappointed', office: false, tech: false, stock: [120, 130, 140],
-      production: [220, 178, 90], credit: [220, 178, 90] },
+      production: [220, 178, 90], credit: [220, 178, 90], details: true },
     { label: 'exact room', office: true, tech: false, stock: [99768, 99813, 99909],
       production: [231, 186, 90], credit: [231, 186, 90] },
     { label: 'partial room', office: true, tech: true, stock: [99998, 99997, 99996],
@@ -143,8 +146,7 @@ async function main() {
     { label: 'full', office: true, tech: true, stock: [99999, 99999, 99999],
       production: [231, 223, 90], credit: [0, 0, 0] },
   ];
-  for (const mode of modes) await checkLedger(mode, detailErrors);
-  assert.deepEqual(detailErrors, []);
+  for (const mode of modes) await checkLedger(mode);
 }
 
 if (require.main === module) main().catch(fail);

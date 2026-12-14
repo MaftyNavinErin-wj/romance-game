@@ -472,6 +472,8 @@ function showBreakdown(e, type, cityId){
     html += `<div class="bd-row"><span class="bd-label">基础铁产</span><span class="bd-val">${city.base.iron}</span></div>`;
     html += `<div class="bd-row"><span class="bd-label">人口系数</span><span class="bd-val">×${popMult.toFixed(3)}</span></div>`;
     html += `<div class="bd-row"><span class="bd-label">地形修正</span><span class="bd-val ${ironTagM>1?'pos':'neuc'}">×${ironTagM.toFixed(2)}（${(city.tags||[]).includes('产铁')?'产铁城':'基础'} ×0.9基础折扣）</span></div>`;
+    const ironBonus = getTechEffect(city.fac, 'ironProdMult');
+    if(ironBonus) html += `<div class="bd-row"><span class="bd-label">🔬 盐铁官营</span><span class="bd-val pos">×${(1+ironBonus).toFixed(2)}</span></div>`;
     html += `<div class="bd-sep"></div>`;
     html += `<div class="bd-row"><span class="bd-total">本旬铁产</span><span class="bd-total pos">= ${fmt(prod.iron)}/旬</span></div>`;
     html += `<div class="bd-row" style="font-size:9px;color:rgba(92,74,50,.35)"><span>产铁标签 铁矿+100%</span></div>`;
