@@ -1045,11 +1045,22 @@ function _showNextBattleConfirm(){
     _retBtnReset.onmouseout = function(){ this.style.background='rgba(26,95,138,.08)'; };
   }
 
-  const playerATK = playerSide.reduce((s,u)=>s+calcUnitATK(u, enemySide),0);
-  const enemyATK  = enemySide.reduce((s,u)=>s+calcUnitATK(u, playerSide),0);
-  const playerDEF = playerSide.reduce((s,u)=>s+calcUnitDEF(u),0);
+  const attackers = playerIsAttacker === false ? enemySide : playerSide;
+  const contact = _currentBattleConfirm.namedBattle || _currentBattleConfirm.fieldContact;
+  const terrain = fieldBattleTerrain(attackers, contact, _isNavalConfirm);
   const besiegers = siegeInterdict ? enemySide : null;
-  const enemyDEF = _withSortieDefensePenalty(besiegers, () => enemySide.reduce((s,u)=>s+calcUnitDEF(u),0));
+  // 水战按实战的轻兵数值和水军适性预估，只在副本上套用，避免改动待战部队。
+  const previewUnit = u => !_isNavalConfirm ? u : ({
+    ...u, _isNavalBattle: true,
+    squads: u.squads.map(sq => ({...sq, type: 'light', _navalApt: true, _xiaoyi_atk: undefined})),
+  });
+  const [playerATK, enemyDEF] = _withSortieDefensePenalty(besiegers, () => {
+    const enemies = enemySide.map(previewUnit);
+    return [
+      playerSide.reduce((s,u) => s + calcUnitATK(previewUnit(u), enemies, terrain), 0),
+      enemies.reduce((s,u) => s + calcUnitDEF(u, terrain), 0),
+    ];
+  });
   const playerTroops = playerSide.reduce((s,u)=>s+getUnitTroops(u),0);
   const enemyTroops  = enemySide.reduce((s,u)=>s+getUnitTroops(u),0);
 

@@ -14,6 +14,9 @@ const run = battleCase('r41-naval-duel', async page => {
     _playDuelPreludeAnim = _playNavalBattleAnim = _playBattleCollisionAnim = async () => {};
     showNextBattleReport = () => {};
     let duels = 0;
+    const strength = getStrengthLabel;
+    let seen;
+    getStrengthLabel = (a,d) => {seen=[a,d];return strength(a,d);};
     const duel = resolveDuel;
     resolveDuel = (...args) => { if (args[2]==='active') duels++; return duel(...args); };
     G.autoDuelMode = 'best';
@@ -34,11 +37,14 @@ const run = battleCase('r41-naval-duel', async page => {
       await new Promise(r => setTimeout(r, 10));
       const title = document.getElementById('bcLocation').textContent;
       const fire = !!document.getElementById('bcNavalFireCheck');
+      const shown = seen;
+      const asShip = u=>({...u, _isNavalBattle:true, squads:u.squads.map(s=>({...s,type:'light',_navalApt:true}))});
+      const expected = [calcUnitATK(asShip(own),[asShip(other)],'water'),calcUnitDEF(asShip(other),'water')];
       const pre = _currentBattleConfirm._aiPreDuel?.challengerName ?? null;
       const list = !!document.getElementById('bcDuelGenList');
       await confirmBattle(true);
       const report = _battleReports[0];
-      rows.push({playerAttacks,wetAtk,wetDef,title,fire,pre,list,duels:duels-before,
+      rows.push({shown,expected,playerAttacks,wetAtk,wetDef,title,fire,pre,list,duels:duels-before,
         naval:!!report?.isNaval, active:!!report?.activeDuel, count:_battleReports.length,
         clean:[own,other].every(u=>!u._isNavalBattle && u.squads.every(s=>!s._navalApt && s.type==='heavy'))});
     }
@@ -53,6 +59,7 @@ const run = battleCase('r41-naval-duel', async page => {
     assert.equal(row.fire,wetDef && playerAttacks);
     assert.equal(row.list,!wetDef);
     assert.equal(row.clean,true);
+    if(wetDef) assert.deepEqual(row.shown,row.expected);
     assert.deepEqual([row.pre,row.duels,row.active],wetDef ? [null,0,false] : ['赵云',1,true]);
   }
 });
