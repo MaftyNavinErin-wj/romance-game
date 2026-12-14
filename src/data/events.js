@@ -366,7 +366,12 @@ const EVENT_DEFS = [
             if(unit){
               unit.squads.forEach(sq=>{ sq.morale=Math.max(10,sq.morale-8); });
               // 寻最近己方城市设march
-              if(unit.status==='siege'){ unit.siegeTarget=null; unit._siegeTurnCount=0; }
+              if(unit.status==='siege'){
+                clearSiegeProgress(unit);
+                unit.status='halt';
+                unit.hexPath=[];
+                unit.movePath=[];
+              }
               let bestCity=null, bestCost=Infinity, bestPath=null;
               Object.values(G.cities).filter(c=>c.fac===fid).forEach(c=>{
                 const cd=CITY_MAP[c.id]; if(!cd) return;
