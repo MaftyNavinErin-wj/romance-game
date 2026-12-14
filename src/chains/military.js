@@ -7443,6 +7443,7 @@ function launchSiegeAttack(uid){
     nodeLabel: city.name,
     siegeBattle: true,
     siegeCity: city,
+    siegeLeader: unit, // 记录发令者，不改变参战顺序
     siegeDefFac: city.fac,
     playerIsAttacker: true,  // ★ v133fix: 玩家主动攻城必须标记为攻方，否则走守城弹窗导致攻守反转
   });

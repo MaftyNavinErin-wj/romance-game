@@ -589,7 +589,7 @@ async function confirmCampBattle(mode){
   else if(_battleReports.length && !_fastForward) setTimeout(showNextBattleReport, 300);
 }
 
-function _showSiegeBattleConfirm(attackers, defenders, city, nodeLabel){
+function _showSiegeBattleConfirm(attackers, defenders, city, nodeLabel, leader = attackers[0]){
   const atkCP = attackers.reduce((s,u)=>s+calcUnitATK(u, defenders),0);
   const defDEF = defenders.reduce((s,u)=>s+calcUnitDEF(u),0);
   const atkTroops = attackers.reduce((s,u)=>s+getUnitTroops(u),0);
@@ -604,7 +604,7 @@ function _showSiegeBattleConfirm(attackers, defenders, city, nodeLabel){
   document.getElementById('bcLocation').textContent = '【' + nodeLabel + '】攻城战';
 
   document.getElementById('bcPlayerContent').innerHTML =
-    '<div style="font-size:9px;color:#8a7030;margin-bottom:4px">⚔ 攻方（已围城' + (attackers[0]?._siegeTurnCount||0) + '旬）</div>' +
+    '<div style="font-size:9px;color:#8a7030;margin-bottom:4px">⚔ 攻方（已围城' + (leader?._siegeTurnCount||0) + '旬）</div>' +
     _battleSideHtml(attackers, atkTroops, false);
   document.getElementById('bcEnemyContent').innerHTML =
     '<div style="font-size:9px;color:#1a8a45;margin-bottom:4px">🏰 守方（' + sizeLabel + '）</div>' +
@@ -854,7 +854,7 @@ async function confirmSiegeBattle(fight){
   if(_dismissExpiredBattle()) return;
   document.getElementById('battleConfirmModal').style.display = 'none';
   if(!_currentBattleConfirm) return;
-  const { playerSide, enemySide, nodeLabel, siegeCity, _aiPreDuel: siegeAiPreDuel } = _currentBattleConfirm;
+  const { playerSide, enemySide, nodeLabel, siegeCity, siegeLeader = playerSide[0], _aiPreDuel: siegeAiPreDuel } = _currentBattleConfirm;
   _currentBattleConfirm = null;
 
   // 重置按钮
@@ -926,7 +926,7 @@ async function confirmSiegeBattle(fight){
     siegeReport.activeDuel = activeDuel || null;
     siegeReport.playerWasAttacker = playerSide.some(u=>u.fac===G.playerFac);
     _battleReports.push(siegeReport);
-    log('🏰 【' + nodeLabel + '】攻城战：' + (playerSide[0]?.squads[0]?.genName||'?') + '部 攻城' + (siegeReport.atkWins?'得手！':'失败'), 'battle');
+    log('🏰 【' + nodeLabel + '】攻城战：' + (siegeLeader?.squads[0]?.genName||'?') + '部 攻城' + (siegeReport.atkWins?'得手！':'失败'), 'battle');
   } else {
     // 撤围
     _duelChallenger = null;
@@ -1006,7 +1006,7 @@ function _showNextBattleConfirm(){
     const sc = _currentBattleConfirm.siegeCity;
     if(sc){
       if(_currentBattleConfirm.playerIsAttacker){
-        _showSiegeBattleConfirm(playerSide, enemySide, sc, nodeLabel);
+        _showSiegeBattleConfirm(playerSide, enemySide, sc, nodeLabel, _currentBattleConfirm.siegeLeader);
       } else {
         // ★ v130fix: 玩家是守方——显示守城视角弹窗
         _showSiegeDefendConfirm(playerSide, enemySide, sc, nodeLabel);
