@@ -1,0 +1,578 @@
+文件	原行	原列	判定	未见结果	初审	理由
+src/core/scenario_accessors.js	75	7	IfStatement	true	待实测	场景尚未物化时检查任意势力应得到 false。
+src/core/scenario_accessors.js	86	7	IfStatement	true	待实测	写入未知势力标识时应提前返回且不新增身份键。
+src/core/scenario_accessors.js	112	11	ConditionalExpression	false	待实测	状态未建立在野名册时读取应得到空列表。
+src/core/scenario_accessors.js	118	7	IfStatement	true	待实测	初始化后传空武将资料应保持名册不变。
+src/core/scenario_accessors.js	123	7	IfStatement	true	受保护	游戏入口先加载定义 WILD_GEN_META 的数据脚本，再加载访问器脚本。
+src/core/hubs.js	141	15	IfStatement	false	待实测	保留非 G7_office 的真实承诺跨旬到期并核对扣罚与移除。
+src/core/hubs.js	178	10	IfStatement	false	待实测	C4 到期前恢复豪族支持至30，核对城防、民心和人口免受暴动扣减。
+src/core/claude_ai.js	142	9	IfStatement	true	待实测	指定无当前视野表的势力，核对情报更新不记录敌军现位。
+src/core/claude_ai.js	268	11	IfStatement	true	待实测	敌城仍在状态但 CITY_MAP 缺键时核对可见城数安全降级。
+src/core/claude_ai.js	371	11	IfStatement	true	待实测	构造通过槽位和准入检查却缺下一等级配置的建筑，核对可建城计数。
+src/core/claude_ai.js	656	9	IfStatement	true	待实测	清除势力视野表后生成策略摘要，核对敌军按兼容回退可见。
+src/core/claude_ai.js	690	13	IfStatement	true	待实测	构造可升级但缺等级配置的建筑，核对结构化摘要排除该建筑。
+src/core/claude_ai.js	724	13	IfStatement	true	待实测	前线城市仍被选中却无地图定义时核对目标摘要不崩溃。
+src/core/claude_ai.js	727	23	ConditionalExpression	false	待实测	驻扎军团行动力为0时前线目标估计99旬，不列入六旬可达目标。
+src/core/claude_ai.js	737	20	ConditionalExpression	false	待实测	无分队军团仍进入摘要时核对士气回退50与兵力0。
+src/core/claude_ai.js	791	19	ConditionalExpression	false	待实测	保留外交势力却使目标有效军力为0，核对摘要比率99。
+src/core/claude_ai.js	820	15	IfStatement	false	待实测	敌军威胁摘要遇己城缺地图定义时跳过距离计算。
+src/core/claude_ai.js	1309	9	IfStatement	false	待实测	API 返回仅有 thinking 和 actions 的合规 JSON 时保留上一次战略记忆。
+src/core/claude_ai.js	1381	9	IfStatement	false	待实测	Artifact 响应不带战略字段时保留上一次战略记忆。
+src/core/claude_ai.js	1422	7	IfStatement	true	待实测	Claude 后端失败返回空结果时核对策略入口返回 null 供调用方回退。
+src/core/tick.js	119	10	IfStatement	false	待实测	叛军首旬处于围城状态，应累计一次且保持城池守军。
+src/core/tick.js	131	14	IfStatement	false	待实测	叛军调用攻城结算却没有战报时核对不追加空战报或空动画。
+src/core/tick.js	158	10	IfStatement	false	待实测	叛军在非城节点且原城已收复时无法从 CITY_MAP 取出发坐标。
+src/core/tick.js	160	12	IfStatement	false	待实测	原城与起点存在但六角寻路失败时不提交行军路径。
+src/core/tick.js	166	10	IfStatement	false	待实测	叛军无可通行邻格时保持当前坐标且不进入游走行军。
+src/core/tick.js	317	6	IfStatement	false	待实测	移除旬按钮后复位覆层，核对快进仍解除和按钮文案还原。
+src/core/tick.js	386	6	IfStatement	false	待实测	缺自然死亡表的运行态推进一旬，核对自然死亡调度跳过。
+src/core/tick.js	397	19	ConditionalExpression	false	受保护	正常页面先加载 GEN_BASE 数据定义，随后加载 tick 并绑定旬按钮。
+src/core/tick.js	399	10	IfStatement	true	待实测	新出仕非史实人物，同时缺实例生日及 GEN_BASE 条目时不应分配死期。
+src/core/tick.js	474	10	IfStatement	true	待实测	AI 无目标游离军团遇无地图定义的己城，核对该城不进入寻路。
+src/core/tick.js	478	8	IfStatement	false	待实测	游离军团无可达己城时核对不创建返城行军路径。
+src/core/tick.js	502	8	IfStatement	true	待实测	同旬先由 AI 接敌处理一支停滞叛军，核对叛军补检不二次交战。
+src/core/tick.js	549	6	IfStatement	false	待实测	移除侦察揭示表后推进一旬，核对其它推进业务仍完成。
+src/core/tick.js	584	6	IfStatement	false	待实测	没有城市易手历史时推进一旬，核对不抛错并继续处理宣称。
+src/core/tick.js	630	10	IfStatement	false	待实测	待出仕者到期时清除累积忠诚表，核对入籍和即时忠诚初始化。
+src/core/tick.js	645	20	ConditionalExpression	false	待实测	待出仕名册指向缺身份定义势力时，小传应使用势力 ID。
+src/core/tick.js	659	8	IfStatement	false	待实测	快进期间使已打开事件失效，核对不会在清理时弹出下一件。
+src/core/tick.js	675	34	IfStatement	false	待实测	快进接手一个非一次性事件时应应用默认选项、记录冷却但不写已触发表。
+src/core/tick.js	718	6	IfStatement	true	待实测	普通旬末玩家行军抵达敌城时，核对围城选择优先于战报。
+src/core/tick.js	781	6	IfStatement	false	受保护	页面 HTML 静态声明 btnTurn，快进入口缓存元素引用，正常调用和随后的重绘均不会移除该元素；人为删掉时 nextTurn 第365行会抛错。
+src/core/tick.js	807	6	IfStatement	false	受保护	页面 HTML 静态声明 btnTurn，快进入口缓存元素引用，正常调用和随后的重绘均不会移除该元素；人为删掉时 nextTurn 第365行会抛错。
+src/core/main.js	120	6	IfStatement	false	待实测	通过不含建宁的剧本布置初始化后核对其余城防仍满编。
+src/core/main.js	206	8	IfStatement	false	待实测	初始部署被 createUnit 拒绝时应不插入空部队。
+src/core/main.js	253	8	IfStatement	false	待实测	剧本初始官职无对应在场武将或官职定义时不写入 G.genPost。
+src/core/main.js	264	27	ConditionalExpression	false	待实测	场景活跃名册缺数值初始功绩时应使用20。
+src/core/main.js	269	39	IfStatement	false	待实测	若物化名册同名条目同时出现在野和活跃组，活跃功绩应保留。
+src/core/main.js	269	92	ConditionalExpression	false	待实测	在野名册缺数值初始功绩时应使用10。
+src/core/main.js	280	8	IfStatement	true	待实测	物化活跃名册有重复同名时，其忠诚和小传初始化只执行一次。
+src/core/main.js	284	8	IfStatement	true	待实测	活跃和在野名册同名时，小传应保留活跃身份且只初始化一次。
+src/core/main.js	302	11	IfStatement	true	待实测	名册标明势力但无身份定义时，核对小传采用势力 ID。
+src/core/main.js	328	10	IfStatement	false	待实测	士族所属地域派系映射存在但无显示名时，小传应省略派系。
+src/core/main.js	336	8	IfStatement	false	待实测	缺失或未支持的性情标签不应在开局小传追加性情描述。
+src/core/main.js	337	20	ConditionalExpression	false	待实测	所有身份描述缺失时小传不应留下额外身份分隔符。
+src/core/main.js	357	8	IfStatement	true	待实测	开局已在场武将缺出生年时不应写入无法计算的死期。
+src/core/main.js	382	54	IfStatement	false	待实测	包含无领将分队的初始军团不应占用闲置武将的部曲归属。
+src/core/main.js	385	21	ConditionalExpression	false	受保护	initGame 此前从剧本重建 G.genRetainers，每个值都写为带 count/type 的对象，首个数字回退在该入口无赋值路径。
+src/core/main.js	387	20	ConditionalExpression	false	受保护	initGame 此前将所有剧本部曲写为带 count/type 的对象，检查国都前没有读取旧存档中的裸数字。
+src/core/main.js	396	10	IfStatement	true	待实测	有闲置部曲的剧本势力没有标记国都时不应写入别的城市。
+src/core/persist.js	151	6	IfStatement	true	受保护	反序列化始终先调用 applyScenario 重建身份与在野对象，再可选用保存对象覆盖，因而到第151行两字段均为真值。
+src/core/persist.js	248	8	IfStatement	true	待实测	仅部分存档城市已有 counties 或部分城市无模板时核对迁移不会重建这些条目。
+src/core/persist.js	316	19	ConditionalExpression	false	受保护	页面先加载 GEN_BASE 数据定义，后安装加载存档入口，正常旧档迁移时全局表已存在。
+src/chains/diplomacy.js	243	6	IfStatement	false	待实测	活动求和已匹配来使，但退款时来使势力记录缺失，检查是否仍拒和且无退款。
+src/chains/diplomacy.js	262	6	IfStatement	true	待实测	缺任一方或双方同 ID，应在写停战时间和 CD 前退出。
+src/chains/diplomacy.js	265	6	IfStatement	false	待实测	停战双方存在但缺 A→B 表项，核对反向停战和 CD 是否形成单向结果。
+src/chains/diplomacy.js	285	6	IfStatement	false	待实测	A 为非当前剧本势力但进入停战结算，核对不触发 A 的 truce。
+src/chains/diplomacy.js	286	6	IfStatement	false	待实测	B 为非当前剧本势力但进入停战结算，核对不触发 B 的 truce。
+src/chains/diplomacy.js	295	6	IfStatement	true	待实测	目标缺玩家→目标外交项，本旬行动标记查询返回 false。
+src/chains/diplomacy.js	300	6	IfStatement	false	待实测	结算时无玩家→目标项，核对不会补建行动标记。
+src/chains/diplomacy.js	373	8	IfStatement	false	待实测	玩家结盟成功但缺反向关系，核对只改正向而没有补齐反向。
+src/chains/diplomacy.js	381	8	IfStatement	false	待实测	玩家不在剧本势力名单时，玩家成功结盟后的 truce 事件跳过。
+src/chains/diplomacy.js	383	8	IfStatement	false	待实测	结盟对象有关系记录却不在剧本名单时，只触发玩家方面的 truce。
+src/chains/diplomacy.js	396	6	IfStatement	true	待实测	准备 UI 请求零准备期宣称，立即可用路径不应开启逐旬准备。
+src/chains/diplomacy.js	406	6	IfStatement	true	待实测	玩家不满足称帝条件时直接调用称帝，应无身份变更。
+src/chains/diplomacy.js	417	6	IfStatement	true	待实测	非同盟或缺正向记录时触发解盟，核对无关系和冷却写入。
+src/chains/diplomacy.js	421	6	IfStatement	false	待实测	玩家解盟时缺反向记录，核对正向转中立且未补建反向。
+src/chains/diplomacy.js	425	8	IfStatement	false	待实测	解盟成对写背刺窗口时，缺其中一条关系则跳过该方向的时间戳。
+src/chains/diplomacy.js	438	6	IfStatement	false	待实测	玩家宣战时缺反向关系，核对反向战争状态和宣战时间未建立。
+src/chains/diplomacy.js	447	8	IfStatement	false	待实测	六旬内解盟再宣战但无反向项，核对正向背刺及信誉扣减。
+src/chains/diplomacy.js	449	8	IfStatement	false	待实测	非剧本玩家在背刺窗口宣战时，核对扣信誉但不触发背刺事件。
+src/chains/diplomacy.js	463	6	IfStatement	false	待实测	非剧本玩家宣战时，完成通用副作用后跳过宣战事件。
+src/chains/diplomacy.js	492	7	IfStatement	false	待实测	AI 指令宣战时缺反向，核对反向状态和时间未写。
+src/chains/diplomacy.js	497	29	IfStatement	false	待实测	AI 指令背刺并缺反向，核对只正向标记且仍扣名望。
+src/chains/diplomacy.js	500	8	IfStatement	false	待实测	非剧本发起者的 AI 指令触发背刺，核对信誉与事件触发分开。
+src/chains/diplomacy.js	506	6	IfStatement	false	待实测	非剧本 AI 指令宣战，核对不触发发起方宣战事件。
+src/chains/diplomacy.js	531	9	IfStatement	false	待实测	AI 结盟通过但缺反向表项，核对正向转盟友与反向缺失。
+src/chains/diplomacy.js	535	8	IfStatement	false	待实测	AI 主动结盟势力已有状态而不在剧本名单，核对自身 truce 跳过。
+src/chains/diplomacy.js	536	8	IfStatement	false	待实测	AI 结盟对象有外交状态但不在剧本名单，核对对象 truce 跳过。
+src/chains/diplomacy.js	552	6	IfStatement	true	待实测	实力函数对无势力记录 ID 返回保底 1。
+src/chains/diplomacy.js	641	10	IfStatement	false	待实测	防守联动宣战缺反向表项，核对正向参战与反向跳写。
+src/chains/diplomacy.js	656	10	IfStatement	false	待实测	进攻联动宣战缺反向表项，核对正向参战与反向跳写。
+src/chains/diplomacy.js	686	8	IfStatement	true	待实测	AI 轮询剧本对手时正向关系缺失，该对象不进行自动外交结算。
+src/chains/diplomacy.js	699	30	ConditionalExpression	false	待实测	自动宣战判定时 AI 未初始化 ethos，方略加成按零。
+src/chains/diplomacy.js	741	29	ConditionalExpression	false	待实测	AI 选择强宣称后找不到可降级的弱宣称，usedClaimType 按 null，核对无宣称代价。
+src/chains/diplomacy.js	749	14	IfStatement	false	待实测	自动宣战时缺反向关系，核对宣战时间及正向敌对。
+src/chains/diplomacy.js	755	16	IfStatement	false	待实测	自动宣战处于背刺窗口且反向记录缺失，核对信誉惩罚仍发生。
+src/chains/diplomacy.js	758	16	IfStatement	false	待实测	触发自动背刺事件前剧本名单不含发起方，核对跳过该方事件。
+src/chains/diplomacy.js	766	14	IfStatement	false	待实测	自动战争结算后剧本名单不含发起方，核对跳过其宣战事件。
+src/chains/diplomacy.js	784	16	IfStatement	true	待实测	非快进且玩家是主动称臣方、实力不足对手 15%、关系至少 20 且随机通过，记录 aiForced 待确认。
+src/chains/diplomacy.js	806	32	ConditionalExpression	false	待实测	自动求和方没有 ethos，和谈判定方略加成归零。
+src/chains/diplomacy.js	870	6	IfStatement	false	待实测	驱虎导致战争时缺反向关系，核对只改变正向状态。
+src/chains/diplomacy.js	877	8	IfStatement	false	待实测	驱虎触发背刺但反向缺失，核对仍扣宣战者信誉。
+src/chains/diplomacy.js	879	8	IfStatement	false	待实测	驱虎宣战者不在剧本名单，核对背刺事件跳过。
+src/chains/diplomacy.js	887	26	ConditionalExpression	false	待实测	驱虎内部接口省略独立挑拨者或挑拨者是战事一方，不保存其双向友好度。
+src/chains/diplomacy.js	894	6	IfStatement	false	待实测	无独立挑拨者快照时，核对不会回写其关系。
+src/chains/diplomacy.js	895	8	IfStatement	false	待实测	挑拨者快照存在但 k1 当前缺失或旧关系为空，核对不创建 k1。
+src/chains/diplomacy.js	896	8	IfStatement	false	待实测	挑拨者快照存在但 k2 当前缺失或旧关系为空，核对不创建 k2。
+src/chains/diplomacy.js	898	6	IfStatement	false	待实测	驱虎结算的宣战者不在剧本名单，核对不触发其宣战事件。
+src/chains/diplomacy.js	904	6	IfStatement	true	待实测	玩家驱虎缺该势力的计谋 CD 行，应无耗费与战争变化。
+src/chains/diplomacy.js	926	6	IfStatement	true	待实测	玩家二虎缺该势力的计谋 CD 行，应无耗费与双目标关系变化。
+src/chains/diplomacy.js	953	6	IfStatement	true	待实测	玩家间谍缺该势力的计谋 CD 行，应无耗费与忠诚变化。
+src/chains/diplomacy.js	957	6	IfStatement	true	待实测	玩家间谍目标等于己方，应在入账前拒绝。
+src/chains/diplomacy.js	964	8	IfStatement	false	待实测	玩家间谍判成功后没有有效受害人，核对资源和计谋 CD 如何处理。
+src/chains/diplomacy.js	967	10	IfStatement	false	待实测	玩家间谍命中武将但无 loyaltyAccum，核对本次忠诚仍扣且不写累积表。
+src/chains/diplomacy.js	995	6	IfStatement	true	待实测	玩家流言缺计谋 CD 行，应无耗费和目标民心变化。
+src/chains/diplomacy.js	1021	6	IfStatement	true	待实测	玩家侦察缺计谋 CD 行，应无耗费与视野变化。
+src/chains/diplomacy.js	1041	8	IfStatement	true	待实测	玩家侦察成功且旧存档缺 scoutReveals 时，应初始化并写揭露项。
+src/chains/diplomacy.js	1058	6	IfStatement	true	待实测	侦察方缺雾表时提前退出，不读取目标城定义。
+src/chains/diplomacy.js	1060	6	IfStatement	true	待实测	侦察目标找不到城定义，应停止写视野和快照。
+src/chains/diplomacy.js	1064	8	IfStatement	true	待实测	侦察扫过沿岸水域或深水，核对该格不写入。
+src/chains/diplomacy.js	1068	10	IfStatement	false	待实测	侦察格符合揭露范围但静态城 ID 无动态城记录，核对雾和快照分离。
+src/chains/diplomacy.js	1069	12	IfStatement	true	待实测	侦察发现现存城市但缺侦察方快照表，应初始化再写城情报。
+src/chains/diplomacy.js	1089	6	IfStatement	true	待实测	使者目标势力缺失时，返回无有效情报文案。
+src/chains/diplomacy.js	1106	7	ConditionalExpression	false	待实测	出使目标兵力低于 8000 时，核对最低兵力文案。
+src/chains/diplomacy.js	1111	7	ConditionalExpression	false	待实测	出使国库净收入非正值，转入下方两档而非可维持档。
+src/chains/diplomacy.js	1112	7	ConditionalExpression	false	待实测	出使净收入恰为 −100 或更低，核对财政最低档。
+src/chains/diplomacy.js	1112	7	ConditionalExpression	true	待实测	出使净收入介于 −100 与 0（含）时，核对略有吃紧。
+src/chains/diplomacy.js	1120	6	IfStatement	false	待实测	出使对象没有野战部队，不追加军团详情。
+src/chains/diplomacy.js	1146	6	IfStatement	true	待实测	玩家出使缺计谋 CD 行，应无耗费且不创建使者任务。
+src/chains/diplomacy.js	1167	10	IfStatement	true	待实测	出使成功需要建揭露记录且 scoutReveals 缺失时，核对初始化。
+src/chains/diplomacy.js	1196	6	IfStatement	true	待实测	逐旬递减发现整张策略 CD 表缺失，按无 CD 处理。
+src/chains/diplomacy.js	1199	6	IfStatement	true	待实测	逐旬递减只跳过无 CD 的势力项，其余势力仍递减。
+src/chains/diplomacy.js	1224	6	IfStatement	true	待实测	调整双向友好度时任一方为空或同势力，应无外交写入。
+src/chains/diplomacy.js	1226	8	IfStatement	false	待实测	调整双向友好度但缺一个方向，核对仅更新现存方向及 −100 至 100 截断。
+src/chains/diplomacy.js	1244	6	IfStatement	true	待实测	第一次执行信誉惩罚时没有信誉表，应初始化默认值后扣分。
+src/chains/diplomacy.js	1250	6	IfStatement	true	待实测	未知信誉惩罚原因未配置 penalty，应跳过扣分。
+src/chains/diplomacy.js	1313	6	IfStatement	true	待实测	开始准备时提供不存在的宣称类型，不建立准备任务。
+src/chains/diplomacy.js	1392	6	IfStatement	true	待实测	宣战副作用首次写强度但旧状态无强度表，核对初始化与本对记录。
+src/chains/diplomacy.js	1396	6	IfStatement	false	待实测	非剧本势力宣战时跳过宣称的派系忠诚修饰，核对宣称强度和准备任务仍结算。
+src/chains/diplomacy.js	1421	6	IfStatement	true	待实测	派系宣称效果写武将修饰时旧状态无 genFactionMod，核对初始化后正确落表。
+src/chains/diplomacy.js	1461	6	IfStatement	false	待实测	天子所在城被非叛军夺取，旧天子持有者当前身份不是 emperor_holder 时跳过身份降级。
+src/chains/diplomacy.js	1465	6	IfStatement	false	待实测	新控制者身份不是皇帝时进入汉帝持有者更新；该条 false 对应新控制者已称帝，保留身份。
+src/chains/diplomacy.js	1537	8	IfStatement	true	待实测	阈值结算只查字典序正向表项，缺该项就不转换，核对反向独存。
+src/chains/diplomacy.js	1540	10	IfStatement	false	待实测	正向中立友好达 80，但反向缺失，核对只正向结盟。
+src/chains/diplomacy.js	1542	10	IfStatement	false	受保护	a 由同一个 getScenarioFactions 列表枚举且结盟状态写入到调用之间不改名单，不能为假。
+src/chains/diplomacy.js	1543	10	IfStatement	false	受保护	b 由同一个 getScenarioFactions 列表枚举且首个 truce 只改 ethos 不改名单，不能为假。
+src/chains/diplomacy.js	1547	10	IfStatement	false	待实测	同盟低于 30 自动破裂且反向缺失，核对只正向中立。
+src/chains/diplomacy.js	1551	10	IfStatement	false	待实测	中立友好不超过 10 且反向缺失，核对只正向记战争时间。
+src/chains/diplomacy.js	1557	12	IfStatement	false	待实测	关系跌破阈值且处于六旬背刺窗口、反向缺失，核对信誉及正向背刺。
+src/chains/diplomacy.js	1559	12	IfStatement	false	受保护	a 由剧本名单枚举，状态/信誉写入不改变名单，背刺事件名单判断不能为假。
+src/chains/diplomacy.js	1572	10	IfStatement	false	受保护	a 由剧本名单枚举；设冷却、同盟联动和宣称副作用均不更新剧本势力名单。
+src/chains/diplomacy.js	1581	8	IfStatement	true	待实测	自动漂移缺字典序正向条目，跳过该对且不补建表项。
+src/chains/diplomacy.js	1588	15	IfStatement	false	待实测	附庸友好恰好 50，不走正负基础漂移，仍可应用价值观距离。
+src/chains/diplomacy.js	1592	13	IfStatement	false	待实测	现有状态不能匹配同盟、附庸、敌对、中立，漂移仅有价值观分量。
+src/chains/diplomacy.js	1611	12	IfStatement	false	待实测	附庸友好低于 20 且反向缺失，脱离只清理现存方向。
+src/chains/diplomacy.js	1644	8	IfStatement	true	待实测	附庸或宗主与第三方缺正向记录，跳过其战争和盟约对齐。
+src/chains/diplomacy.js	1648	38	IfStatement	false	待实测	附庸旧盟约解除时反向缺失，核对正向中立。
+src/chains/diplomacy.js	1654	38	IfStatement	false	待实测	旧子附庸被解放而反向缺失，核对正向中立并删除宗主。
+src/chains/diplomacy.js	1669	12	IfStatement	false	待实测	随宗主对第三方宣战且反向缺失，只现存方向写敌对和宣战时间。
+src/chains/diplomacy.js	1684	8	IfStatement	false	待实测	建立附庸时双方一个方向缺失，核对不会补对称项及最低好感。
+src/chains/diplomacy.js	1711	8	IfStatement	false	待实测	释放附庸满足正向宗主校验但缺反向记录，核对正向解除及友好加成。
+src/chains/diplomacy.js	1739	22	ConditionalExpression	false	待实测	宗主有效实力为零时比值按 1，核对独立同意率取强附庸档。
+src/chains/diplomacy.js	1741	20	ConditionalExpression	true	待实测	附庸实力不足宗主一成时独立同意率额外加 0.15。
+src/chains/diplomacy.js	1749	10	IfStatement	false	待实测	独立请求获准且缺宗主→附庸项，核对仍解除现存方向。
+src/chains/diplomacy.js	1858	7	IfStatement	false	待实测	AI 解盟指令时反向缺失，只正向设中立及解盟时间。
+src/chains/diplomacy.js	1990	11	IfStatement	false	待实测	AI 间谍成功且 loyaltyAccum 不存在，核对本次忠诚扣减不依赖累积表。
+src/chains/diplomacy.js	2041	9	IfStatement	true	待实测	AI 侦察成功且 scoutReveals 缺失，应建表并入队揭露。
+src/chains/ethos.js	112	6	IfStatement	true	待实测	分旬理念计算读取势力 ethos，缺失时应在读取武将前退出。
+src/chains/gentry.js	290	6	IfStatement	true	待实测	都会判定中都城存在而其 CITY_TO_STATE 缺失时返回否。
+src/chains/gentry.js	300	6	IfStatement	false	待实测	都城或目标州无对应士族集团时跳过集团比较。
+src/chains/gentry.js	458	8	IfStatement	true	待实测	君主仍在本势力名单且未计入官职贡献时加入一品贡献条目。
+src/chains/gentry.js	597	8	IfStatement	true	待实测	围城背叛检查在多城势力目标城缺少县列表时跳过背叛。
+src/chains/gentry.js	611	8	IfStatement	false	待实测	阶段忠诚裁剪对空或无县列表使用旧城级士族值。
+src/chains/gentry.js	613	12	IfStatement	true	待实测	县忠诚为 null 时保持缺值而跳过上下界裁剪。
+src/chains/gentry.js	618	15	IfStatement	false	待实测	无县且缺少城级士族值时不填充旧字段。
+src/chains/gentry.js	618	15	IfStatement	true	待实测	无县且存在城级士族值时将该值裁剪到阶段区间。
+src/chains/gentry.js	627	6	IfStatement	true	待实测	对已消失的围城目标调用背叛结算应退出且无所有权更改。
+src/chains/gentry.js	635	6	IfStatement	true	待实测	旧状态未存城池易手记录时首次士族倒戈创建日志数组。
+src/chains/gentry.js	672	10	IfStatement	false	待实测	运行环境缺失退两格实现时撤退军改为 halt 并清理路径。
+src/chains/gentry.js	700	6	IfStatement	true	待实测	围城善后收到不存在城 ID 时在成本和奖励结算前退出。
+src/chains/gentry.js	702	6	IfStatement	true	待实测	围城善后收到未知选项时在处理城市与理念前退出。
+src/chains/gentry.js	722	6	IfStatement	false	待实测	善后选项无理念冲击字段时跳过冲击列表迭代。
+src/chains/politics.js	277	11	IfStatement	false	待实测	研究完成定义不含经验统计项或奖励时仍结束研究且无将领经验增加。
+src/chains/politics.js	326	7	IfStatement	true	待实测	AI 无可研究科技时，在计算支付能力前结束尝试。
+src/chains/politics.js	392	8	IfStatement	true	待实测	州控制更新枚举情景势力，情景成员缺运行态时应跳过。
+src/chains/politics.js	469	6	IfStatement	false	待实测	阶段推进模块未加载影响力缓存绑定时没有缓存可清。
+src/chains/politics.js	483	8	IfStatement	false	待实测	阶段推进时通知函数缺席仍应保留外交日志。
+src/chains/politics.js	695	6	IfStatement	false	待实测	任命成功但将领无派系标签时跳过任命派系事件。
+src/chains/politics.js	714	6	IfStatement	false	待实测	卸任记录存在但将领无派系标签时跳过卸任派系事件。
+src/chains/politics.js	746	14	IfStatement	false	待实测	超编数大于可撤候选数时空下标跳过撤职。
+src/chains/politics.js	762	8	IfStatement	true	待实测	官职仍保留已离队将领时，不从该官职读取武将属性或累加增益。
+src/chains/politics.js	791	6	IfStatement	true	待实测	旧档缺整体入仕时间映射时按元老计算资历。
+src/chains/politics.js	826	8	IfStatement	true	待实测	势力影响力汇总跳过无任何内部派系的将领。
+src/chains/politics.js	833	10	IfStatement	false	待实测	将领派系 ID 不在结果字典时不写影响力或人员表。
+src/chains/politics.js	835	12	IfStatement	false	待实测	同一结果派系已含同名武将时去除名单重复写入。
+src/chains/politics.js	856	8	IfStatement	true	待实测	朝会提议候选官职所对应武将不在势力名单时跳过。
+src/chains/politics.js	885	8	IfStatement	true	待实测	多名提议人用尽所属类别的去重提案池时跳过余下人选。
+src/chains/politics.js	891	23	ConditionalExpression	false	待实测	提案原始效果绝对值至少为 1 时按百分点乘百调整。
+src/chains/politics.js	893	10	ConditionalExpression	false	待实测	至少 1 点绝对值的负效果按属性加成继续下调。
+src/chains/politics.js	893	10	ConditionalExpression	true	待实测	至少 1 点绝对值的正效果按属性加成上调。
+src/chains/politics.js	918	6	IfStatement	true	待实测	朝廷生产附加量遇到缺失势力即退出合并官职和法令增益。
+src/chains/politics.js	982	16	IfStatement	true	待实测	评估称帝冲击同城同名县键重复时，第二次跳过忠诚冲击。
+src/chains/politics.js	1064	6	IfStatement	false	待实测	没有现任皇帝时称帝跳过去除原帝标签分支。
+src/chains/politics.js	1088	6	IfStatement	false	待实测	称帝势力无专属效果表或不在情景列举中时，只处理通用称帝结果。
+src/chains/economy.js	235	6	IfStatement	true	待实测	空城参数或无太守时判定没有外出太守。
+src/chains/economy.js	237	6	IfStatement	true	待实测	太守有任职但城池查无地图定义时，不能比较军队位置与城坐标。
+src/chains/economy.js	259	8	IfStatement	false	待实测	太守个人标签或城所属州缺失时跳过士族本地加成。
+src/chains/economy.js	423	6	IfStatement	false	待实测	迁徙来源城缺地图定义时无法执行来敌距离检测，需核对其后返回结果。
+src/chains/economy.js	444	8	IfStatement	true	待实测	候选迁入城缺地图定义时，直接从邻城列表过滤。
+src/chains/economy.js	469	6	IfStatement	true	待实测	实际执行迁徙时源或目的城不存在，人口与资源均须保持。
+src/chains/economy.js	497	24	ConditionalExpression	false	待实测	迁徙来源城无州归属时源士族集团置空。
+src/chains/economy.js	498	24	ConditionalExpression	false	待实测	迁徙目的城无州归属时目的士族集团置空。
+src/chains/economy.js	500	6	IfStatement	false	待实测	旧源城缺县数组时跳过来源县忠诚结算。
+src/chains/economy.js	508	6	IfStatement	false	待实测	旧目的城缺县数组时跳过目的县忠诚结算。
+src/chains/economy.js	538	6	IfStatement	true	待实测	AI 迁徙传入已不存在的势力 ID，跳过理念与城市扫描。
+src/chains/economy.js	547	8	IfStatement	true	待实测	缺地图坐标的城池由 AI 迁徙来源扫描跳过。
+src/chains/economy.js	576	10	IfStatement	true	待实测	缺地图坐标的相邻城从 AI 迁徙可达目的地滤除。
+src/chains/economy.js	734	6	ConditionalExpression	false	待实测	税率 ID 无对应策表时回合民心不叠加税率修正。
+src/chains/economy.js	746	19	ConditionalExpression	false	待实测	城池无现任太守且势力无将领时以零作为政务回退，不领高政民心加成。
+src/chains/economy.js	796	6	IfStatement	false	待实测	税率 ID 无对应策表时人口结算跳过税率人口项。
+src/chains/economy.js	947	6	IfStatement	true	待实测	建设岗位太守缺静态标签时返回零加成及空文字。
+src/chains/economy.js	989	51	ConditionalExpression	false	待实测	通用建设修正为负时文字只显示原负号。
+src/chains/economy.js	1060	8	IfStatement	true	待实测	AI 评分候选建筑查不到定义时得分 -1。
+src/chains/economy.js	1147	8	IfStatement	false	待实测	非前线城的学校、医馆或道路进入固定评分 10 分支。
+src/chains/economy.js	1158	18	ConditionalExpression	true	待实测	AI 对人口至少 50 万的城使用四格建设队列。
+src/chains/economy.js	1179	8	IfStatement	true	待实测	候选队列执行第二次读取等级，达到三级则跳过扣费及排队。
+src/chains/economy.js	1189	8	IfStatement	false	待实测	无分项预算对象的 AI 城仍可按资源余额建造，跳过建设预算扣减。
+src/chains/economy.js	1210	8	IfStatement	false	待实测	实际运输返回零时，不写成功调粮提示。
+src/chains/economy.js	1237	27	ConditionalExpression	false	待实测	AI 太守评分的目标城无州映射时，无本地士族候选优势。
+src/chains/economy.js	1260	8	IfStatement	false	待实测	已任官职所属轨道无槽位表时跳过槽位扣减。
+src/chains/economy.js	1275	12	IfStatement	true	待实测	职级有空槽但该轨道没有可用官职定义时结束当级任命。
+src/chains/economy.js	1371	9	WhileStatement	false	待实测	道路广度搜索遍历完仍不可达时走无路径回退。
+src/chains/economy.js	1437	6	IfStatement	true	待实测	AI 首次签商约且旧档无商约数组时创建并写入双方。
+src/chains/economy.js	1452	52	IfStatement	false	待实测	商贸候选城没有静态定义时不收集其物产标签。
+src/chains/economy.js	1472	6	IfStatement	true	待实测	首笔外贸且旧档无冷却映射时初始化冷却表。
+src/chains/economy.js	1492	6	IfStatement	false	待实测	交易完成后查不到对应物产城时无侦察揭示。
+src/chains/economy.js	1528	6	IfStatement	true	待实测	未知城 ID 无静态地图定义时，贸易站标签返回 null。
+src/chains/economy.js	1585	6	IfStatement	true	待实测	旧档没有商约数组时清理函数在 filter 前返回。
+src/chains/economy.js	1642	6	IfStatement	true	待实测	玩家签第一份商约且无历史列表时创建数组并记账。
+src/chains/economy.js	1654	6	IfStatement	true	待实测	旧档缺商约数组时取消协议跳过搜索和移除。
+src/chains/economy.js	1718	6	IfStatement	true	疑似缺陷	未知兵役 ID 直接传给 setPolicy 时，查表早退前已保存字段并清除当前按钮高亮；正常 UI 的 ID 来自 POLICY。独立脚本已复现写入。
+src/chains/economy.js	1733	6	IfStatement	true	疑似缺陷	未知徭役 ID 直接传给 setCorvee 时查表早退前已保存字段；正常 UI 只生成 CORVEE 枚举 ID，AI 命令先验证 ID。独立脚本已复现写入。
+src/chains/economy.js	1770	38	IfStatement	true	待实测	势力或资源表不存在时材料支付检查返回否。
+src/chains/economy.js	1776	38	IfStatement	true	待实测	势力或资源表不存在时扣材料应无副作用。
+src/chains/economy.js	1808	7	IfStatement	true	待实测	AI 建筑的当前等级没有对应升级定义时返回失败且不扣资源。
+src/data/events.js	217	16	IfStatement	false	待实测	闲置武将安抚时个人忠诚条目缺失
+src/data/events.js	340	22	ConditionalExpression	false	受保护	功高震主由持军对象生成上下文，缺部队限残缺上下文
+src/data/events.js	349	18	IfStatement	false	待实测	已任职者获赐金时个人忠诚条目缺失
+src/data/events.js	356	18	IfStatement	false	待实测	无官者加封时个人忠诚条目缺失
+src/data/events.js	366	16	IfStatement	false	受保护	召回入口取在队将领，缺少绑定部队需破坏上下文
+src/data/events.js	372	45	IfStatement	true	受保护	正常城市从剧本地图生成，召回搜索遇缺失地图定义时跳过
+src/data/events.js	376	18	IfStatement	false	待实测	召回时找不到通往己城的路径，需核查士气和状态
+src/data/events.js	411	12	IfStatement	true	待实测	举荐时在野武将元数据没有关系项
+src/data/events.js	559	14	ConditionalExpression	false	待实测	无可用本地人选且外交倾向不超过0.6时接受献策
+src/data/events.js	573	12	IfStatement	true	受保护	派系影响在政治链从派系定义初始化，缺项会跳过
+src/data/events.js	582	12	IfStatement	false	待实测	派系施压时不足三名无官候选人，检查后续派系
+src/data/events.js	650	18	IfStatement	false	待实测	集体封官时寒门武将忠诚缺失
+src/data/events.js	655	44	IfStatement	false	受保护	批量职位不足时按钮禁用，需区分旧上下文
+src/data/events.js	668	18	IfStatement	false	待实测	单人封赏时寒门武将忠诚缺失
+src/data/events.js	672	18	IfStatement	false	受保护	单人职位不可用时选项受限，需区分旧上下文
+src/data/events.js	695	20	IfStatement	false	待实测	压制派系时寒门武将忠诚缺失
+src/data/events.js	696	20	IfStatement	true	待实测	压制派系且有寒门成员，忠诚累计表已初始化
+src/data/events.js	753	16	IfStatement	false	待实测	寒门破格提拔时申诉者忠诚缺项
+src/data/events.js	754	16	IfStatement	false	待实测	申诉者加忠时缺累计表
+src/data/events.js	759	20	IfStatement	false	待实测	寒门群体加忠时缺累计表
+src/data/events.js	956	18	IfStatement	false	待实测	铜雀台建成时有非君主武将缺忠诚值
+src/data/events.js	957	18	IfStatement	false	待实测	铜雀台加忠时累计表缺失
+src/data/events.js	985	10	IfStatement	true	待实测	蜀有汉中但诸葛亮未任丞相
+src/data/events.js	1016	20	IfStatement	false	待实测	同意北伐时有立场加成但缺累计表
+src/data/events.js	1023	16	IfStatement	false	待实测	暂缓北伐时诸葛亮缺忠诚值
+src/data/events.js	1024	16	IfStatement	false	待实测	暂缓北伐时诸葛亮缺累计表
+src/data/events.js	1036	20	IfStatement	false	待实测	暂缓北伐时有立场变化但缺累计表
+src/data/events.js	1138	25	ConditionalExpression	false	待实测	山地伏击应使用山地文案
+src/data/events.js	1314	16	IfStatement	false	待实测	背盟时正向外交记录缺失
+src/data/events.js	1315	16	IfStatement	false	待实测	背盟时反向外交记录缺失
+src/data/events.js	1319	18	IfStatement	false	待实测	背盟后反向记录缺失，无法记背叛标记
+src/data/events.js	1321	18	IfStatement	false	受保护	使者事件来自剧本势力，非剧本发起人不分派背盟反馈
+src/data/events.js	1335	16	IfStatement	false	受保护	使者事件来自剧本势力，非剧本发起人不分派宣战反馈
+src/data/events.js	1424	10	IfStatement	true	待实测	三分天下只对玩家触发，检查非玩家势力
+src/data/events.js	1457	18	IfStatement	false	待实测	休兵时正向关系或好感缺失
+src/data/events.js	1460	20	IfStatement	false	待实测	休兵时反向关系缺失
+src/data/events.js	1465	18	IfStatement	false	待实测	休兵不提升剧本外势力的城池民心
+src/data/events.js	1471	18	IfStatement	false	待实测	休兵不提升剧本外部队士气
+src/data/events.js	1494	10	IfStatement	true	待实测	名士到访遇无城势力
+src/data/events.js	1498	10	IfStatement	true	受保护	名士到访选中无地图定义的城市，正常剧本城市有定义
+src/data/events.js	1536	16	IfStatement	true	待实测	赠礼送行时信誉表未初始化
+src/data/events.js	1588	16	IfStatement	true	待实测	拒绝流民时信誉表未初始化
+src/data/events.js	1634	25	ConditionalExpression	false	受保护	丰收城市由剧本生成，地图定义缺失时周边军队为空
+src/data/events.js	1756	16	IfStatement	false	待实测	武将比试训话时甲缺个人忠诚
+src/data/events.js	1757	16	IfStatement	false	待实测	武将比试训话时乙缺个人忠诚
+src/data/events.js	1758	16	IfStatement	false	待实测	武将训话时忠诚累计表未初始化
+src/data/events.js	1913	18	IfStatement	false	待实测	檄文失败时执笔者缺忠诚项
+src/data/events.js	1922	16	IfStatement	false	待实测	拒发檄文时执笔者缺忠诚项
+src/data/events.js	1946	12	IfStatement	true	待实测	莽撞者驻防部队未落在城格
+src/data/events.js	1947	35	IfStatement	false	待实测	驻防部队中有未指派武将的分队
+src/data/events.js	1982	16	IfStatement	false	受保护	赔偿选项依赖有效势力且需足额，缺势力不能正常付款
+src/data/events.js	1984	16	IfStatement	false	受保护	赔偿目标城市消失时由队列校验阻断
+src/data/events.js	1985	16	IfStatement	false	待实测	赔偿扣忠时武将缺忠诚条目
+src/data/events.js	1986	16	IfStatement	false	待实测	赔偿扣忠时缺累计表
+src/data/events.js	1996	16	IfStatement	false	受保护	纵容目标城市消失时由队列校验阻断
+src/data/events.js	2000	16	IfStatement	false	待实测	纵容加忠时武将缺忠诚条目
+src/data/events.js	2001	16	IfStatement	false	待实测	纵容加忠时缺累计表
+src/data/events.js	2063	20	IfStatement	true	待实测	接受劝进时首个匹配者尊汉且缺派系修正表
+src/data/events.js	2085	20	IfStatement	true	待实测	拒绝劝进时首个匹配者割据且缺派系修正表
+src/data/events.js	2129	20	IfStatement	true	待实测	还政时首个匹配者尊汉且缺派系修正表
+src/data/events.js	2292	10	IfStatement	true	待实测	叛军不得触发水淹围城
+src/data/events.js	2298	12	IfStatement	true	待实测	水淹围城遇失效围城目标，跳过并继续搜索
+src/data/events.js	2325	16	IfStatement	true	受保护	水淹选择缺城时早退，正常队列会复查目标
+src/data/events.js	2330	16	IfStatement	true	待实测	水淹扣信誉时缺信誉表
+src/chains/event.js	197	20	ConditionalExpression	false	受保护	叛乱城市缺地图定义时没有相邻出生格，正常剧本有定义
+src/chains/event.js	270	53	ConditionalExpression	false	受保护	驱逐查询候选城缺地图定义，正常剧本有定义
+src/chains/event.js	276	10	IfStatement	false	受保护	驱逐起点或终点缺地图定义，正常剧本有定义
+src/chains/event.js	278	12	IfStatement	false	待实测	驱逐到异城时寻路失败，检查回退
+src/chains/military.js	280	10	ConditionalExpression	false	待实测	条目合计为零时将重编基准降为1级，核对空池或耗尽条目是否能传入。
+src/chains/military.js	314	6	IfStatement	true	待实测	无城市时初始等级取5，核查非城市征募调用。
+src/chains/military.js	334	6	IfStatement	true	待实测	零或负经验直接返回0，单位经验及等级应保留。
+src/chains/military.js	355	6	IfStatement	true	待实测	报告为空时不遍历参战者，比对经验无变化。
+src/chains/military.js	376	8	IfStatement	true	待实测	胜败方缺失势力时给该方空参战列表，适合检查报告兼容。
+src/chains/military.js	395	13	IfStatement	false	待实测	不识别的报告类型应如何计经验需核对报告协议。
+src/chains/military.js	473	6	IfStatement	true	待实测	城市或势力不存在时招募成本为0，核查调用入口是否拒绝结算。
+src/chains/military.js	499	7	IfStatement	true	待实测	势力尚未初始化科技集合时，可研究列表为空。
+src/chains/military.js	541	11	IfStatement	true	待实测	道路邻接有节点但局内无对应城时跳过，检查剧本裁剪。
+src/chains/military.js	543	11	IfStatement	true	受保护	BFS已以所有同势力城市为种子并同步加入visited，同势力邻居会在取城前被跳过。
+src/chains/military.js	565	11	IfStatement	true	待实测	叛军二次穿透遇缺失的局内城市不会将其纳入前线。
+src/chains/military.js	656	7	IfStatement	true	待实测	自身威胁计0，适合核查直接查询与矩阵结果一致。
+src/chains/military.js	663	12	IfStatement	true	待实测	停战以边境兵力异常调整意图，检查外交变更后威胁。
+src/chains/military.js	679	9	IfStatement	false	待实测	无势力雾图时统计所有敌军，核对旧存档或无雾场景。
+src/chains/military.js	696	9	IfStatement	true	待实测	己方前线城市缺地图定义时不累计该城兵力缺口，检查地图与存档一致性。
+src/chains/military.js	709	11	IfStatement	true	待实测	敌属邻城缺地图坐标时不累计相应敌军，检查剧本城市完整性。
+src/chains/military.js	744	9	IfStatement	true	待实测	部署异常计算遇前线城市无坐标时跳过，核查缺失坐标的降级。
+src/chains/military.js	763	7	IfStatement	true	待实测	无该势力时返回空矩阵，部署比例维持1。
+src/chains/military.js	796	9	IfStatement	false	待实测	标脏枚举的剧本势力可能与局内势力不一致，检查缺失势力安全跳过。
+src/chains/military.js	806	7	IfStatement	true	待实测	缺城市地图定义时评分为0，不进入估算。
+src/chains/military.js	837	7	IfStatement	true	待实测	攻城估算缺目标城时直接给零胜率。
+src/chains/military.js	857	7	IfStatement	true	待实测	双方攻势均为零时约定胜率为0.5，检查空攻城输入。
+src/chains/military.js	880	7	IfStatement	true	待实测	无势力记录时返回需要复审，后续选择应安全返回。
+src/chains/military.js	939	7	IfStatement	true	待实测	无威胁部队时防御姿态退回驻守。
+src/chains/military.js	995	22	ConditionalExpression	true	受保护	_aiChooseDefensePosture仅使用_aiFindAmbushHex返回的地块；后者只允许评分表中的森林、丘陵和山地，其余地形score<=0即跳过。
+src/chains/military.js	995	69	ConditionalExpression	true	受保护	_aiChooseDefensePosture仅使用_aiFindAmbushHex返回的地块；后者只允许评分表中的森林、丘陵和山地，其余地形score<=0即跳过。
+src/chains/military.js	996	22	ConditionalExpression	true	受保护	_aiChooseDefensePosture仅使用_aiFindAmbushHex返回的地块；后者只允许评分表中的森林、丘陵和山地，其余地形score<=0即跳过。
+src/chains/military.js	996	69	ConditionalExpression	true	受保护	_aiChooseDefensePosture仅使用_aiFindAmbushHex返回的地块；后者只允许评分表中的森林、丘陵和山地，其余地形score<=0即跳过。
+src/chains/military.js	1049	7	IfStatement	true	待实测	有目标ID但无地图定义时不能算伏击点，返回空。
+src/chains/military.js	1080	9	IfStatement	true	待实测	伏击候选为非本方城格时，候选被排除。
+src/chains/military.js	1102	7	IfStatement	true	待实测	防守调度无势力记录就退出，保留既有部队。
+src/chains/military.js	1119	9	IfStatement	true	待实测	回防目标仍属己方但地图没有定义时清除目标与角色。
+src/chains/military.js	1165	8	IfStatement	true	待实测	敌军所在格的己方领土城缺地图定义时不生成入侵条目。
+src/chains/military.js	1174	8	IfStatement	true	待实测	入侵按领土城归组后再次验证当前城归属，核查缓存与占领时序。
+src/chains/military.js	1176	8	IfStatement	true	受保护	入侵记录只在1165通过同一CITY_MAP查询后入组，此段同步执行期间没有修改地图定义。
+src/chains/military.js	1213	50	ConditionalExpression	true	待实测	城内回防部队就地落在森林伏击点时应清路径、有林地日志。
+src/chains/military.js	1216	17	IfStatement	false	待实测	防守伏击点超过一步且找路失败时不派发远程伏击路径。
+src/chains/military.js	1227	15	IfStatement	false	待实测	选择城外扎营但资源复查不足时不得扣成负数或进入扎营。
+src/chains/military.js	1366	7	IfStatement	true	待实测	无势力记录时不建立作战计划。
+src/chains/military.js	1386	9	IfStatement	true	待实测	兵力尚未达到集结门槛的部队不得用于进攻分配。
+src/chains/military.js	1392	13	IfStatement	false	待实测	无雾图时，停驻进攻部队直接按实际邻敌判断是否可重分配。
+src/chains/military.js	1489	11	IfStatement	true	受保护	BFS仅在G.cities邻居记录存在时加入其ID，选择阶段紧接着同步映射同一状态。
+src/chains/military.js	1491	11	IfStatement	false	待实测	无雾图时前线城不会受探索门槛过滤。
+src/chains/military.js	1493	13	IfStatement	false	待实测	无地图定义的城在有雾下跳过坐标检查，核对后续评分是否归零。
+src/chains/military.js	1509	13	IfStatement	false	待实测	无可选进攻目标且身在外城时尝试回城，无路径不得下发错误路径。
+src/chains/military.js	1524	9	IfStatement	true	待实测	空attackPool由前置return阻断；有局内城但无CITY_MAP坐标且仍入评分时，以基础分0降级。
+src/chains/military.js	1541	9	IfStatement	true	待实测	目标分数为零或索引超出时结束分配，核对最大目标数与实有目标数。
+src/chains/military.js	1548	9	IfStatement	true	受保护	缺CITY_MAP的目标由_aiScoreTarget返回0，队列在分配前依1541退出。
+src/chains/military.js	1571	11	IfStatement	true	待实测	五支仍不能达到估算胜率门槛时停止向同城增派。
+src/chains/military.js	1575	9	IfStatement	true	受保护	空候选在循环前break，非空候选的第一步必推入一支部队。
+src/chains/military.js	1605	7	IfStatement	true	待实测	无势力记录不执行已有命令。
+src/chains/military.js	1666	9	IfStatement	true	待实测	进攻订单目标是敌城但无地图坐标时不发命令，核查异常存档残留。
+src/chains/military.js	1709	13	IfStatement	true	受保护	attackUnits的入口过滤要求_aiRole等于attack，至该判断无角色改写。
+src/chains/military.js	1734	13	IfStatement	false	受保护	nearbyEnemies先限定非空且距离不大于4，同步排序后的首项满足该条件。
+src/chains/military.js	1736	15	IfStatement	false	待实测	两至四格的邻敌没有可行路径时不发追敌步进，核对是否转向目标路径。
+src/chains/military.js	1800	9	IfStatement	true	待实测	停驻进攻部队指向没有地图定义的目标时不判攻城距离。
+src/chains/military.js	1817	13	IfStatement	false	待实测	发现接触敌军但战斗参战收集为空时不估算或发起野战。
+src/chains/military.js	1867	9	IfStatement	true	待实测	回防有效城市缺坐标时不执行回防指令。
+src/chains/military.js	1908	13	IfStatement	true	待实测	回防伏击目的地在一步内时直接改变坐标并清除路径。
+src/chains/military.js	1914	44	ConditionalExpression	false	待实测	回防就地伏击需区分林地与丘陵日志，分别检查实际站位。
+src/chains/military.js	1914	44	ConditionalExpression	true	待实测	回防就地伏击需区分林地与丘陵日志，分别检查实际站位。
+src/chains/military.js	1918	15	IfStatement	false	待实测	回防远程伏击找路失败时不登记无效伏击路线。
+src/chains/military.js	1931	13	IfStatement	false	待实测	多队同旬扎营，先到队伍扣费后余额不足的后队不得扎营。
+src/chains/military.js	2004	7	IfStatement	true	待实测	攻城目标缺地图坐标时退出，不进入野战估算。
+src/chains/military.js	2032	11	IfStatement	true	待实测	野战预估失败且无旧计时，写当前旬开始等援计时。
+src/chains/military.js	2049	7	IfStatement	false	受保护	唯一两个生产调用均来自aiExecuteOrders：第一处入口仅选halt/garrison，距目标一格时调用后立即返回；第二处仅选halt。可直接调用验证防御性幂等。
+src/chains/military.js	2051	8	IfStatement	true	待实测	水上部队通过胜率估算后仍禁止设围城状态。
+src/chains/military.js	2077	9	IfStatement	true	待实测	己方城缺地图定义时不会成为主动解围候选。
+src/chains/military.js	2089	9	IfStatement	true	受保护	besiegedCities过滤已经要求同一CITY_MAP项存在，循环间仅战斗更新局内城而不改静态地图。
+src/chains/military.js	2105	9	IfStatement	true	待实测	围城判定可含目标一致但死兵或远距部队，搜集两格内有效敌军可能为空。
+src/chains/military.js	2220	8	IfStatement	true	受保护	当前部队通过G.units.includes以及siege状态和目标检查，因此下方同步筛选至少纳入该队。
+src/chains/military.js	2256	35	IfStatement	true	待实测	缺失势力时不执行残兵和欠饷裁军。
+src/chains/military.js	2291	8	IfStatement	true	待实测	连续欠饷达阈值但金钱恢复到工资缓冲时，停止继续裁军。
+src/chains/military.js	2297	10	IfStatement	false	待实测	高等级部队没有可驻屯城市时改走裁军，检查武将与部曲记录。
+src/chains/military.js	2302	14	IfStatement	true	待实测	混合部队中已经为零的分队不得写入屯兵池。
+src/chains/military.js	2308	14	IfStatement	false	待实测	武将无部曲时只保留通用辅兵条目。
+src/chains/military.js	2338	6	IfStatement	false	待实测	欠饷但缓冲足够而未裁任何部队时保留部队集合。
+src/chains/military.js	2359	8	IfStatement	true	受保护	同一队此前用getUnitAtCity过滤驻扎于己城，循环补编只改兵力不改坐标与归属。
+src/chains/military.js	2402	10	IfStatement	true	待实测	扩编计划超过当地首批集结量时记录待集结目标及已集结数。
+src/chains/military.js	2441	8	IfStatement	true	受保护	同一队此前用getUnitAtCity过滤驻扎于己城，候选循环无改动坐标和归属。
+src/chains/military.js	2443	8	IfStatement	true	待实测	已达总编制上限时，即使分队数未满也禁止增编。
+src/chains/military.js	2447	8	IfStatement	true	待实测	距总上限不足500兵时禁止新增极小分队。
+src/chains/military.js	2451	8	IfStatement	true	受保护	函数开头排除空availableGens，唯一删除发生在本次成功增编后且随即return。
+src/chains/military.js	2463	8	IfStatement	true	受保护	TROOP_TYPES包含非精锐且ID不等于siege的轻步兵，首筛始终允许且次筛对非精锐直接返回true。
+src/chains/military.js	2513	8	IfStatement	false	待实测	城市集结速率达到新增分队规模时一次补齐，不留下集结目标。
+src/chains/military.js	2525	8	IfStatement	false	受保护	gen来自同一availableGens浅拷贝排序，查找前该局部数组未被修改。
+src/chains/military.js	2534	6	IfStatement	true	待实测	无势力记录时不得征募。
+src/chains/military.js	2543	6	IfStatement	true	待实测	已达到战场绝对队数上限时，无论供需与预算均不得征募。
+src/chains/military.js	2565	8	IfStatement	true	待实测	守城订单找不到地图定义时忽略该项需求。
+src/chains/military.js	2595	10	IfStatement	true	受保护	进入函数已拒绝空availableGens；重编池循环找将只读取该数组，首次成功重编立即return。
+src/chains/military.js	2596	10	IfStatement	true	受保护	函数入口已拒绝拥有MAX_FIELD_UNITS_ABS支队伍的势力；池循环在首次G.units.push后直接return，无法继续迭代到第二城。
+src/chains/military.js	2598	10	IfStatement	true	待实测	城市只含未来就绪条目时跳过该池，而不提前提取。
+src/chains/military.js	2620	12	IfStatement	false	受保护	gen 来自同一 availableGens.find，查找与 findIndex 间无列表修改。
+src/chains/military.js	2622	10	IfStatement	true	受保护	进入重编循环首先检查 availableGens 非空；部曲分支同时写入 gen 和 mainEntry，通用分支在条目非空后才 shift。
+src/chains/military.js	2625	10	IfStatement	true	受保护	createUnit 收到有效参数后直接返回 unit，函数内无空值返回路径。
+src/chains/military.js	2656	6	IfStatement	true	受保护	常规征兵在重编前已筛除空 availableGens；重编正常消耗将领即 return，2625 的 createUnit 空返回也没有生产路径。
+src/chains/military.js	2695	6	IfStatement	true	受保护	同势力且本旬未征兵的 myCities 为空会在排序之前返回，排序比较器不删除元素。
+src/chains/military.js	2729	8	IfStatement	true	受保护	常规征兵的 gens 从已判定存在的 mainGen 和经条件加入的副将构成。
+src/chains/military.js	2762	6	IfStatement	true	待实测	组合得分搜索无更新时检查扣费前直接退出，例如兵种适性数据异常。
+src/chains/military.js	2824	6	IfStatement	true	待实测	旧档部队仍在而对应势力记录缺失时验证驻扎处理早退。
+src/chains/military.js	3068	10	IfStatement	true	受保护	正常入口 calcUnitAP 总给 applySkills 传入 {unit}，且先读取 unit.squads，无空 unit 能进入该钩子。
+src/chains/military.js	3093	11	IfStatement	true	待设计	仓内 applySkills 的效果定义没有生产 flatATK；当前仅初始化和累加。
+src/chains/military.js	3095	11	IfStatement	true	待设计	仓内 applySkills 的效果定义没有生产 flatDEF；当前仅初始化和累加。
+src/chains/military.js	3098	11	IfStatement	true	待设计	仓内 applySkills 的效果定义没有生产 multAP；曹休效果使用 flatAP。
+src/chains/military.js	3160	15	IfStatement	false	待实测	已有指挥官、且后续多标签无勇将或军师时验证回退到首标签。
+src/chains/military.js	3172	15	ConditionalExpression	false	待实测	无出生城市参数下建立部队，检查 cityToGrid 默认格与空 movePath 是否一致。
+src/chains/military.js	3213	10	IfStatement	true	待实测	旬末执行保存路径时下一格地形变为不可通行，验证清走格路径。
+src/chains/military.js	3292	18	IfStatement	false	待实测	行军最后一格为友军占位且无 nextNext，检查不能穿越至无后继。
+src/chains/military.js	3356	15	IfStatement	true	待实测	完成友军格穿越后当旬耗尽AP，验证临时停止且留待续走。
+src/chains/military.js	3495	8	IfStatement	true	待实测	野外无法求得 nodeId 时检查城市抵达处理空返回。
+src/chains/military.js	3590	11	IfStatement	true	受保护	hexNeighbors 在 map.js 216–217 仅返回 0≤col<HEX_COLS、0≤row<HEX_ROWS 的邻格，供给搜索再检查属冗余防护。
+src/chains/military.js	3719	7	IfStatement	false	待实测	逃散量为向上取整的 maxTroops×10%；因此零逃散应使用空编制或 maxTroops 为0，不适用于正数小队。
+src/chains/military.js	3743	18	ConditionalExpression	false	待实测	断供城市无法选中时分配量为0，检查驻野军的粮食状态。
+src/chains/military.js	3844	12	IfStatement	false	待实测	欠饷5至9旬按 maxTroops 的5%向上取整；只有零编制等状态才能绕过兵数扣减。
+src/chains/military.js	4482	13	IfStatement	false	待实测	伏兵奇袭命中时绕过识破分支，验证战报和胜败路径一致。
+src/chains/military.js	4616	24	ConditionalExpression	false	受保护	resolveCampBattle 入口直接求 attackers[0].fac，只有存有首支攻方才能进入此地形赋值。
+src/chains/military.js	4632	28	ConditionalExpression	false	受保护	resolveCampBattle 入口直接求 attackers[0].fac，劫营地形赋值前未更换数组首项。
+src/chains/military.js	4724	26	ConditionalExpression	false	受保护	resolveCampBattle 入口直接求 attackers[0].fac，强攻地形赋值前未更换数组首项。
+src/chains/military.js	5102	14	IfStatement	false	待实测	张辽增益施加前小队已满士气，验证不会登记和扣回虚增量。
+src/chains/military.js	5184	23	ConditionalExpression	false	待实测	战败阵营初始兵力为0时损失比归0，检查是否可能触发忠诚事件。
+src/chains/military.js	5231	14	IfStatement	true	待实测	旧档缺 genWinCount，韩当水战获胜后初始化并登记一次。
+src/chains/military.js	5421	23	ConditionalExpression	false	受保护	calcUnitAP 空小队返回2，陆军基础AP最低2，曹休加1，水上走 NAVAL_AP，合法编制满行动力为正。
+src/chains/military.js	5466	23	ConditionalExpression	false	受保护	calcUnitAP 空小队返回2，陆军基础AP最低2，曹休加1，水上走 NAVAL_AP，合法编制满行动力为正。
+src/chains/military.js	5483	32	ConditionalExpression	false	受保护	calcPursuitLoss 在 fleeTroops<=0 时提前返回；其余情况下至少一支逃军参与，_fleeEffAP 最低返回1。
+src/chains/military.js	5528	25	ConditionalExpression	false	受保护	calcUnitAP 空小队返回2，陆军基础AP最低2，曹休加1，水上走 NAVAL_AP，合法编制满行动力为正。
+src/chains/military.js	5584	19	IfStatement	true	待实测	四周全为阻塞地或禁行水域可进入最终退路循环，但第一遍已穷尽同一组可通行地形，最终退路无格可选。
+src/chains/military.js	5589	16	IfStatement	false	受保护	突围标记使第一遍邻格扫描豁免堆叠且同时接受陆地和可用水格；只要存在可进入最终退路的格，第一遍已选 bestNb 或 landFallback。第一遍均为空时，第二遍和最终退路的地形门槛相同。
+src/chains/military.js	5589	16	IfStatement	true	待实测	四周全为阻塞地或禁行水域可进入最终退路，此时每个邻格都命中此 continue。
+src/chains/military.js	5591	16	IfStatement	false	受保护	突围标记使第一遍邻格扫描豁免堆叠且同时接受陆地和可用水格；只要存在可进入最终退路的格，第一遍已选 bestNb 或 landFallback。第一遍均为空时，第二遍和最终退路的地形门槛相同。
+src/chains/military.js	5591	16	IfStatement	true	疑似缺陷	敌城拒绝写在最终退路，但突围第一遍已优先选择任一可走陆格且不查敌城；独立 Chrome 复现确认仅有敌城许昌可走时撤退军停在许昌。
+src/chains/military.js	5592	26	ConditionalExpression	false	受保护	突围标记使第一遍邻格扫描豁免堆叠且同时接受陆地和可用水格；只要存在可进入最终退路的格，第一遍已选 bestNb 或 landFallback。第一遍均为空时，第二遍和最终退路的地形门槛相同。
+src/chains/military.js	5592	26	ConditionalExpression	true	受保护	突围标记使第一遍邻格扫描豁免堆叠且同时接受陆地和可用水格；只要存在可进入最终退路的格，第一遍已选 bestNb 或 landFallback。第一遍均为空时，第二遍和最终退路的地形门槛相同。
+src/chains/military.js	5593	16	IfStatement	false	受保护	突围标记使第一遍邻格扫描豁免堆叠且同时接受陆地和可用水格；只要存在可进入最终退路的格，第一遍已选 bestNb 或 landFallback。第一遍均为空时，第二遍和最终退路的地形门槛相同。
+src/chains/military.js	5593	16	IfStatement	true	受保护	突围标记使第一遍邻格扫描豁免堆叠且同时接受陆地和可用水格；只要存在可进入最终退路的格，第一遍已选 bestNb 或 landFallback。第一遍均为空时，第二遍和最终退路的地形门槛相同。
+src/chains/military.js	5595	14	IfStatement	false	待实测	四周全为阻塞地或禁行水域时最终退路没有候选，应停留原格。
+src/chains/military.js	5595	14	IfStatement	true	受保护	突围标记使第一遍邻格扫描豁免堆叠且同时接受陆地和可用水格；只要存在可进入最终退路的格，第一遍已选 bestNb 或 landFallback。第一遍均为空时，第二遍和最终退路的地形门槛相同。
+src/chains/military.js	5607	10	IfStatement	false	待实测	部分撤退追击中败军已归零时绕过按兵数比例分摊。
+src/chains/military.js	5698	8	IfStatement	true	待实测	待确认围城时守城势力已变，旧战斗确认应静默作废。
+src/chains/military.js	5707	8	IfStatement	false	待实测	确认围城后战斗返回空报告时，战报队列不新增。
+src/chains/military.js	5764	8	IfStatement	true	待实测	围城范围检查目标城市缺静态定义时忽略候选部队。
+src/chains/military.js	5946	8	IfStatement	true	待实测	徐盛守城效果写入报告前 skillLogs 缺失时初始化列表。
+src/chains/military.js	5951	8	IfStatement	true	待实测	文聘守荆州效果写入报告前 skillLogs 缺失时初始化列表。
+src/chains/military.js	5966	23	ConditionalExpression	false	待实测	守城虚拟驻军阵亡且找不到结算小队时回写驻军0。
+src/chains/military.js	6010	52	IfStatement	false	待实测	无武将名的参战小队不获攻城功绩，核对可支持的驻军构造。
+src/chains/military.js	6074	10	IfStatement	false	待实测	攻陷目标缺静态城市坐标时不写胜方部队坐标。
+src/chains/military.js	6129	18	ConditionalExpression	true	受保护	幸存攻军先逐支经过 doRetreat，函数对叛军及失败路径写 halt，普通路径也在尾部用落点重置状态。
+src/chains/military.js	6406	27	ConditionalExpression	true	待实测	双方均达成水战条件时跳过AI攻方挑战选择。
+src/chains/military.js	6478	70	ConditionalExpression	false	待实测	伏击战 report.ambushHit 为假时日志应记录伏兵被识破。
+src/chains/military.js	6818	8	IfStatement	false	待实测	宗主与附庸之间因联动交战时跳过直接外交扣分。
+src/chains/military.js	6837	10	IfStatement	false	待实测	背刺交战发生时缺反向外交条目，检查外交状态是否可对称修复。
+src/chains/military.js	6844	12	IfStatement	false	待实测	背刺交战缺反向条目时只标现存方向，并记录声望处罚。
+src/chains/military.js	6847	12	IfStatement	false	待实测	地图外势力背刺时不派发场景势力事件。
+src/chains/military.js	6859	10	IfStatement	false	待实测	地图外势力普通宣战时不派发场景势力事件。
+src/chains/military.js	6871	12	IfStatement	false	待实测	守方为附庸且其宗主的反向关系缺失，检查联动宣战扣分。
+src/chains/military.js	6881	10	IfStatement	false	待实测	攻方宗主与守方关系已敌对或无条目时不重新联动宣战。
+src/chains/military.js	6884	12	IfStatement	false	待实测	攻方宗主联动参战且守方向其反向关系缺失，检查扣分及敌对状态。
+src/chains/military.js	6899	23	ConditionalExpression	false	受保护	函数首段直接读 defenders[0].fac，空守方已在到达地形分支前退出或抛错，函数中间不更换该数组成员。
+src/chains/military.js	6900	50	ConditionalExpression	false	受保护	函数首段直接读 attackers[0].fac，空攻方已在到达地形分支前退出或抛错，函数中间不更换该数组成员。
+src/chains/military.js	6906	33	IfStatement	false	受保护	待结算的 besiegers 属于同一批 doRetreat(defenders,...)；撤退流程会退出 siege，随后清围城进度。
+src/chains/military.js	7149	10	IfStatement	false	待实测	战后补员实际恢复0时，本旬前后方储备均不扣减。
+src/chains/military.js	7195	8	IfStatement	false	待实测	部队无所属节点时预览移动，验证不进行城池围困门禁。
+src/chains/military.js	7204	6	IfStatement	true	待实测	玩家移动目标无法寻路时返回失败且保持原命令。
+src/chains/military.js	7263	6	IfStatement	true	待实测	玩家本旬AP已耗尽再度移动，应提示并拒绝新命令。
+src/chains/military.js	7280	8	IfStatement	true	待实测	即时移动预测阶段遇成本999的路径格，验证提前停止AP模拟。
+src/chains/military.js	7285	8	IfStatement	true	待实测	玩家行军模拟跨水陆分界时应耗尽本旬预测AP。
+src/chains/military.js	7333	8	IfStatement	true	待实测	玩家移动攻击围城军时遇缺静态城市定义，应排除该候选军队。
+src/chains/military.js	7454	8	IfStatement	true	待实测	战报仍排队且非快进，当前报告关闭后推进下一份报告。
+src/chains/military.js	7470	6	IfStatement	true	待实测	玩家营寨操作所属势力动态记录缺失，应提示异常且不扣费。
+src/chains/military.js	7543	245	ConditionalExpression	false	待实测	解散没有部曲的玩家军队时确认框仅显示常规提示。
+src/chains/military.js	7543	473	IfStatement	false	待实测	确认解散后若解散军并非当前选中军，保留当前选中军。
+src/chains/military.js	7572	7	IfStatement	true	待实测	AI移动命令指定静态 CITY_MAP 未知的城市时拒绝并保留原路径。
+src/chains/military.js	7575	7	IfStatement	true	待实测	AI移动命令指定合法但无路径的城市时拒绝并保留原路径。
+src/chains/military.js	7590	53	ConditionalExpression	false	受保护	MAX_FIELD_UNITS_ABS 在正常脚本加载中由常量声明，默认12仅供缺失脚本上下文。
+src/chains/military.js	7671	7	IfStatement	true	待实测	AI构筑营寨命令发现单位势力记录缺失时应返回失败且不扣费。
+src/chains/military.js	7744	6	IfStatement	true	待实测	屯田目的地无符合条件的大城时不能弹出城市选择。
+src/chains/military.js	7747	31	IfStatement	true	待实测	屯田选城内容生成时动态城市记录缺失，验证相关选项为空。
+src/chains/military.js	7749	16	ConditionalExpression	false	待实测	屯田目标缺静态地图定义时，选城预览距离回落0。
+src/chains/military.js	7775	14	ConditionalExpression	false	待实测	屯田执行时目标缺静态地图定义，验证即时到达回落行为。
+src/chains/general.js	264	6	IfStatement	true	受保护	S提前退出，正常适性 C/B/A 都列于阈值表；未知档只会被此处拒绝
+src/chains/general.js	270	8	IfStatement	false	受保护	阈值表只有 C/B/A，三项都在 APT_GRADES 且后面还有一档
+src/chains/general.js	283	47	ConditionalExpression	false	待实测	克隆没有 apt 字段的旧存档武将，确认不凭空生成适性
+src/chains/general.js	291	47	IfStatement	false	待实测	载入名册含无 name 条目时，重建索引不登记 undefined
+src/chains/general.js	293	46	IfStatement	false	待实测	载入待登场池含无 name 条目时，重建索引跳过空名
+src/chains/general.js	383	6	IfStatement	true	待实测	GEN_TAGS 已有州但没有士族州映射时，返回非本土
+src/chains/general.js	446	8	IfStatement	false	受保护	进入 noble 追加处之前 facs 只可能有 founding、royalty；降将与新附分支早退
+src/chains/general.js	457	8	IfStatement	false	受保护	士族派系追加前 facs 只可能有 founding、royalty、noble，gentryFac 值均以 gentry_ 开头
+src/chains/general.js	545	14	ConditionalExpression	false	待实测	_genInfluence 接到 FACTION_DEFS 未定义的派系标签时用 1.0，不放大也不缩小
+src/chains/general.js	620	10	IfStatement	false	待实测	旬处理读取有太守名字但无法关联现任非君主武将的城，跳过其高位计数
+src/chains/general.js	627	12	IfStatement	false	待实测	旬处理读取 tier<=2 但无法取得现役非君主派系的官职，跳过计数
+src/chains/general.js	764	15	IfStatement	false	待实测	触发不同于任命和此前分支的派系事件，确认未匹配 removePost 时不写凝聚修正
+src/chains/general.js	869	6	IfStatement	true	待实测	未初始化小传容器的旧状态调用 addGenChronicle 时应无操作
+src/chains/general.js	972	20	ConditionalExpression	false	待实测	尚有势力但名册暂时无君主时计算在野招募率，无魅力加成
+src/chains/general.js	1019	8	IfStatement	false	受保护	getGenMeta 对缺省元数据也返回空对象，招募此处总写忠诚且默认70
+src/chains/general.js	1020	8	IfStatement	false	待实测	无 loyaltyAccum 的旧状态招募，仅保存展示忠诚
+src/chains/general.js	1026	24	ConditionalExpression	false	待实测	招募回调势力状态存在但 getFactionDef 无定义时以 fid 写小传
+src/chains/general.js	1032	28	ConditionalExpression	false	待实测	有宗族元数据而招募方名册无君主时，小传不写宗亲
+src/chains/general.js	1045	12	IfStatement	false	受保护	士族小传的州映射值全部在本地字典内，clique 两个固定分支及中原兜底也在字典内
+src/chains/general.js	1053	10	IfStatement	false	待实测	招募 temperament 未设置或字典不认识的武将，小传省略性情
+src/chains/general.js	1054	25	ConditionalExpression	false	待实测	招募没有身份、出身、性情描述的武将，小传身份字段为空
+src/chains/general.js	1055	25	ConditionalExpression	false	待实测	招募没有籍贯的在野武将时，小传省略籍贯
+src/chains/general.js	1111	6	IfStatement	true	待实测	AI人才阶段传入已从 G.factions 移除的 fid，应在预算前结束
+src/chains/general.js	1141	8	IfStatement	true	受保护	getPoachableRecord(name,fid) 已拒绝无 GEN_MAP 项，读索引前没有状态变更
+src/chains/general.js	1189	8	IfStatement	true	待实测	AI挖角初次接手无 genOrigFac 的武将时，记录来源为原势力
+src/chains/general.js	1392	6	IfStatement	false	待实测	旧势力记录 ethos 缺省时，忠诚计算保留其他维度
+src/chains/general.js	1482	6	IfStatement	false	受保护	唯一能够绕过 penalty===0 早退的 battle_loss 分支同时给 msg 赋非空模板字符串
+src/chains/general.js	1504	8	IfStatement	false	受保护	进入 else 之前已同步判定同一 name 的 getWildGenDef 真值，中间无数据变更
+src/chains/general.js	1508	6	IfStatement	false	待实测	仍在野池名单内的武将因低忠诚离开名册时，保持名单唯一且不挤走旧条目
+src/chains/general.js	1514	6	IfStatement	false	待实测	无 recruitableGens 容器的低忠诚下野流程仍清除各任职
+src/chains/general.js	1521	6	IfStatement	false	待实测	无 genFactionMod 容器的低忠诚下野仍登记在野
+src/chains/general.js	1522	6	IfStatement	false	待实测	无 genFactionModLog 容器的低忠诚下野仍登记在野
+src/chains/general.js	1567	17	IfStatement	false	待实测	忠诚由存档带入非数值时，低于和高于挖角阈值都为假，核对是否残留记录
+src/chains/general.js	1569	12	IfStatement	true	待实测	武将曾入可挖池并恢复至阈值，确保记录清除
+src/chains/general.js	1622	23	ConditionalExpression	true	待实测	黄权挖角概率与同状态剔除 -20% 的基线比较
+src/chains/general.js	1641	6	IfStatement	true	待实测	玩家对现属己方的陈旧挖角记录尝试扣费，核对先前 getPoachableRecord 是否先过滤
+src/chains/general.js	1644	6	IfStatement	true	受保护	getPoachableRecord(name) 已要求 GEN_MAP[name] 存在，武将读取前只有己方早退
+src/chains/general.js	1706	6	IfStatement	true	待实测	清太守入口收到空名，应保持城市太守不变
+src/chains/general.js	1721	6	IfStatement	true	待实测	任命名单里的武将在展示忠诚表缺项时，预览增量为零
+src/chains/general.js	1726	6	IfStatement	true	待实测	任免对忠诚表缺项的武将不新增展示或累计忠诚
+src/chains/general.js	1728	6	IfStatement	false	待实测	任免时没有累计忠诚表，仅更新展示值
+src/chains/general.js	1762	8	IfStatement	false	待实测	中立无 fac 城进入 setPrefect 时是否写太守但跳过派系冲击
+src/chains/general.js	1769	10	IfStatement	false	受保护	cityFac 已存在且属于剧本，前置归属检查要求现役非君主；getGenFaction 对该类武将必给派系
+src/chains/general.js	1780	8	IfStatement	false	待实测	无剧本势力归属的城仍有旧太守时，卸任跳过派系冲击
+src/chains/general.js	1838	8	IfStatement	false	待实测	额外非剧本势力名册可设军师时验证跳过派系冲击
+src/chains/general.js	1840	10	IfStatement	false	待实测	当前君主经 setStrategist 归属检查能被任命时，getGenFaction 返回 null
+src/chains/general.js	1853	8	IfStatement	false	待实测	旧军师是君主或已离队者时，撤职无所属派系传播
+src/chains/general.js	1919	6	IfStatement	true	待实测	关系 -19 边界返回陌生
+src/chains/general.js	1921	6	IfStatement	false	待实测	关系 -75 边界进入宿敌而非反感
+src/chains/general.js	1934	6	IfStatement	true	待实测	单挑回调名字缺一方时，不写亲密度变化
+src/chains/general.js	1981	14	IfStatement	true	待实测	魏延同阵营战后遇鸽派武将，触发额外 -2 的亲密度变动
+src/chains/general.js	2063	21	ConditionalExpression	false	待实测	劝降方名册无君主时，魅力默认 60
+src/chains/general.js	2069	25	ConditionalExpression	false	待实测	劝降方名册无君主时，不计君主亲密度
+src/chains/general.js	2088	8	ConditionalExpression	true	待实测	黄权作俘虏时劝降率减20个百分点，考虑最终夹取
+src/chains/general.js	2115	10	IfStatement	false	受保护	同一个未变动名册先以 .some 验证名存在，紧接 .find 用相同名称谓词
+src/chains/general.js	2125	6	IfStatement	false	待实测	旧状态无挖角表但战死仍移除名册、分队和职位
+src/chains/general.js	2140	6	IfStatement	false	待实测	死者无小传条目时不生成死亡小传，但照常移除
+src/chains/general.js	2170	8	IfStatement	false	待实测	凶手姓名不属于任何当前势力时不登记势力血仇
+src/chains/general.js	2181	6	IfStatement	false	待实测	死亡结算缺 genNaturalDeathTurn 时仍从名册移除
+src/chains/general.js	2183	6	IfStatement	false	待实测	死亡结算缺 genFactionMod 时仍清理角色
+src/chains/general.js	2184	6	IfStatement	false	待实测	死亡结算缺 genFactionModLog 时仍清理角色
+src/chains/general.js	2192	6	IfStatement	true	待实测	最后一名君主阵亡后继任入口遇空名册，检查无继任与残余势力状态
+src/chains/general.js	2204	6	IfStatement	true	受保护	非空稠密武将名册经展开排序后 allByChar[0] 必为武将，作为宗亲与创始候选的最终兜底
+src/chains/general.js	2210	6	IfStatement	false	待实测	未初始化挖角表时继任完成，继任者忠诚100
+src/chains/general.js	2212	6	IfStatement	false	待实测	未初始化累积忠诚表时，继任者仅写展示100
+src/chains/general.js	2233	8	IfStatement	false	待实测	未初始化累积忠诚表时，其他武将仍承受继任波动
+src/chains/general.js	2244	6	IfStatement	false	待实测	无挖角表的旧状态归降仍清原势力职位
+src/chains/general.js	2255	8	IfStatement	true	待实测	劝降方势力有状态但缺少名册键，验证初始化并接收武将
+src/chains/general.js	2256	8	IfStatement	false	受保护	归降先按相同姓名同步清除所有名册，目标名册已清除或刚补空数组
+src/chains/general.js	2261	8	IfStatement	false	待实测	无累积忠诚表的旧状态归降，检查展示值范围
+src/chains/general.js	2281	8	IfStatement	true	待实测	归降前没有人物小传条目，归降应新建并写事件
+src/chains/general.js	2284	8	IfStatement	false	待实测	无功绩表的旧状态归降是否完成，原职位仍应清除
+src/chains/general.js	2289	8	IfStatement	false	待实测	无派系修正表的旧状态归降仍登记新归属
+src/chains/general.js	2290	8	IfStatement	false	待实测	无派系日志表的旧状态归降仍登记新归属
+src/chains/general.js	2324	8	IfStatement	false	待实测	易主释放时无挖角表，仍移除旧势力分队
+src/chains/general.js	2325	8	IfStatement	false	待实测	易主释放时无派系修正表，仍移除旧势力分队
+src/chains/general.js	2326	8	IfStatement	false	待实测	易主释放时无派系日志表，仍移除旧势力分队
+src/chains/general.js	2336	8	IfStatement	false	待实测	无原籍接收且已在野名单的获释武将，不重复加入
+src/chains/general.js	2353	6	IfStatement	false	待实测	无现任君主势力释放俘虏，跳过亲密度加成并照常安置
+src/chains/general.js	2438	6	IfStatement	true	待实测	典礼尚无事件登记簿时初始化并锁定本旬
+src/chains/general.js	2441	8	IfStatement	false	待实测	获选武将展示忠诚缺项时，典礼不凭空加10
+src/chains/general.js	2442	8	IfStatement	false	待实测	无累积忠诚表的旧状态举行典礼，展示忠诚和属性经验照常升级
+src/chains/general.js	2497	7	IfStatement	true	受保护	getPoachableRecord(genName,fid) 已要求 GEN_MAP[genName] 存在，读索引前没有状态变更
+src/chains/general.js	2555	8	IfStatement	true	待实测	阵容存在空分队槽时应被跳过，增幅不计该槽为武将
+src/chains/general.js	2560	13	IfStatement	false	受保护	getSquadClass 仅接纳当前 GEN_CLASS 列表标签，定义均为四合法标签，未知名字回退 warrior
+src/chains/general.js	2614	59	ConditionalExpression	true	待实测	单统帅与谋士同队的预览应显示计谋增幅与5%数值
+src/chains/general.js	2616	6	IfStatement	true	受保护	空阵容先返回；任一合法标签至少写士气、计谋、单挑或补给，多个统帅另写冲突提示

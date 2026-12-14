@@ -1,0 +1,213 @@
+'use strict';
+// Run from the game root: node --expose-internals tools/r39-coverage.cjs <r33 tree> <output prefix> <report dirs...>
+// R33 is a signed cumulative checkpoint. Invalidate modified functions, including nested callbacks.
+// Never merge captures from a different fingerprint or from unsuccessful cases.
+const fs = require('node:fs');
+const path = require('node:path');
+const { createHash } = require('node:crypto');
+const { deflateSync, inflateSync } = require('node:zlib');
+const assert = require('node:assert/strict');
+const { parse } = require('internal/deps/acorn/acorn/dist/acorn');
+const { JSDOM } = require('jsdom');
+const { instrument } = require('../tests/flow-instrument.cjs');
+const { versionFingerprint } = require('../tests/measure-source-coverage.cjs');
+const [oldRoot, prefix, ...runs] = process.argv.slice(2);
+const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+const sha = value => createHash('sha256').update(value).digest('hex');
+const prior = JSON.parse(read('docs/memory/2026-12-14-r33-coverage.json'));
+const entry = 'project_romance_v181.html';
+const core = f => /^src\/(chains\/\w+|data\/events|core\/(claude_ai|hubs|main|persist|scenario_accessors|tick))\.js$/.test(f);
+const fingerprint = versionFingerprint();
+assert.equal(prior.instrument, sha(read('tests/flow-instrument.cjs')));
+assert.equal(prior.node, process.version);
+const git = require('node:child_process').execFileSync;
+function verifySource(root,revision){
+  const paths = ['src',entry];
+  const args=['-c','safe.directory='+path.resolve(root).replaceAll('\\','/'),'-C',root];
+  git('git',[...args,'diff','--quiet',revision,'--',...paths]);
+}
+verifySource(oldRoot,prior.commit);
+verifySource('.','2ddc62e');
+const input = (dir,file) => read(path.join(dir,file));
+function inventory(root) {
+  const dom = new JSDOM(input(root,entry), {includeNodeLocations:true});
+  const points = [], inputs = [], sections = new Map(), functions = new Map();
+  function index(source, file, offset, label) {
+    const pos = node => [node.loc.start.line+offset, node.loc.start.column+1];
+    const ast = parse(source,{ecmaVersion:'latest', locations:true});
+    // Scope each event independently. Each changed event discards its prior callbacks.
+    const parts = ast.body.flatMap(n => n.declarations?.[0]?.id?.name === 'EVENT_DEFS'
+      ? n.declarations[0].init.elements : [n]);
+    const regions = [];
+    function walk(node, parent, owner) {
+      if (['ArrowFunctionExpression','FunctionExpression','FunctionDeclaration'].includes(node.type)) {
+        const method = parent?.type === 'MethodDefinition' ||
+          (parent?.type === 'Property' && (parent.method || parent.kind !== 'init'));
+        const [line,col] = pos(method ? parent : node);
+        const key = [file,line,col].join(':');
+        assert(!functions.has(key), key);
+        functions.set(key, {key, inline:file===entry, owner, start:node.start-owner.start, end:node.end-owner.start});
+      }
+      for (const value of Object.values(node)) {
+        if (Array.isArray(value)) { for (const child of value) if(child?.type) walk(child,node,owner); }
+        else if (value?.type) walk(value,node,owner);
+      }
+    }
+    const seen = new Map();
+    for (const part of parts) {
+      const hash = sha(source.slice(part.start,part.end));
+      const index = seen.get(hash)||0;
+      seen.set(hash,index+1);
+      const [line,column] = pos(part);
+      const region = {id:label+':'+hash+':'+index, start:part.start, line,column,
+        end:part.loc.end.line+offset, last:part.loc.end.column+1};
+      regions.push(region);
+      walk(part,null,region);
+    }
+    sections.set(label,regions);
+  }
+  let inline = 0;
+  for (const el of dom.window.document.scripts) {
+    const file = el.getAttribute('src');
+    if(!file) {
+      index(el.textContent,entry,dom.nodeLocation(el).startTag.endLine-1,'inline'+inline++);
+    } else if (/^src\/[^:]+\.js$/.test(file)) {
+      const source = input(root,file);
+      inputs.push([file,sha(source)]);
+      instrument(source,file,points);
+      index(source,file,0,file);
+    }
+  }
+  dom.window.close();
+  const ordinals = new Map();
+  function pointKey(p) {
+    const r = sections.get(p.file).find(s => (s.line<p.line || s.line===p.line && s.column<=p.column)
+      && (p.line<s.end || p.line===s.end && p.column<s.last));
+    // The EVENT_DEFS declaration itself is not an individual event.
+    if(!r) return null;
+    // Chained logical operators can share a start column; preserve instrumentation order.
+    const key = [r.id,p.line-r.line,p.column,p.kind,p.detail].join('|');
+    const ordinal = ordinals.get(key) || 0;
+    ordinals.set(key,ordinal+1);
+    return key+'|'+ordinal;
+  }
+  return {points,inputs,functions,keys:points.map(pointKey)};
+}
+const priorInv = inventory(oldRoot), now = inventory('.');
+assert.deepEqual(priorInv.inputs,prior.inputs);
+assert.equal(sha(JSON.stringify(priorInv.points)),prior.pointHash);
+assert.equal(priorInv.functions.size,4295);
+assert.deepEqual(now.inputs.map(x=>x[0]),prior.inputs.map(x=>x[0]));
+const then = inflateSync(Buffer.from(prior.hitsDeflateBase64,'base64'));
+assert.equal(then.length, prior.points);
+function summarize(inv,hits) {
+  const summary = {}, coreStats = {hit:0,total:0}, missing = ['文件\t行\t列\t判定\t未见结果\t核心'];
+  inv.points.forEach(({file,line,column,kind,detail},i) => {
+    const metric = summary[kind] ??= {hit:0,total:0};
+    const outcomes = ['caseEntry','line'].includes(kind) ? ['entered'] : ['false','true'];
+    outcomes.forEach((value,b) => {
+      const hit = (hits[i]>>b)&1;
+      metric.total++; metric.hit += hit;
+      if(kind!=='decision') return;
+      if(core(file)) { coreStats.total++; coreStats.hit+=hit; }
+      if(!hit) missing.push([file,line,column,detail,value,Number(core(file))].join('\t'));
+    });
+  });
+  return {summary,core:coreStats,missing:missing.join('\n')+'\n'};
+}
+const check = summarize(priorInv,then);
+assert.deepEqual(check.summary,prior.summary);
+assert.deepEqual(check.core,prior.core);
+assert.equal(check.missing.trim(),read('docs/memory/2026-12-14-r33-remaining.tsv').trim());
+const oldKeys = new Map();
+priorInv.keys.forEach((k,i)=>{if(k){assert(!oldKeys.has(k),k);oldKeys.set(k,i);}});
+const inherited = Buffer.from(now.keys.map(k=>oldKeys.has(k)?then[oldKeys.get(k)]:0));
+const fnKey = f => [f.owner.id,f.start,f.end].join(':');
+const oldFn = new Set([...priorInv.functions.values()].map(fnKey));
+const fresh = Buffer.alloc(now.points.length), entered = new Set(), flow = new Set(), v8 = new Set();
+for(const dir of runs) {
+  const report = JSON.parse(read(path.join(dir,'report.json')));
+  assert.equal(report.fingerprint,fingerprint,dir);
+  if(report.functions) {
+    assert.equal(report.functions.length,now.functions.size);
+    for(const run of report.runs) v8.add(run);
+    for(const fn of report.functions) {
+      const key = [fn.file,fn.line,fn.column].join(':');
+      assert(now.functions.has(key),key);
+      if(fn.counts.some(n=>n>0)) entered.add(key);
+    }
+    continue;
+  }
+  const batch = Buffer.alloc(fresh.length);
+  report.results.forEach((r,i)=>{
+    if(!r.passed) return;
+    flow.add(r.label);
+    const folder=path.join(dir,'case-'+i);
+    const captures=fs.readdirSync(folder).filter(f=>f.endsWith('.hits'));
+    assert.equal(captures.length,r.captures);
+    for(const name of captures) {
+      const bytes=fs.readFileSync(path.join(folder,name));
+      assert.equal(bytes.length,batch.length);
+      for(let j=0;j<bytes.length;j++) batch[j]|=bytes[j];
+    }
+  });
+  assert.deepEqual(summarize(now,batch).summary,report.summary);
+  for(let j=0;j<batch.length;j++) fresh[j]|=batch[j];
+}
+// Account for every R33 core miss, separately from the new denominator.
+const byKey = new Map(now.keys.map((key,i)=>[key,i]));
+const reviews = new Map(read('docs/memory/2026-12-14-r34-review.tsv').trimEnd().split('\n').slice(1).map(line=>{
+  const fields=line.split('\t');
+  return [fields.slice(0,5).join('\t'),fields[5]];
+}));
+const ledger = ['文件\t原行\t原列\t判定\t未见结果\t现行\t本轮结果\t初审'];
+const review = {};
+priorInv.points.forEach((p,i)=>{
+  if(p.kind!=='decision'||!core(p.file)) return;
+  for(const bit of [0,1]) {
+    if(then[i]&(1<<bit)) continue;
+    const j = byKey.get(priorInv.keys[i]);
+    const outcome = j===undefined ? '所在代码已变' : (fresh[j]&(1<<bit)) ? '命中' : '仍未见';
+    review[outcome]=(review[outcome]||0)+1;
+    const k = [p.file,p.line,p.column,p.detail,Boolean(bit)].join('\t');
+    assert(reviews.has(k),k);
+    ledger.push([k,now.points[j]?.line??'',outcome,reviews.get(k)].join('\t'));
+  }
+});
+assert.equal(ledger.length,578);
+const combined = inherited.map((value,i)=>value|fresh[i]);
+const {summary,core:coreStats,missing} = summarize(now,combined);
+const count = inline => {
+  const rows = [...now.functions.values()].filter(f=>f.inline===inline);
+  return {total:rows.length,fresh:rows.filter(f=>entered.has(f.key)).length,
+    missing:rows.filter(f=>!oldFn.has(fnKey(f))&&!entered.has(f.key)).map(f=>f.key)};
+};
+const direct = summarize(now,fresh);
+const evidence = {review, fresh:direct.summary, freshCore:direct.core, flow:flow.size,v8:v8.size, external:count(false),inline:count(true)};
+const expected = read('docs/memory/2026-12-14-r39-cases.txt').trim().split('\n');
+assert.equal(new Set(expected).size,101);
+const outstanding = expected.filter(t=>!flow.has(t)||!v8.has(t));
+const checkpoint = {version:1,commit:'2ddc62e',node:process.version,fields:prior.fields,base:prior.commit,fingerprint,
+  inputs:now.inputs,html:sha(read(entry)),instrument:prior.instrument,points:now.points.length,
+  pointHash:sha(JSON.stringify(now.points)),summary,core:coreStats,evidence,
+  hitsDeflateBase64:deflateSync(combined).toString('base64')};
+console.log(JSON.stringify({summary,core:coreStats,evidence,outstanding},null,2));
+if(process.env.R39_DIAGNOSTIC){
+  const lost = [];
+  now.points.forEach((p,i)=>{
+    if(!core(p.file)||inherited[i]||!['decision','line'].includes(p.kind))return;
+    const priorPoint = oldKeys.get(now.keys[i]);
+    if(priorPoint!==undefined || (combined[i] === (p.kind==='line'?1:3)))return;
+    lost.push([p.file,p.line,p.kind,p.detail,combined[i],read(p.file).split('\n')[p.line-1]?.trim()].join('\t'));
+  });
+  fs.writeFileSync(process.env.R39_DIAGNOSTIC,lost.join('\n')+'\n');
+}
+if (!outstanding.length && runs.length) {
+  assert.equal(flow.size,expected.length);
+  assert.equal(v8.size,expected.length);
+  assert.deepEqual(evidence.external.missing,[]);
+  assert.deepEqual(evidence.inline.missing,[]);
+  fs.writeFileSync(prefix+'-coverage.json',JSON.stringify(checkpoint,null,2)+'\n');
+  fs.writeFileSync(prefix+'-remaining.tsv',missing);
+  fs.writeFileSync(prefix+'-review.tsv',ledger.join('\n')+'\n');
+}
