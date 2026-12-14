@@ -1,6 +1,8 @@
 'use strict';
 // Run from the game root: node --expose-internals tools/r39-coverage.cjs <r33 tree> <output prefix> <report dirs...>
-// --round43 uses R39 as the reference for R43. --round46 uses R43 for R46.
+// --round43 uses R39 as the reference for R43. --round46 uses R43 for R46. --round50 uses R46 for R50.
+// --round50b rechecks the extra defender fix against the frozen R50 build.
+// --round50c adds boundary cases on the same game source with its own test fingerprint.
 // The prior round is a signed cumulative checkpoint. Invalidate modified functions, including nested callbacks.
 // Never merge captures from a different fingerprint or from unsuccessful cases.
 const fs = require('node:fs');
@@ -15,6 +17,9 @@ const { versionFingerprint } = require('../tests/measure-source-coverage.cjs');
 const rounds = {
   '--round43': ['r39','r43','680dd65',4301],
   '--round46': ['r43','r46','93d658b',4308],
+  '--round50': ['r46','r50','f02d324',4308],
+  '--round50b': ['r50','r50b','4546880',4313],
+  '--round50c': ['r50b','r50c','4546880',4313],
 };
 const checkpointArgs = Object.hasOwn(rounds, process.argv[2]) ? rounds[process.argv[2]] : null;
 const [from, to, gameCommit, expectedFunctions] = checkpointArgs || ['r33','r39','2ddc62e',4295];

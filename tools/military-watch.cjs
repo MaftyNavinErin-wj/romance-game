@@ -33,6 +33,7 @@ async function main() {
   });
   try {
     const calls = {}, observations = {};
+    const cities = w.eval('CITY_MAP');
     const summary = u => [u.id, u.fac, u.squads[0]?.genName, u.hq, u.hr, u.status, u.siegeTarget];
     function sample(label, ...units) {
       const entry = observations[label] ??= { count: 0, first: [G.turn, ...units.map(summary)] };
@@ -68,7 +69,16 @@ async function main() {
       const field = new Map();
       for (const u of G.units) {
         // Observations only. Breakout may legally overlap. Do not assume a design decision.
-        if (u.status === 'siege' && w.isUnitOnWater(u)) sample('waterSiege', u);
+        if (u.status === 'siege') {
+          if (w.isUnitOnWater(u)) sample('waterSiege', u);
+          const target = cities[u.siegeTarget];
+          if (!target || w.hexDist(u.hq, u.hr, target.q, target.r) !== 1) sample('offRingSiege', u);
+        }
+        if (u.status === 'march' && u.hexPath?.length) {
+          const first = u.hexPath[0];
+          const gap = w.hexDist(u.hq, u.hr, first.col, first.row);
+          if (gap !== 1) sample('disconnectedMarch', u);
+        }
         if (w.getUnitNodeId(u)) continue;
         const key = u.hq + ',' + u.hr;
         if (field.has(key)) sample('sharedField', field.get(key), u);
