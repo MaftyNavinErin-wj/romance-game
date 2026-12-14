@@ -5786,11 +5786,7 @@ function autoResolvePendingBattle(conf){
     // 快进处理确认前，城池可能已易主，排队的攻方也可能已败退。
     if(siegeCity.fac !== conf.siegeDefFac) return;
     const playerWasAttacker = conf.playerIsAttacker !== false;
-    const queuedAttackers = playerWasAttacker ? playerSide : enemySide;
-    const attackers = queuedAttackers.filter(u =>
-      G.units.includes(u) && getUnitTroops(u) > 0 && !u._retreatedThisTurn
-    );
-    if(!attackers.length) return;
+    const attackers = playerWasAttacker ? playerSide : enemySide;
     const defenders = playerWasAttacker ? enemySide : playerSide;
     const r = resolveSiegeBattle(attackers, defenders, siegeCity, nodeLabel);
     if(r){ r.playerWasAttacker = playerWasAttacker; _battleReports.push(r); }
@@ -6378,6 +6374,13 @@ function refreshBattleConfirm(conf) {
       conf.playerSide = conf.playerSide.filter(u => G.units.includes(u) &&
         isSiegeAssaultParticipant(u, leader.fac, city.id));
       if(!conf.playerSide.includes(leader)) return false;
+    } else {
+      // 接战触发的攻城也可能排队。坚守、出城、快进均只保留仍能参战的原攻方。
+      const side = conf.playerIsAttacker === false ? 'enemySide' : 'playerSide';
+      conf[side] = conf[side].filter(u =>
+        G.units.includes(u) && getUnitTroops(u) > 0 && !u._retreatedThisTurn
+      );
+      if(!conf[side].length) return false;
     }
     const defenders = G.units.filter(u => u.fac === city.fac && getUnitNodeId(u) === city.id && getUnitTroops(u) > 0);
     if(conf.playerIsAttacker === false) conf.playerSide = defenders;
