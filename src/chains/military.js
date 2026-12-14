@@ -6476,7 +6476,8 @@ function aiInitiateBattle(aggressorUnit, targetUnit = null) {
     const playerSide = playerIsAttacker ? attackers : defenders;
     const enemySide  = playerIsAttacker ? defenders : attackers;
     _pendingBattleConfirms.push({ playerSide, enemySide, nodeLabel, playerIsAttacker, namedBattle,
-      fieldAggressor: namedBattle ? null : aggressorUnit });
+      fieldAggressor: namedBattle ? null : aggressorUnit,
+      fieldContact: namedBattle || {attacker: aggressorUnit} });
   } else {
     // AI vs AI：叫阵（水战禁叫阵）
     let aiAiDuel = null;
@@ -6500,7 +6501,7 @@ function aiInitiateBattle(aggressorUnit, targetUnit = null) {
         }
       }
     }
-    _resolveBattleEngagement(attackers, defenders, nodeLabel, aiAiDuel, false, namedBattle);
+    _resolveBattleEngagement(attackers, defenders, nodeLabel, aiAiDuel, false, namedBattle || {attacker: aggressorUnit});
   }
   if(_pendingBattleConfirms.length && !_fastForward && (!namedBattle || !_currentBattleConfirm)) _showNextBattleConfirm();
   return true;
@@ -6881,6 +6882,13 @@ function _doRetreat2Hex(unit, enemies){
 // ── MIL7.d _resolveBattleEngagement (v181 L18420-L18629) ──
 // ════════════════════════════════════════════════════════════════════
 
+function fieldBattleTerrain(attackers, contact, naval) {
+  if (naval) return 'water';
+  // 陆战取发起者的位置，不能由列表中排在发起者前面的支援军改写。
+  const lead = contact?.attacker ?? attackers[0];
+  return lead ? getTerrainAt(lead.hq ?? 0, lead.hr ?? 0) : 'plain';
+}
+
 function isNavalEngagement(defenders, namedBattle) {
   // 点名的守军决定水陆，支援部队的排列不改变战斗类别。未点名时沿用结算的首队。
   return isUnitOnWater(namedBattle?.target ?? defenders[0]);
@@ -6976,9 +6984,8 @@ function _resolveBattleEngagement(attackers, defenders, nodeLabel, activeDuel, n
   const defRetreated = defRetResult.canRetreat && defenders.every(u=>u.fac!==G.playerFac);
 
   // 推断交战地形（取攻方当前位置）
-  const atkUnit = attackers[0];
   const _defOnWater = isNavalEngagement(defenders, namedBattle);
-  const battleTerrain = _defOnWater ? 'water' : (atkUnit ? getTerrainAt(atkUnit.hq??0, atkUnit.hr??0) : 'plain');
+  const battleTerrain = fieldBattleTerrain(attackers, namedBattle, _defOnWater);
 
   let report;
   if(defRetreated){
