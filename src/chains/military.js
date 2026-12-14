@@ -1730,7 +1730,7 @@ function aiExecuteOrders(fid) {
           unitsContact(unit, eu)
         );
         if (contactEnemy) {
-          aiInitiateBattle(unit);
+          aiInitiateBattle(unit, null, nearbyEnemies);
           return; // 战斗已发起，不再发行军命令
         }
         // v111: 鹰派但不贴脸（2-4格距离）→ 主动走向最近敌军
@@ -1823,14 +1823,16 @@ function aiExecuteOrders(fid) {
     }
     // ★ v100: 被敌军阻挡而halt（有残留hexPath）→ 检查是否与敌军相邻并发起攻击
     if (unit.hexPath && unit.hexPath.length > 0) {
-      const contactEnemy = G.units.find(eu =>
+      const fog = G.fog?.[fid];
+      const contacts = G.units.filter(eu =>
         eu.fac !== fid && isHostile(fid, eu.fac) &&
         getUnitTroops(eu) > 0 &&
-        eu.status !== 'ambush' && unitsContact(unit, eu)
+        eu.status !== 'ambush' && unitsContact(unit, eu) &&
+        (!fog || (fog[hkey(eu.hq, eu.hr)] ?? 0) >= FOG_VISIBLE)
       );
-      if (contactEnemy) {
+      if (contacts.length) {
         // ★ v101 Bug3修复：用collectBattleSides收集实际参战双方再评估胜率
-        const sides = collectBattleSides(unit);
+        const sides = collectBattleSides(unit, null, G.units, contacts);
         const personality = getAiPersonality(fid);
         if (sides) {
           const wr = fuzzyEstimateWinRate(sides.attackers, sides.defenders, fid);
@@ -1838,7 +1840,7 @@ function aiExecuteOrders(fid) {
           const haltTurns = unit._aiHaltTurn ? (G.turn - unit._aiHaltTurn) : 0;
           const effThreshold = personality.atkThreshold * (haltTurns >= 5 ? 0.70 : 1.0);
           if (wr >= effThreshold) {
-            aiInitiateBattle(unit);
+            aiInitiateBattle(unit, null, contacts);
             return;
           }
         }
@@ -1902,7 +1904,7 @@ function aiExecuteOrders(fid) {
       const wr = fuzzyEstimateWinRate(allDefenders, contactEnemies, fid);
       const personality = getAiPersonality(fid);
       if (wr >= personality.atkThreshold) {
-        aiInitiateBattle(unit);
+        aiInitiateBattle(unit, null, contactEnemies);
         return;
       }
     }
@@ -6260,13 +6262,14 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
 // 收集规则：
 //   守方 = 与发起者相邻的敌军 + 这些敌军各自1格内的同阵营友军（守方支援）
 //   攻方 = 与发起者相邻的友军（攻方支援）+ 与任一守方单位相邻的友军（围攻/夹击）
-function collectBattleSides(aggressorUnit, targetUnit = null, units = G.units) {
+function collectBattleSides(aggressorUnit, targetUnit = null, units = G.units, contacts = null) {
   const allUnits = units.filter(u => u.squads.some(s => s.troops > 0));
   const fid = aggressorUnit.fac;
 
   // 第一步：找与发起者直接接触的敌军（种子守方）
+  // AI 下令时只从当时可见的敌军中选交战对象；后续同阵营支援按原范围收集。
   const seedEnemies = allUnits.filter(u =>
-    (!targetUnit || u === targetUnit) &&
+    (!contacts || contacts.includes(u)) && (!targetUnit || u === targetUnit) &&
     u.fac !== fid &&
     isHostile(fid, u.fac) &&
     u.status !== 'ambush' &&
@@ -6335,10 +6338,10 @@ function collectPlayerContact(unit, target) {
   return sides;
 }
 
-function _prepareBattleEngagement(aggressorUnit, targetUnit = null) {
+function _prepareBattleEngagement(aggressorUnit, targetUnit = null, contacts = null) {
   if(!aggressorUnit || getUnitTroops(aggressorUnit) <= 0) return null;
 
-  const sides = collectBattleSides(aggressorUnit, targetUnit);
+  const sides = collectBattleSides(aggressorUnit, targetUnit, G.units, contacts);
   if(!sides) return null;
   const { attackers, defenders, defFac } = sides;
   // 营寨战只接收扎营的守军，点名的守军必须能进入实际战斗。
@@ -6416,8 +6419,8 @@ function refreshBattleConfirm(conf) {
       && getUnitNodeId(target) === conf.siegeCity.id));
 }
 
-function aiInitiateBattle(aggressorUnit, targetUnit = null) {
-  const engagement = _prepareBattleEngagement(aggressorUnit, targetUnit);
+function aiInitiateBattle(aggressorUnit, targetUnit = null, contacts = null) {
+  const engagement = _prepareBattleEngagement(aggressorUnit, targetUnit, contacts);
   if(!engagement) return false;
   const { attackers, defenders, defFac, atkNode, defNode, dedupKey } = engagement;
   const fid = aggressorUnit.fac;
