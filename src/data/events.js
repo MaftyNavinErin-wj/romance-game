@@ -1975,8 +1975,10 @@ const EVENT_DEFS = [
       const fid = ctx.fid;
       const name = ctx.genName;
       const cid = ctx.cityId;
+      const gold = G.factions[fid]?.res?.gold ?? 0;
       return [
-        { label:'① 严惩赔偿', desc:`金-200，${ctx.cityName}民心+3，${name}忠诚-5`,
+        { label:'① 严惩赔偿', desc:`金-200，${ctx.cityName}民心+3，${name}忠诚-5${gold<200?' ⚠金不足':''}`,
+          disabled: gold<200,
           effect(){
             const fac = G.factions[fid];
             if(fac) fac.res.gold = Math.max(0, (fac.res.gold||0) - 200);

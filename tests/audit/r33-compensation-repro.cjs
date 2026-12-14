@@ -32,16 +32,27 @@ const { launchGame } = require('../visual_common');
       const preview=await modal.innerText();
       assert.match(preview,/严惩赔偿/);
       const option=modal.locator('[onclick="resolveEventChoice(0)"]');
-      if(await option.count() && await option.isEnabled()) await option.click({timeout:3000});
+      assert.equal(preview.includes('金不足'),gold<200);
+      assert.equal(await option.evaluate(el=>getComputedStyle(el).pointerEvents==='none'),gold<200);
+      if(gold>=200) await option.click();
+      // The settlement entry must also reject direct retries and stale clicks.
+      await page.evaluate(()=>resolveEventChoice(0));
       const after=await page.evaluate(name=>[G.factions.wei.res.gold,G.cities.ye.morale,
         G.genLoyalty[name],G.loyaltyAccum[name],G._eventCooldown.reckless_trouble??null],who);
-      rows.push({who,gold,quoted:preview.includes('金-200'),after});
+      assert.match(preview,/金-200/);
+      rows.push({who,gold,after});
+      if(gold<200){
+        assert.equal(await page.evaluate(()=>G._pendingEvent?.def.id),'reckless_trouble');
+        await modal.locator('[onclick="resolveEventChoice(1)"]').click();
+        assert.deepEqual(await page.evaluate(n=>[G.factions.wei.res.gold,G.cities.ye.morale,G.genLoyalty[n],G._pendingEvent],who),
+          [gold,47,65,null]);
+      }
     }
     consoleCollector.assertClean();
     console.log(rows);
     assert.deepEqual(rows[0].after,[0,53,55,55,18]);
     for(const r of rows.slice(1)){
-      if(r.quoted) assert.deepEqual(r.after,[r.gold,50,60,60,null],
+      assert.deepEqual(r.after,[r.gold,50,60,60,null],
         'An advertised 200 gold settlement cannot grant full effects with insufficient funds');
     }
   } finally { await browser.close(); }
