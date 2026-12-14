@@ -91,7 +91,10 @@ function inspect(window, G) {
     if (unit.status === 'garrison') {
       const cityId = window.getUnitNodeId(unit);
       const city = G.cities[cityId];
-      if (city && city.fac !== unit.fac) {
+      if (!city) {
+        throw new Error('garrison outside city: ' + unit.id + ' (' + unit.fac + ') at ' + unit.hq + ',' + unit.hr);
+      }
+      if (city.fac !== unit.fac) {
         throw new Error('unit ' + unit.id + ' (' + unit.fac + ') garrisoned in ' + cityId + ' (' + city.fac + ')');
       }
     }
