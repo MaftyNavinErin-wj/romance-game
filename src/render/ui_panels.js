@@ -428,7 +428,7 @@ function _renderCityDetail(c){
   <div class="res-grid">
     <div class="ri" style="cursor:pointer" onclick="showBreakdown(event,'food','${city.id}')">
       <div class="ri-n">🌾 粮食 <span style="font-size:8px;color:rgba(92,74,50,.35)">▶</span></div>
-      <div class="ri-v">${fmt(prod.food)}</div>
+      <div class="ri-v">${fmt(getCityFoodProduction(city, prod.food))}</div>
       <div class="ri-d neg">消耗 -${fmt(Math.floor(costs.civil+costs.garrison))}</div>
     </div>
     <div class="ri" style="cursor:pointer" onclick="showBreakdown(event,'gold','${city.id}')">

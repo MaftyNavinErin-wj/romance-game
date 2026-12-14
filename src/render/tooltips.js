@@ -168,7 +168,7 @@ function showBreakdown(e, type, cityId){
     const netStr = netFood>=0?`+${fmt(Math.floor(netFood))}`:fmt(Math.floor(netFood));
     html = `<div class="bd-title">🏚 存粮状态 · 计算链</div>`;
     html += `<div class="bd-row"><span class="bd-label">当前存粮</span><span class="bd-val">${fmt(Math.floor(city.storage))} 石</span></div>`;
-    html += `<div class="bd-row"><span class="bd-label">产粮</span><span class="bd-val pos">+${fmt(prod.food)}/旬</span></div>`;
+    html += `<div class="bd-row"><span class="bd-label">产粮</span><span class="bd-val pos">+${fmt(getCityFoodProduction(city, prod.food))}/旬</span></div>`;
     html += `<div class="bd-row"><span class="bd-label">消耗（民+军）</span><span class="bd-val neg">-${fmt(Math.floor(costs.total))}/旬</span></div>`;
     html += `<div class="bd-row"><span class="bd-label">腐损（粮仓Lv${granLv}）</span><span class="bd-val neuc">-${(spoilRate*100).toFixed(1)}%/旬 ≈ ${fmt(Math.floor(city.storage*spoilRate))}</span></div>`;
     html += `<div class="bd-sep"></div>`;
