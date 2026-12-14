@@ -1278,15 +1278,14 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
             u.id !== unit.id && u.hq === next.col && u.hr === next.row && u.fac === unit.fac
           );
           if(isFriendly) {
-            const isLastStep = (i === walkPath.length - 1) && remainPath.length === 0;
-            if(isLastStep) {
-              // 终点被友军占→停在上一格
-              unit.hexPath = walkPath.slice(i).concat(remainPath);
-              unit.status = 'halt';
+            const pendingPath = walkPath.slice(i).concat(remainPath);
+            const stop = getFriendlyPassageStop(unit, pendingPath, unit._apRemaining, troopType, false);
+            if(stop) {
+              unit.hexPath = pendingPath;
+              unit.status = stop === 'wait' ? 'march' : 'halt';
               interrupted = true;
               break;
             }
-            // 非终点→穿越（继续走，不break）
           } else {
             // 非友军占位→堵住
             unit.hexPath = walkPath.slice(i).concat(remainPath);

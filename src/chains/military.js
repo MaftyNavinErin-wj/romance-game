@@ -3191,6 +3191,40 @@ function createUnit({fac, spawnCityId, squads}) {
 // ── MIL5 turn processor (v181 L10343-L11090) ──
 // ════════════════════════════════════════════════════════════════════
 
+function getMarchStepCost(unit, pos, troopType, fromWater, toWater, turnEnd){
+  const cost = getHexMoveCost(pos.col, pos.row, troopType, fromWater);
+  // SKILL_INLINE: guozhan_ap — 旬末邓艾裹毡，全地形AP消耗×0.85（水域除外）
+  if(turnEnd && unit.squads[0]?.genName === '邓艾' && !fromWater && !toWater && cost >= 1 && cost < 999){
+    return Math.max(1, Math.floor(cost * 0.85));
+  }
+  return cost;
+}
+
+// 先找能在本旬抵达的落脚格，再进入连续被友军占据的格子。
+function getFriendlyPassageStop(unit, path, ap, troopType, turnEnd){
+  let fromWater = isUnitOnWater(unit);
+  const isPlayerUnit = unit.fac === G.playerFac;
+  for(const pos of path){
+    const toWater = isWaterHex(pos.col, pos.row);
+    const cost = getMarchStepCost(unit, pos, troopType, fromWater, toWater, turnEnd);
+    if(cost >= 999) return 'blocked';
+    if(cost > ap) return 'wait';
+    const city = G.cities[HEX_CITY[hkey(pos.col, pos.row)]];
+    if(city && city.fac !== unit.fac && city.fac !== 'none') return 'blocked';
+    const occupants = G.units.filter(u => u !== unit && u.hq === pos.col && u.hr === pos.row);
+    const ownCity = city?.fac === unit.fac;
+    const visibleBlocker = occupants.some(u => u.fac !== unit.fac &&
+      (!isPlayerUnit || isUnitVisibleOnMap(u, G.fog?.[unit.fac])) &&
+      (!ownCity || (isHostile(unit.fac, u.fac) && (turnEnd || getUnitTroops(u) > 0))));
+    if(visibleBlocker) return 'blocked';
+    if(ownCity || !occupants.some(u => u.fac === unit.fac)) return null;
+    if(fromWater !== toWater) return 'wait';
+    ap -= cost;
+    fromWater = toWater;
+  }
+  return 'blocked';
+}
+
 function processUnitMovement(){
   G.units.forEach(unit=>{
     // ★ v99: 玩家部队已通过即时移动消耗AP，跳过旬末统一移动
@@ -3215,12 +3249,7 @@ function processUnitMovement(){
       const next = unit.hexPath[0];
       const _curOnWater = isWaterHex(unit.hq, unit.hr);
       const _nextIsWater = isWaterHex(next.col, next.row);
-      const rawCost = getHexMoveCost(next.col, next.row, troopType, _curOnWater);
-      // SKILL_INLINE: guozhan_ap — 邓艾裹毡：主将邓艾时全地形AP消耗×0.85（水域除外）
-      const useDengAiBonus = unit.squads[0]?.genName === '邓艾' && !_curOnWater && !_nextIsWater;
-      const cost = useDengAiBonus && rawCost >= 1 && rawCost < 999
-        ? Math.max(1, Math.floor(rawCost * 0.85))
-        : rawCost;
+      const cost = getMarchStepCost(unit, next, troopType, _curOnWater, _nextIsWater, true);
       if(cost >= 999) { unit.hexPath = []; break; } // 不可通行
 
       const nextKey = hkey(next.col, next.row);
@@ -3298,17 +3327,11 @@ function processUnitMovement(){
                 unit.status = 'halt';
                 break;
               }
-              // ★ v114: 穿越前检查AP是否够走过这格到下一格——不够就别进去
-              const nextNext = unit.hexPath[1]; // 穿越后的下一格
-              if(nextNext) {
-                const nnCost = getHexMoveCost(nextNext.col, nextNext.row, troopType);
-                if(ap < cost + nnCost) {
-                  // AP不够穿越+走下一格→停在当前格等下旬
-                  unit.status = 'halt';
-                  break;
-                }
+              const stop = getFriendlyPassageStop(unit, unit.hexPath, ap, troopType, true);
+              if(stop){
+                unit.status = stop === 'wait' ? 'march' : 'halt';
+                break;
               }
-              // AP够→允许穿越（继续走，不break）
             } else {
               // 敌方/中立占位→堵住
               unit.hexPath = [];
