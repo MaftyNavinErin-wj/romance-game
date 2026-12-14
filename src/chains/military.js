@@ -6322,7 +6322,18 @@ function collectPlayerContact(unit, target) {
   if (target.status === 'ambush' || !isHostile(unit.fac, target.fac) ||
       getUnitTroops(target) <= 0 || !unitsContact(unit, target)) return null;
   // 点名限制阵营，不丢掉发起者另一侧的同阵营守方支援。
-  return collectBattleSides(unit, null, G.units.filter(u => u.fac === unit.fac || u.fac === target.fac));
+  const forces = G.units.filter(u => u.fac === unit.fac || u.fac === target.fac);
+  const sides = collectBattleSides(unit, null, forces);
+  if(target.status !== 'camp' && sides?.defenders.some(u => u.status === 'camp')){
+    // 按点名交战规则复核：不能把点选的野战部队替换成另一支扎营部队。
+    const named = collectBattleSides(unit, target, forces);
+    if(!named || named.defenders.some(u => u.status === 'camp')){
+      return null;
+    }
+    // 另一侧的营寨不在点名守军的支援范围，保留其余普通援军。
+    return collectBattleSides(unit, null, forces.filter(u => u.fac !== target.fac || u.status !== 'camp'));
+  }
+  return sides;
 }
 
 function _prepareBattleEngagement(aggressorUnit, targetUnit = null) {

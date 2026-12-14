@@ -55,7 +55,10 @@ function _checkInstantBattleTrigger(playerUnit, targetUnitId = null){
   const target = targetUnitId === null ? null : G.units.find(u => u.id === targetUnitId);
   if (targetUnitId !== null && !target) return;
   const sides = collectPlayerContact(playerUnit, target);
-  if(!sides) return;
+  if(!sides){
+    if(target) showNotif('当前无法与所选部队交战', 'warn');
+    return;
+  }
   const { attackers: sideA, defenders: sideB } = sides;
   const nodeLabel = G.cities[getUnitNodeId(playerUnit)]?.name || '野外';
 
