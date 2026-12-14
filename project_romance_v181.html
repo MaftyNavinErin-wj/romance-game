@@ -1310,10 +1310,9 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
     // ★ v138: 水陆转换——入水或上岸时AP清零，本旬停止移动
     if(_imCurWater !== _imNextWater) {
       unit._apRemaining = 0;
-      if(i < walkPath.length - 1 || remainPath.length > 0) {
-        unit.hexPath = walkPath.slice(i + 1).concat(remainPath);
-        unit.status = 'march'; // 保留路径下旬继续
-      }
+      // 即使转换格就是终点，也要覆盖改令前的旧路线。下方另处理入城和中伏。
+      unit.hexPath = walkPath.slice(i + 1).concat(remainPath);
+      unit.status = unit.hexPath.length ? 'march' : 'halt';
       // 继续执行本格的渲染/迷雾/伏击检测，但循环结束后break
     }
 
