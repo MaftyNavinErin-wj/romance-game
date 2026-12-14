@@ -108,8 +108,8 @@ function showBreakdown(e, type, cityId){
   const farmLv = b.farm||0, irrLv = b.irr||0, mktLv = b.market||0;
   const granLv = b.granary||0;
   const spoilRate = SPOIL_RATES[granLv];
-  const effPop = city.pop*(city.popQuality/100);
-  const popMult = effPop/250000; // v107: pop×5
+  const productionPop = getCityProductionPopulation(city);
+  const popMult = productionPop / 250000;
   const irrBonus = irrLv>0&&farmLv>0?[0,1.2,1.4,1.6][irrLv]:1.0;
   // ★ v124: 农田base加值模型
   const FARM_FLAT_UI=[0,100,190,270];
@@ -123,12 +123,10 @@ function showBreakdown(e, type, cityId){
   let html = '';
 
   if(type==='food'){
-    const productionPop = getCityProductionPopulation(city);
-    const foodPopMult = productionPop / 250000;
     html = `<div class="bd-title">🌾 粮食产出 · 计算链</div>`;
     html += `<div class="bd-row"><span class="bd-label">基础产量</span><span class="bd-val">${city.base.food}${farmFlatVal>0?' + '+farmFlatVal+'（农田Lv'+farmLv+'）':''}</span></div>`;
     html += `<div class="bd-row"><span class="bd-label">效用人口</span><span class="bd-val">${fmt(Math.floor(productionPop))}（${city.popQuality.toFixed(0)}%质量）</span></div>`;
-    html += `<div class="bd-row"><span class="bd-label">人口系数</span><span class="bd-val">×${foodPopMult.toFixed(3)}（÷25万基准）</span></div>`;
+    html += `<div class="bd-row"><span class="bd-label">人口系数</span><span class="bd-val">×${popMult.toFixed(3)}（÷25万基准）</span></div>`;
     // ★ v165: 屯田（修整兵员粮产贡献）
     const _bdBilletTroops = (city.billetPool||[]).reduce((s,bp) => s + (bp.troops||0), 0);
     if(_bdBilletTroops > 0){
