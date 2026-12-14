@@ -5749,7 +5749,7 @@ function autoResolvePendingBattle(conf){
     const ffAtk = (conf.playerIsAttacker !== false) ? playerSide : enemySide;
     const ffDef = (conf.playerIsAttacker !== false) ? enemySide : playerSide;
     _withSortieDefensePenalty(siegeInterdict ? enemySide : null, () =>
-      _resolveBattleEngagement(ffAtk, ffDef, nodeLabel, null));
+      _resolveBattleEngagement(ffAtk, ffDef, nodeLabel, null, false, conf.namedBattle));
   }
 }
 
@@ -6437,7 +6437,7 @@ function aiInitiateBattle(aggressorUnit, targetUnit = null) {
   } else {
     // AI vs AI：叫阵（水战禁叫阵）
     let aiAiDuel = null;
-    const _aiNavalBattle = defenders.some(u => isUnitOnWater(u)); // ★ v138
+    const _aiNavalBattle = isNavalEngagement(defenders, namedBattle); // ★ v138
     const atkChallenger = _aiNavalBattle ? null : aiDecideDuelChallenger(attackers, 'attacker', defenders);
     if(atkChallenger){
       const defCandidates = getDuelCandidates(defenders, false);
@@ -6457,7 +6457,7 @@ function aiInitiateBattle(aggressorUnit, targetUnit = null) {
         }
       }
     }
-    _resolveBattleEngagement(attackers, defenders, nodeLabel, aiAiDuel);
+    _resolveBattleEngagement(attackers, defenders, nodeLabel, aiAiDuel, false, namedBattle);
   }
   if(_pendingBattleConfirms.length && !_fastForward && (!namedBattle || !_currentBattleConfirm)) _showNextBattleConfirm();
   return true;
@@ -6838,7 +6838,12 @@ function _doRetreat2Hex(unit, enemies){
 // ── MIL7.d _resolveBattleEngagement (v181 L18420-L18629) ──
 // ════════════════════════════════════════════════════════════════════
 
-function _resolveBattleEngagement(attackers, defenders, nodeLabel, activeDuel, navalFire){
+function isNavalEngagement(defenders, namedBattle) {
+  // 点名的守军决定水陆，支援部队的排列不改变战斗类别。未点名时沿用结算的首队。
+  return isUnitOnWater(namedBattle?.target ?? defenders[0]);
+}
+
+function _resolveBattleEngagement(attackers, defenders, nodeLabel, activeDuel, navalFire, namedBattle){
   const atkFac0 = attackers[0].fac;
   const defFac = defenders[0].fac;
 
@@ -6929,9 +6934,7 @@ function _resolveBattleEngagement(attackers, defenders, nodeLabel, activeDuel, n
 
   // 推断交战地形（取攻方当前位置）
   const atkUnit = attackers[0];
-  const defUnit = defenders[0];
-  // ★ v138: 水战判定——按被攻击方位置
-  const _defOnWater = defUnit ? isWaterHex(defUnit.hq??0, defUnit.hr??0) : false;
+  const _defOnWater = isNavalEngagement(defenders, namedBattle);
   const battleTerrain = _defOnWater ? 'water' : (atkUnit ? getTerrainAt(atkUnit.hq??0, atkUnit.hr??0) : 'plain');
 
   let report;

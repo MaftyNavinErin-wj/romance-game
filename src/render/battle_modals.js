@@ -1017,7 +1017,7 @@ function _showNextBattleConfirm(){
 
   // ── ★ v134: 出城迎击弹窗标签 ──
   const defenders = playerIsAttacker === false ? playerSide : enemySide;
-  const _isNavalConfirm = defenders.some(isUnitOnWater);
+  const _isNavalConfirm = isNavalEngagement(defenders, _currentBattleConfirm.namedBattle);
   if(siegeInterdict){
     document.getElementById('bcLocation').textContent = '【' + nodeLabel + '】出城迎击';
   } else if(_isNavalConfirm){
@@ -1222,7 +1222,7 @@ async function confirmBattle(fight){
   if(!fight && !G._pendingRetreatResult?.canRetreat) return;
   document.getElementById('battleConfirmModal').style.display='none';
   if(!_currentBattleConfirm) return;
-  const { playerSide, enemySide, nodeLabel, _aiPreDuel: aiPreDuel, playerIsAttacker: pIsAtk, siegeInterdict } = _currentBattleConfirm;
+  const { playerSide, enemySide, nodeLabel, _aiPreDuel: aiPreDuel, playerIsAttacker: pIsAtk, siegeInterdict, namedBattle } = _currentBattleConfirm;
   _currentBattleConfirm = null;
 
   if(fight){
@@ -1295,7 +1295,7 @@ async function confirmBattle(fight){
     const trueAtk = (pIsAtk !== false) ? playerSide : enemySide;
     const trueDef = (pIsAtk !== false) ? enemySide : playerSide;
     const fireCheck = document.getElementById('bcNavalFireCheck');
-    const navalFire = pIsAtk !== false && trueDef.some(isUnitOnWater) && !!fireCheck?.checked && !fireCheck.disabled;
+    const navalFire = pIsAtk !== false && isNavalEngagement(trueDef, namedBattle) && !!fireCheck?.checked && !fireCheck.disabled;
     // ★ v173: 战前位置快照（防止 doRetreat 在结算中改动 unit.hq/hr 导致动画位置错位）
     const _battlePosSnap = {};
     [...trueAtk, ...trueDef].forEach(u => {
@@ -1328,7 +1328,7 @@ async function confirmBattle(fight){
     // ★ v173: 记录 push 前的战报数，用于找出本次新增的战报
     const _brLenBefore = _battleReports.length;
     _withSortieDefensePenalty(siegeInterdict ? enemySide : null, () =>
-      _resolveBattleEngagement(trueAtk, trueDef, nodeLabel, activeDuel, navalFire));
+      _resolveBattleEngagement(trueAtk, trueDef, nodeLabel, activeDuel, navalFire, namedBattle));
     // ★ v173: 播放战斗碰撞动画（仅野战、玩家方参与、非迷雾外等条件已在函数内判断）
     // ★ v175: 水战分叉 — report.isNaval 走 _playNavalBattleAnim，否则走 _playBattleCollisionAnim
     if(_battleReports.length > _brLenBefore){
