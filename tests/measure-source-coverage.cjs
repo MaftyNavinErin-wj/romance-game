@@ -187,7 +187,7 @@ function cases() {
     ['starving-target'], ['starving-target', ['--decline']],
   ];
   const standalone = fs.readdirSync(path.join(__dirname, 'audit/full'))
-    .filter(name => /^r(?:4|8|9|[12][0-9]|3[01])-[\w-]+\.cjs$/.test(name)).map(name =>
+    .filter(name => /^r(?:4|8|9|[12][0-9]|3[0-2])-[\w-]+\.cjs$/.test(name)).map(name =>
       audit(name.slice(0, -4), name === 'r4-diplomacy.cjs' ? ['--verify'] : []));
   return [
     ...scenarios.map(scenario => make('smoke', 'tests/smoke.js', [scenario], scenario)),
@@ -201,6 +201,7 @@ function cases() {
     ...rules,
     ...auditCommands.map(([script, args]) => audit(script, args)),
     ...standalone,
+    make('audit', 'tests/audit/poach-selection-repro.cjs'),
     // Exercise late-game decisions in both measurement modes, independently of the full seed sweep.
     ...['190', '214'].flatMap(scenario => ['0', '63'].map(seed =>
       make('audit', 'tests/stress-chrome.cjs', [scenario, seed, '1', '300', '1']))),
