@@ -2620,12 +2620,11 @@ async function _siegeArrivalChoice(choice, modal){
      (choice !== 'attack' && choice !== 'siege')) return;
   const target = _getSiegeArrivalTarget();
   const { attackers, defenders } = modal._ctx;
-  _pendingSiegeArrival = null;
+  advanceSiegeArrival(!!target);
   modal.remove();
-  if(!target) return;
-  const { city } = target;
 
-  if(choice === 'attack'){
+  if(target && choice === 'attack'){
+    const { city } = target;
     // ★ v102: 直接结算攻城（一层弹窗，不再走launchSiegeAttack二次确认）
     // ★ v175: 战前位置快照
     const _siegePosSnap = {};
@@ -2639,13 +2638,10 @@ async function _siegeArrivalChoice(choice, modal){
         await _playSiegeBattleAnim(siegeReport, attackers, defenders, _siegePosSnap, city);
       } catch(e){ console.error('[SiegeAnim] arrival trigger failed:', e); }
     }
-    renderAll();
-    if(_pendingBattleConfirms.length) setTimeout(_showNextBattleConfirm, 300);
-    else if(_battleReports.length) setTimeout(showNextBattleReport, 300);
-    return;
   }
-  // 'siege' → 保持围城状态
+  // 所有有效城市选择完毕后，再展示接战确认或战报。
   renderAll();
+  if(_checkSiegeArrival()) return;
   if(_pendingBattleConfirms.length) setTimeout(_showNextBattleConfirm, 300);
   else if(_battleReports.length) setTimeout(showNextBattleReport, 300);
 }

@@ -1234,7 +1234,7 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
         unit.hexPath = [];
         unit.movePath = [cityIdHere];
         log('🏰 '+unit.squads[0]?.genName+'部 兵临'+destCity.name+'城下，开始围城', 'battle');
-        _pendingSiegeArrival = { unitId: unit.id, cityId: cityIdHere };
+        queueSiegeArrival(unit.id, cityIdHere);
         interrupted = true;
         break;
       }

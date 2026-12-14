@@ -3312,7 +3312,7 @@ function processUnitMovement(){
 
           // ★ v86: 玩家部队到达敌城旁 → 弹窗选择直接攻城/围而不攻
           if(unit.fac === G.playerFac && !_fastForward){
-            _pendingSiegeArrival = { unitId: unit.id, cityId };
+            queueSiegeArrival(unit.id, cityId);
           }
           return;
         }
@@ -5811,7 +5811,22 @@ let _pendingBattleConfirms = [];
 let _currentBattleConfirm = null;
 
 // ★ v86: 围城到达弹窗
-let _pendingSiegeArrival = null; // { unitId, cityId }
+let _pendingSiegeArrival = null; // { unitId, cityId, following? }，沿用单城存档格式
+
+function queueSiegeArrival(unitId, cityId){
+  const arrival = { unitId, cityId };
+  if(!_pendingSiegeArrival) _pendingSiegeArrival = arrival;
+  else (_pendingSiegeArrival.following ??= []).push(arrival);
+}
+
+function advanceSiegeArrival(resolved){
+  const head = _pendingSiegeArrival;
+  const queue = head.following || [];
+  // 一次攻围选择覆盖同城围军。失效的发令者不能替同城其他有效部队做选择。
+  const rest = resolved ? queue.filter(item => item.cityId !== head.cityId) : queue;
+  _pendingSiegeArrival = rest.shift() || null;
+  if(rest.length) _pendingSiegeArrival.following = rest;
+}
 
 function _getSiegeArrivalTarget(){
   if(!_pendingSiegeArrival) return null;
@@ -5826,11 +5841,12 @@ function _getSiegeArrivalTarget(){
 
 function _checkSiegeArrival(){
   if(!_pendingSiegeArrival) return false;
-  const target = _getSiegeArrivalTarget();
-  if(!target){
-    _pendingSiegeArrival = null;
+  let target = _getSiegeArrivalTarget();
+  while(!target){
+    advanceSiegeArrival(false);
     document.getElementById('siegeArrivalModal')?.remove();
-    return false;
+    if(!_pendingSiegeArrival) return false;
+    target = _getSiegeArrivalTarget();
   }
   if(document.getElementById('siegeArrivalModal')) return true;
   const { unit, city } = target;
