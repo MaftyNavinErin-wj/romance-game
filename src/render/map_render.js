@@ -537,7 +537,10 @@ function renderUnitsOnMap(mode = 'all'){
 // ═══════════════════════════════════════════════════════
 function renderUnitDetail(c){
   const unit=G.units.find(u=>u.id===G.selUnitId);
-  if(!unit){renderMilTab(c);return;}
+  if(!unit){
+    G.selUnitId=null;
+    return renderMilTab(c);
+  }
   const col=getFactionDef(unit.fac)?.color||'#888';
   const isPlayer=unit.fac===G.playerFac;
   const ap=calcUnitAP(unit);

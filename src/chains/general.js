@@ -1670,6 +1670,7 @@ function poachGen(genName){
     if(G.factions[srcFid]?.strategist === genName) G.factions[srcFid].strategist = null;
     G.units.forEach(u => { if(u.fac === srcFid) u.squads = u.squads.filter(sq => sq.genName !== genName); });
     G.units = G.units.filter(u => u.squads.length > 0 && u.squads.some(sq => sq.troops > 0));
+    if(G.selUnitId && !G.units.find(u=>u.id===G.selUnitId)) G.selUnitId=null;
     G.generals[srcFid] = G.generals[srcFid].filter(g => g.name !== genName);
     { const _cloned = _deepCloneGen(gen); G.generals[G.playerFac].push(_cloned); GEN_MAP[_cloned.name] = _cloned; } // ★ v155fix P0
     G.genLoyalty[genName] = 60; // 初始忠诚60
