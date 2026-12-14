@@ -1,0 +1,65 @@
+原行	列	未见结果	现行	本轮验证	判定所在代码
+1605	7	true	1605	仍未见	if (!fac) return;
+1620	11	false	1620	已验证	if (!fac._aiTargetCooldowns) fac._aiTargetCooldowns = {};
+1666	9	true	1666	仍未见	if (!targetCdef) return;
+1672	11	false	1672	仍未见	if (fog) {
+1709	13	true	1709	仍未见	if (unit._aiRole === 'defend') shouldHalt = true;
+1741	13	false	1741	仍未见	if (closestEnemy && closestEnemy.d <= 4) {
+1743	15	false	1743	仍未见	if (hr && hr.path.length > 1) {
+1757	13	false	1757	仍未见	if (fog) {
+1788	9	false	1788	仍未见	if (hexResult && hexResult.path.length > 1) {
+1818	9	true	1818	仍未见	if (!targetCdef) return;
+1835	13	false	1835	仍未见	if (sides) {
+1852	13	true	1852	仍未见	if (unit._aiBlockedCount >= 3) {
+1878	9	true	1878	已验证	if (!targetCity || targetCity.fac !== fid) {
+1885	9	true	1885	仍未见	if (!targetCdef) return;
+1932	44	true	1934	仍未见	log(`🌿 [AI-${fid}] ${gname}部 于${ah.terrain==='forest'?'林地':'丘陵'}设伏（防守${targetCity.name}）`, 'battle');
+1936	15	false	1938	已验证	if (hexResult && hexResult.path.length > 1) {
+1949	13	false	1951	已验证	if ((fac.res.gold || 0) >= CAMP_COST.gold && (fac.res.wood || 0) >= CAMP_COST.wood) {
+1973	9	false	1975	仍未见	if (hexResult && hexResult.path.length > 1) {
+1993	11	false	1995	仍未见	if (nearest?.hexPath) {
+2007	9	true	2009	仍未见	if (st === 'neutral') addDiplo(fid, locCity.fac, -1);
+2017	7	true	2019	仍未见	if (!city || city.fac === fid) return;
+2022	7	true	2024	仍未见	if (!targetCdef) return;
+2050	11	true	2052	仍未见	if (!unit._aiHaltTurn) unit._aiHaltTurn = G.turn;
+3257	7	false	3259	已验证	if (unit.hexPath?.length) unit.hexPath = entry.path;
+3259	7	true	3261	已验证	if (node && G.cities[node]?.fac === unit.fac) {
+3318	14	true	3320	已验证	if(unit.fac === G.playerFac && !_fastForward){
+5593	25	false	5595	仍未见	const freshness = fullAP > 0 ? u._apRemaining / fullAP : 0;
+5654	16	false	5656	仍未见	if(t === 'impassable' || t === 'deep_water' || t === 'coastal_water') continue;
+5656	16	false	5658	仍未见	if(nbCityId2 && G.cities[nbCityId2] && G.cities[nbCityId2].fac !== u.fac && isHostile(u.fac, G.cities[nbCityId2].fac)) continue;
+5656	16	true	5658	仍未见	if(nbCityId2 && G.cities[nbCityId2] && G.cities[nbCityId2].fac !== u.fac && isHostile(u.fac, G.cities[nbCityId2].fac)) continue;
+5657	26	false	5659	仍未见	const dist = enemyCenter ? hexDist(nb.col, nb.row, enemyCenter.col, enemyCenter.row) : 0;
+5657	26	true	5659	仍未见	const dist = enemyCenter ? hexDist(nb.col, nb.row, enemyCenter.col, enemyCenter.row) : 0;
+5658	16	false	5660	仍未见	if(dist > lastResortDist){ lastResortDist = dist; lastResort = nb; }
+5658	16	true	5660	仍未见	if(dist > lastResortDist){ lastResortDist = dist; lastResort = nb; }
+5660	14	true	5662	仍未见	if(lastResort){
+5672	10	false	5674	仍未见	if(totalTroops > 0){
+5703	8	false	5705	仍未见	if(chaser && (chaser.hq !== oc || chaser.hr !== or)){
+5763	8	true	5770	仍未见	if(siegeCity.fac !== conf.siegeDefFac) return;
+5769	8	true	5776	仍未见	if(!attackers.length) return;
+5772	8	false	5779	仍未见	if(r){ r.playerWasAttacker = playerWasAttacker; _battleReports.push(r); }
+6011	8	true	6018	仍未见	if(!battleReport.skillLogs) battleReport.skillLogs = [];
+6016	8	true	6023	仍未见	if(!battleReport.skillLogs) battleReport.skillLogs = [];
+6031	23	false	6038	仍未见	const remaining = sqAfter ? sqAfter.troops : 0;
+6075	52	false	6082	仍未见	attackers.forEach(u=>u.squads.forEach(sq=>{ if(sq.genName) addMerit(sq.genName, 10); }));
+6139	10	false	6146	仍未见	if(cityDef){ u.hq = cityDef.q; u.hr = cityDef.r; }
+6195	18	true	6202	仍未见	u.status = u.status === 'siege' ? 'halt' : u.status;
+6380	10	true	6387	仍未见	if(namedBattle && !_fastForward && !_currentBattleConfirm) _showNextBattleConfirm();
+6889	10	false	6896	仍未见	return lead ? getTerrainAt(lead.hq ?? 0, lead.hr ?? 0) : 'plain';
+6909	8	false	6916	仍未见	if(!isVassalBond){
+6928	10	false	6935	仍未见	if(rev) {
+6935	12	false	6942	仍未见	if(rev) rev._betrayal = true;
+6938	12	false	6945	仍未见	if(getScenarioFactions().includes(atkFac0)) triggerFactionEvent('betray', atkFac0, {});
+6950	10	false	6957	仍未见	if(getScenarioFactions().includes(atkFac0)) triggerFactionEvent('warDeclare', atkFac0, {});
+6962	12	false	6969	仍未见	if(srev) srev.status = 'enemy';
+6975	12	false	6982	仍未见	if(arev) arev.status = 'enemy';
+6994	33	false	7001	仍未见	besiegers.forEach(u => { if(u.status !== 'siege') clearSiegeProgress(u); });
+7046	12	true	7053	仍未见	if(city && !isOwnCity && u.status === 'march' && u.hexPath?.length) return;
+7047	31	false	7054	仍未见	if(city) u.movePath = isOwnCity ? [curN] : [];
+7054	12	true	7061	仍未见	if(u.status==='camp'){
+7056	22	false	7063	仍未见	u.status = G.cities[curN]?.fac === u.fac ? 'garrison' : 'halt';
+7056	22	true	7063	仍未见	u.status = G.cities[curN]?.fac === u.fac ? 'garrison' : 'halt';
+7283	8	false	7290	已验证	if(_nodeId){
+7349	6	true	7356	已验证	if(unit._apRemaining === undefined) unit._apRemaining = calcUnitAP(unit);
+7366	8	true	7373	仍未见	if(cost >= 999) break;

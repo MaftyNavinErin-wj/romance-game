@@ -1,6 +1,6 @@
 'use strict';
 // Run from the game root: node --expose-internals tools/r39-coverage.cjs <r33 tree> <output prefix> <report dirs...>
-// Add --round43 before the tree path to use R39 as the reference for R43.
+// --round43 uses R39 as the reference for R43. --round46 uses R43 for R46.
 // The prior round is a signed cumulative checkpoint. Invalidate modified functions, including nested callbacks.
 // Never merge captures from a different fingerprint or from unsuccessful cases.
 const fs = require('node:fs');
@@ -12,11 +12,15 @@ const { parse } = require('internal/deps/acorn/acorn/dist/acorn');
 const { JSDOM } = require('jsdom');
 const { instrument } = require('../tests/flow-instrument.cjs');
 const { versionFingerprint } = require('../tests/measure-source-coverage.cjs');
-const round43 = process.argv[2] === '--round43';
-const [oldRoot, prefix, ...runs] = process.argv.slice(round43 ? 3 : 2);
-const base = 'docs/memory/2026-12-14-' + (round43 ? 'r39' : 'r33');
-const current = 'docs/memory/2026-12-14-' + (round43 ? 'r43' : 'r39');
-const gameCommit = round43 ? '680dd65' : '2ddc62e';
+const rounds = {
+  '--round43': ['r39','r43','680dd65',4301],
+  '--round46': ['r43','r46','93d658b',4308],
+};
+const checkpointArgs = Object.hasOwn(rounds, process.argv[2]) ? rounds[process.argv[2]] : null;
+const [from, to, gameCommit, expectedFunctions] = checkpointArgs || ['r33','r39','2ddc62e',4295];
+const [oldRoot, prefix, ...runs] = process.argv.slice(checkpointArgs ? 3 : 2);
+const base = 'docs/memory/2026-12-14-' + from;
+const current = 'docs/memory/2026-12-14-' + to;
 const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const sha = value => createHash('sha256').update(value).digest('hex');
 const prior = JSON.parse(read(base+'-coverage.json'));
@@ -101,8 +105,8 @@ function inventory(root) {
 const priorInv = inventory(oldRoot), now = inventory('.');
 assert.deepEqual(priorInv.inputs,prior.inputs);
 assert.equal(sha(JSON.stringify(priorInv.points)),prior.pointHash);
-assert.equal(priorInv.functions.size,round43 ? 4301 : 4295);
-if (round43) {
+assert.equal(priorInv.functions.size,expectedFunctions);
+if (checkpointArgs) {
   assert.equal(sha(input(oldRoot,entry)),prior.html);
   assert.deepEqual(prior.evidence.external.missing,[]);
   assert.deepEqual(prior.evidence.inline.missing,[]);
@@ -166,12 +170,12 @@ for(const dir of runs) {
 }
 // Account for every previous core miss, separately from the new denominator.
 const byKey = new Map(now.keys.map((key,i)=>[key,i]));
-const reviews = new Map(read(round43 ? base+'-remaining.tsv' : 'docs/memory/2026-12-14-r34-review.tsv').trimEnd().split('\n').slice(1).map(line=>{
+const reviews = new Map(read(checkpointArgs ? base+'-remaining.tsv' : 'docs/memory/2026-12-14-r34-review.tsv').trimEnd().split('\n').slice(1).map(line=>{
   const fields=line.split('\t');
   return [fields.slice(0,5).join('\t'),fields[5]];
 }));
 const ledger = ['文件\t原行\t原列\t判定\t未见结果\t现行\t本轮结果\t初审'];
-if (round43) ledger[0] = ledger[0].replace('\t初审','');
+if (checkpointArgs) ledger[0] = ledger[0].replace('\t初审','');
 const review = {};
 priorInv.points.forEach((p,i)=>{
   if(p.kind!=='decision'||!core(p.file)) return;
@@ -182,7 +186,7 @@ priorInv.points.forEach((p,i)=>{
     review[outcome]=(review[outcome]||0)+1;
     const k = [p.file,p.line,p.column,p.detail,Boolean(bit)].join('\t');
     assert(reviews.has(k),k);
-    ledger.push([k,now.points[j]?.line??'',outcome,...(round43 ? [] : [reviews.get(k)])].join('\t'));
+    ledger.push([k,now.points[j]?.line??'',outcome,...(checkpointArgs ? [] : [reviews.get(k)])].join('\t'));
   }
 });
 assert.equal(ledger.length,1+prior.core.total-prior.core.hit);
