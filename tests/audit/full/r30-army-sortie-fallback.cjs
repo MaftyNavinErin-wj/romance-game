@@ -104,8 +104,7 @@ async function run(launch = launchGame) {
     }
     assert.deepEqual(evidence.after.slice(4), evidence.before.slice(4));
     assert.ok(evidence.after.every(unit => !unit.debuff));
-    // Opposite result, fresh state. Record target/turns for triage without
-    // asserting that a winning besieger should lose its siege target.
+    // A fresh battle checks that victorious besiegers can continue the siege.
     await page.reload({ waitUntil: 'domcontentloaded' });
     await start214ShuDirect(page);
     const loss = await page.evaluate(() => {
@@ -132,9 +131,9 @@ async function run(launch = launchGame) {
     });
     assert.equal(loss.won, false);
     assert.ok(loss.troops > 0 && loss.troops < 5200);
-    console.log('Diagnostic: besieger after failed AI sortie', JSON.stringify(loss));
+    assert.deepEqual([loss.status, loss.target, loss.turns], ['siege', 'xuchang', 3]);
     assert.deepEqual(consoleCollector.issues.filter(issue => !issue.endsWith('net::ERR_NAME_NOT_RESOLVED')), []);
-    console.log('PASS direct AI sortie fallback: eligibility, combat penalty, siege cleanup and unaffected armies');
+    console.log('PASS direct AI sortie fallback: eligibility, combat penalty, siege cleanup, continued siege and unaffected armies');
   } finally {
     await browser.close();
   }

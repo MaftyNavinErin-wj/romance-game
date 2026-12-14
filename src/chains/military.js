@@ -7445,9 +7445,6 @@ function sortieFromCity(cityId){
       _resolveBattleEngagement(myUnits, enemySiegeUnits, nodeLabel, null));
     enemySiegeUnits.forEach(u => {
       u.squads.forEach(sq => { sq.morale = Math.min(100, sq.morale + 5); delete sq._siegeDebuff; });
-      if(u.squads.some(sq => sq.troops > 0) && u.status !== 'garrison'){
-        u.siegeTarget = null; u._siegeTurnCount = 0;
-      }
     });
     renderAll();
     if(_battleReports.length && !_fastForward) setTimeout(showNextBattleReport, 300);
