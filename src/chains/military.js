@@ -3748,10 +3748,11 @@ function applyUnitSupplyStatus(unit, supplied) {
   const turns = unit._noSupplyTurns;
   const gname = unit.squads[0]?.genName || '?';
 
+  const visible = isUnitVisibleOnMap(unit, G.fog?.[G.playerFac]);
   const _rations = getUnitRationTurns(unit);
   if (turns <= _rations) {
     // 存粮期，仅提示
-    if (turns === 1) log(`⚠ ${gname}部 补给断绝，开始消耗存粮（剩余${_rations - turns}旬）`, 'economy');
+    if (visible && turns === 1) log(`⚠ ${gname}部 补给断绝，开始消耗存粮（剩余${_rations - turns}旬）`, 'economy');
     return;
   }
 
@@ -3760,7 +3761,7 @@ function applyUnitSupplyStatus(unit, supplied) {
   if (penaltyTurns >= 4) {
     // 断粮惩罚满4旬（总断粮7旬）：全军饿死/溃散
     unit.squads.forEach(sq => { sq.troops = 0; });
-    log(`💀 ${gname}部 断粮第${turns}旬，全军饿殍溃散`, 'economy');
+    if (visible) log(`💀 ${gname}部 断粮第${turns}旬，全军饿殍溃散`, 'economy');
     return;
   }
 
@@ -3780,7 +3781,7 @@ function applyUnitSupplyStatus(unit, supplied) {
     totalDeserted += deserted;
   });
 
-  if (totalDeserted > 0) {
+  if (visible && totalDeserted > 0) {
     log(`🍚 ${gname}部 断粮第${turns}旬，士气-${moralePenalty}，逃散${totalDeserted}人`, 'economy');
   }
 }
