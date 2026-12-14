@@ -54,6 +54,43 @@ const { launchGame, start214ShuDirect } = require('../visual_common');
     assert.equal(after.visible,false);
     assert.equal(await flag.count(),0);
     assert.doesNotMatch(await panel.innerText(),/许昌/);
+    assert.equal(after.selected,null);
+    assert.match(await panel.innerText(),/部队总览/);
+    assert.equal(await page.locator('#mapSvg').evaluate(svg=>svg.style.cursor),'default');
+    assert.equal(await page.locator('#moveLayer').textContent(),'');
+
+    // The same enemy remains selectable when its hex is visible or fog is disabled.
+    await page.evaluate(id=>{
+      const enemy=G.units.find(u=>u.id===id);
+      G.fog.shu[hkey(enemy.hq,enemy.hr)]=FOG_VISIBLE;
+      renderAll();
+    },setup.id);
+    await flag.dispatchEvent('click');
+    assert.match(await panel.innerText(),/许昌/);
+    assert.equal(await page.evaluate(()=>G.selUnitId),setup.id);
+    await page.evaluate(()=>{
+      delete G.fog.shu;
+      renderAll();
+    });
+    assert.equal(await flag.count(),1);
+    assert.equal(await page.evaluate(()=>G.selUnitId),setup.id);
+    assert.match(await panel.innerText(),/许昌/);
+
+    // Faction data access allows selection even outside ordinary fog visibility.
+    await page.evaluate(()=>{
+      G.fog.shu={};
+      G.diplo['shu-wei'].status='ally';
+      renderAll();
+    });
+    assert.equal(await flag.count(),1);
+    assert.equal(await page.evaluate(()=>G.selUnitId),setup.id);
+    assert.match(await panel.innerText(),/许昌/);
+
+    const ownId=await page.evaluate(()=>G.units.find(u=>u.fac===G.playerFac).id);
+    const ownFlag=page.locator(`#unitsLayer g[onclick*="'${ownId}'"]`);
+    await ownFlag.dispatchEvent('click');
+    assert.equal(await page.evaluate(()=>G.selUnitId),ownId);
+    assert.match(await panel.innerText(),/诸葛亮/);
     consoleCollector.assertClean();
     console.log('PASS r32-hidden-arrival');
   } finally { await browser.close(); }

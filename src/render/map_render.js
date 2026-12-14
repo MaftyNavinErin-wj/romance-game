@@ -320,6 +320,13 @@ function getUnitDisplayPos(unit){
   return hexToPixel(unit.hq ?? 0, unit.hr ?? 0);
 }
 
+function isUnitVisibleOnMap(unit, playerFog){
+  if (isEnemyAmbushHidden(unit)) return false;
+  if (!playerFog || canSeeFactionData(G.playerFac, unit.fac)) return true;
+  const fogLevel = playerFog[hkey(unit.hq ?? 0, unit.hr ?? 0)] ?? FOG_UNEXPLORED;
+  return fogLevel === FOG_VISIBLE;
+}
+
 function renderUnitsOnMap(mode = 'all'){
   const renderPaths = mode === 'all' || mode === 'paths';
   const renderIcons = mode === 'all' || mode === 'icons';
@@ -327,13 +334,7 @@ function renderUnitsOnMap(mode = 'all'){
   const pFog = G.fog?.[G.playerFac];
   const byPos = {};
   G.units.forEach(u => {
-    // C4: 隐藏迷雾中的非己方部队
-    if (pFog && u.fac !== G.playerFac && !canSeeFactionData(G.playerFac, u.fac)) {
-      const fogLv = pFog[hkey(u.hq??0, u.hr??0)] ?? FOG_UNEXPLORED;
-      if (fogLv !== FOG_VISIBLE) return; // 不渲染
-    }
-    // ★ v134: 敌方伏兵隐身——ambush状态的非己方部队不渲染
-    if (isEnemyAmbushHidden(u)) return;
+    if (!isUnitVisibleOnMap(u, pFog)) return;
     const k = hkey(u.hq??0, u.hr??0);
     if(!byPos[k]) byPos[k]=[];
     byPos[k].push(u);
@@ -537,8 +538,9 @@ function renderUnitsOnMap(mode = 'all'){
 // ═══════════════════════════════════════════════════════
 function renderUnitDetail(c){
   const unit=G.units.find(u=>u.id===G.selUnitId);
-  if(!unit){
+  if(!unit || !isUnitVisibleOnMap(unit, G.fog?.[G.playerFac])){
     G.selUnitId=null;
+    if(unit) renderUnitsOnly();
     return renderMilTab(c);
   }
   const col=getFactionDef(unit.fac)?.color||'#888';
