@@ -21,11 +21,14 @@ const rounds = {
   '--round50b': ['r50','r50b','4546880',4313],
   '--round50c': ['r50b','r50c','4546880',4313],
   '--round53': ['r50c','r53','8eccc71',4313],
+  '--round56': ['r53','r56','e65d1d7',4316],
+  '--round56b': ['r56','r56b','e1ffd7c',4317],
+  '--round57': ['r56b','r57','e1ffd7c',4316],
 };
 const checkpointArgs = Object.hasOwn(rounds, process.argv[2]) ? rounds[process.argv[2]] : null;
 const [from, to, gameCommit, expectedFunctions] = checkpointArgs || ['r33','r39','2ddc62e',4295];
 const [oldRoot, prefix, ...runs] = process.argv.slice(checkpointArgs ? 3 : 2);
-const checkpointPath = round => 'docs/memory/' + (round === 'r53' ? '2026-12-15-' : '2026-12-14-') + round;
+const checkpointPath = round => 'docs/memory/' + (['r53','r56','r56b','r57'].includes(round) ? '2026-12-15-' : '2026-12-14-') + round;
 const base = checkpointPath(from);
 const current = checkpointPath(to);
 const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
