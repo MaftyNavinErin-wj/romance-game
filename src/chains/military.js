@@ -1910,6 +1910,8 @@ function aiExecuteOrders(fid) {
     const dist = hexDist(unit.hq ?? 0, unit.hr ?? 0, targetCdef.q, targetCdef.r);
     if (dist <= 1) {
       // ★ AI伏击/扎营：到达防守目标后评估姿态
+      // 在城旁就位不等于进城；防守姿态无法执行时，按实际所在格停留。
+      const stationaryStatus = G.cities[getUnitNodeId(unit)]?.fac === fid ? 'garrison' : 'halt';
       const aiFog = G.fog?.[fid];
       const nearbyThreats = G.units.filter(eu =>
         eu.fac !== fid && isHostile(fid, eu.fac) && getUnitTroops(eu) > 0 &&
@@ -1939,8 +1941,8 @@ function aiExecuteOrders(fid) {
             unit.status = 'march';
             unit._aiAmbushTarget = { col: ah.col, row: ah.row }; // 到达后自动设伏
           } else {
-            // 寻路失败，fallback garrison
-            unit.status = 'garrison'; unit.hexPath = []; unit.movePath = [];
+            // 寻路失败，原地待命
+            unit.status = stationaryStatus; unit.hexPath = []; unit.movePath = [];
           }
         }
       } else if (posture === 'camp') {
@@ -1954,13 +1956,13 @@ function aiExecuteOrders(fid) {
           unit.hexPath = []; unit.movePath = [];
           log(`🏕 [AI-${fid}] ${gname}部 于${targetCity.name}旁立寨扎营（防守）`, 'battle');
         } else {
-          // 资源不够，fallback garrison
-          unit.status = 'garrison';
+          // 资源不够，原地待命
+          unit.status = stationaryStatus;
           unit.hexPath = []; unit.movePath = [];
         }
       } else {
         // halt 或 garrison
-        unit.status = 'garrison';
+        unit.status = stationaryStatus;
         unit.hexPath = []; unit.movePath = [];
       }
       // 保持defend角色直到aiDefendResponse的清理逻辑判断威胁消失
