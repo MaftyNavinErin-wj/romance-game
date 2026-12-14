@@ -5714,6 +5714,18 @@ function doRetreat(units, chasers, retreatResult, { advance = true } = {}){
         const hasUnit = G.units.some(ou => ou.id !== chaser.id && ou.hq === oc && ou.hr === or);
         if(!isHostileCity && (!hasUnit || isOwnCity)){
           chaser.hq = oc; chaser.hr = or;
+          // 追击可能把行军者带离原路线，不能从新位置直接跳到旧的第一格。
+          const next = chaser.hexPath?.[0];
+          if(next && hexDist(oc, or, next.col, next.row) !== 1){
+            const end = chaser.hexPath[chaser.hexPath.length - 1];
+            const route = chaser.status === 'march' &&
+              hexAstar(oc, or, end.col, end.row, getMainTroopType(chaser), chaser.fac);
+            chaser.hexPath = route ? route.path.slice(1) : [];
+            if(!chaser.hexPath.length){
+              chaser.movePath = isOwnCity ? [origCityId] : [];
+              if(chaser.status === 'march') chaser.status = isOwnCity ? 'garrison' : 'halt';
+            }
+          }
           // 野战追击离城后不能继续享有驻城状态；坚守胜利不进入此前进分支。
           if(chaser.status === 'garrison' && !isOwnCity){
             chaser.status = 'halt';
