@@ -966,6 +966,9 @@ function _showNextBattleConfirm(){
     return;
   }
 
+  // AI 发令时本旬行军尚未结算。由 nextTurn 在移除过旬遮罩后按队列展示最新阵容。
+  if(document.getElementById('turnOv')?.classList.contains('show')) return;
+
   // ★ v175: drain 的被动动画正在播时推迟弹战斗确认，避免弹窗挡在动画前面
   // 也避免玩家点"迎战"后 confirm 内的 await 动画被 _battleAnimating 锁提前跳过
   if(_battleAnimating){
