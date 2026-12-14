@@ -1059,8 +1059,8 @@ function _showNextBattleConfirm(){
   // enemySide 是 AI 方，playerSide 是玩家方
   // 先判定 AI 方叫阵概率（带相对勇武修正）
   let _aiPreDuel = null;
-  {
-    // AI 方（敌方）判定——不区分攻守，均可叫阵
+  if (!_isNavalConfirm) {
+    // 陆战双方均可主动叫阵，水战只保留阵中被动单挑。
     const aiChallengerName = aiDecideDuelChallenger(enemySide, 'attacker', playerSide);
     if (aiChallengerName) {
       _aiPreDuel = { challengerName: aiChallengerName, pending: true };
