@@ -164,15 +164,20 @@ function showBreakdown(e, type, cityId){
     html += `<div class="bd-row"><span class="bd-total">总消耗（不含腐损）</span><span class="bd-total neg">= ${fmt(Math.floor(costs.total))}/旬</span></div>`;
   }
   else if(type==='storage'){
+    const settlement = getCityFoodSettlement(city, prod.food);
+    const stockChange = Math.round(settlement.storage - city.storage);
     const turnsStr = turns===Infinity?'∞ 自给有余':turns.toFixed(1)+'旬';
     const netStr = netFood>=0?`+${fmt(Math.floor(netFood))}`:fmt(Math.floor(netFood));
     html = `<div class="bd-title">🏚 存粮状态 · 计算链</div>`;
     html += `<div class="bd-row"><span class="bd-label">当前存粮</span><span class="bd-val">${fmt(Math.floor(city.storage))} 石</span></div>`;
-    html += `<div class="bd-row"><span class="bd-label">产粮</span><span class="bd-val pos">+${fmt(getCityFoodProduction(city, prod.food))}/旬</span></div>`;
+    html += `<div class="bd-row"><span class="bd-label">产粮</span><span class="bd-val pos">+${fmt(settlement.production)}/旬</span></div>`;
     html += `<div class="bd-row"><span class="bd-label">消耗（民+军）</span><span class="bd-val neg">-${fmt(Math.floor(costs.total))}/旬</span></div>`;
-    html += `<div class="bd-row"><span class="bd-label">腐损（粮仓Lv${granLv}）</span><span class="bd-val neuc">-${(spoilRate*100).toFixed(1)}%/旬 ≈ ${fmt(Math.floor(city.storage*spoilRate))}</span></div>`;
     html += `<div class="bd-sep"></div>`;
     html += `<div class="bd-row"><span class="bd-total">净变化/旬</span><span class="bd-total ${netFood>=0?'pos':'neg'}">${netStr}</span></div>`;
+    html += `<div class="bd-row"><span class="bd-label">净变化按产粮减民用、驻军消耗计算，未扣腐损。</span></div>`;
+    html += `<div class="bd-row"><span class="bd-label">腐损（粮仓Lv${granLv}）</span><span class="bd-val neuc">-${(spoilRate*100).toFixed(1)}%/旬 ≈ ${fmt(Math.round(settlement.spoilage))}</span></div>`;
+    html += `<div class="bd-row"><span class="bd-total">预计存粮变化</span><span class="bd-total ${stockChange>=0?'pos':'neg'}">${fmtSigned(stockChange)} 石</span></div>`;
+    html += `<div class="bd-row"><span class="bd-label">按当前城市结算，野战军用粮等另计。</span></div>`;
     html += `<div class="bd-row"><span class="bd-total">可撑旬数</span><span class="bd-total ${turns===Infinity?'pos':turns>=9?'neuc':'neg'}">${turnsStr}</span></div>`;
     // Morale impact
     const moraleD = turns===Infinity?'+0.3':turns>=9?'-0.5':'-1.5';

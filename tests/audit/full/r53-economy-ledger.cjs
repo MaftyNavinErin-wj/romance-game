@@ -74,12 +74,16 @@ async function main() {
         production: storage['产粮'],
         productionBreakdown: production['本旬产粮'],
         productionMinusConsumption: storage['净变化/旬'],
+        projectedStockChange: storage['预计存粮变化'],
         stockBefore: actual.before,
         stockAfterCitySettlement: actual.after,
         actualStockChange: Number(actualDelta.toFixed(6)),
         stockAtTurnEnd: city.storage,
       }));
       assert.equal(value(storage['产粮'], '产粮'), forecast.production, city.id + ' storage production');
+      assert.equal(value(storage['预计存粮变化'], '预计存粮变化'), Math.round(actualDelta), city.id);
+      const spoilage = Object.entries(storage).find(([key])=>key.startsWith('腐损'))[1];
+      assert.equal(value(spoilage.split('≈')[1], '腐损'), Math.round(forecast.spoilage));
     }
 
     assert.ok(cases[0].expectedNet > 0 && cases[0].forecast.storage < cases[0].before,
