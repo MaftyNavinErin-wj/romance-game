@@ -811,9 +811,12 @@ function getGenFactionModBreakdown(genName, fid){
       allPosts.push(name);
     }
   });
-  const totalPrefects = allPosts.length;
   const prefectFacs = {};
-  allPosts.forEach(n=>{ const f=getGenFaction(n,fid); prefectFacs[f]=(prefectFacs[f]||0)+1; });
+  allPosts.forEach(n=>{
+    const f = getGenFaction(n, fid);
+    if(f) prefectFacs[f] = (prefectFacs[f]||0) + 1;
+  });
+  const totalPrefects = Object.values(prefectFacs).reduce((a,b)=>a+b,0);
 
   const items = [];
 
