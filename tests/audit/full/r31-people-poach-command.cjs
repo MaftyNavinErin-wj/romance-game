@@ -18,7 +18,7 @@ async function run(launch = launchGame) {
           { genName: name, troops: 260, maxTroops: 260, morale: 80, type: 'heavy' },
         ] });
         const field = Object.keys(HEX_TERRAIN).map(hparse).filter(p =>
-          !HEX_CITY[hkey(p.col, p.row)] && getTerrainAt(p.col, p.row) === 'plain' &&
+          G.fog.shu[hkey(p.col, p.row)] === FOG_VISIBLE && !HEX_CITY[hkey(p.col, p.row)] && getTerrainAt(p.col, p.row) === 'plain' &&
           !G.units.some(u => u.hq === p.col && u.hr === p.row))[index];
         Object.assign(unit, { hq: field.col, hr: field.row, status: 'halt', mobilizingTurns: 0 });
         G.units.push(unit);
@@ -70,7 +70,7 @@ async function run(launch = launchGame) {
     });
     await button.click();
     const converted = await read(player, 'shu', armies[0]);
-    assert.deepEqual({ ...converted, selection: null }, { ...before, holders: ['shu'], listed: false,
+    assert.deepEqual(converted, { ...before, holders: ['shu'], listed: false,
       selection: null, troops: 0, retainers: 0, loyalty: [60, 60], gold: failed.gold * 2 - before.gold,
       relation: [3, 3], source: 'poach' });
     const aiControl = await page.evaluate(({ ai, armies }) => {
@@ -90,11 +90,6 @@ async function run(launch = launchGame) {
     assert.deepEqual(aiControl.state, { ...aiControl.initial, holders: ['wu'], listed: false,
       selection: null, troops: 0, retainers: 0, loyalty: [60, 60], gold: aiControl.state.gold,
       relation: [3, 3], source: 'poach' });
-    if (converted.selection !== null) {
-      console.log('OBSERVED player poaching left a selection for a removed unit', JSON.stringify({
-        player, removed: armies[0], selection: converted.selection, aiSelection: aiControl.state.selection,
-      }));
-    }
     consoleCollector.assertClean();
     console.log('PASS player and AI poaching apply recruitment, troop, cost and diplomacy changes');
   } finally {
