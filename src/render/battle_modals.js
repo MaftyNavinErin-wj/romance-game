@@ -986,6 +986,8 @@ function _showNextBattleConfirm(){
     return;
   }
   _currentBattleConfirm = next;
+  // 所有战斗类型复用同一弹窗，特殊战斗提前返回前也要移除上场的水战选择。
+  document.getElementById('bcNavalFireArea')?.remove();
   const { playerSide, enemySide, nodeLabel, campBattle, campRole, playerIsAttacker, siegeInterdict } = _currentBattleConfirm;
 
   // ── 营寨战专属弹窗（攻方玩家：强攻/劫营）──
@@ -1135,8 +1137,6 @@ function _showNextBattleConfirm(){
   document.getElementById('bcRetreatHint').before(duelEl);
 
   // ★ v138: 水战火攻勾选区
-  const existingNavalFire = document.getElementById('bcNavalFireArea');
-  if(existingNavalFire) existingNavalFire.remove();
   if(_isNavalConfirm && playerIsAttacker !== false){
     const fireCost = getFireCost(G.playerFac);
     const _nfCanFire = canAffordFireAttack(G.playerFac, fireCost);
