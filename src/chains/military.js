@@ -2235,19 +2235,13 @@ function aiDoSiege(fid){
       return;
     }
 
+    if(!isSiegeAssaultParticipant(unit, fid, cityId) || isUnitOnWater(unit)) return;
     // 已处理过此城 → 跳过（避免同城多次resolveSiegeBattle）
     if(processedCities.has(cityId)) return;
     processedCities.add(cityId);
 
-    // 收集攻方（siege + 附近己方halt部队，2格内）
-    const targetCdef = CITY_MAP[cityId];
-    const attackers = G.units.filter(u => {
-      if(u.fac !== fid) return false;
-      if(u.status === 'siege' && u.siegeTarget === cityId) return true;
-      if((u.status === 'halt' || u.status === 'garrison') && targetCdef &&
-         hexDist(u.hq??0, u.hr??0, targetCdef.q, targetCdef.r) <= 2) return true;
-      return false;
-    });
+    // 沿用玩家直接攻城、围城后攻城的参战条件。
+    const attackers = G.units.filter(u => isSiegeAssaultParticipant(u, fid, cityId));
     const defenders = G.units.filter(u => {
       if(u.fac !== city.fac) return false;
       return getUnitNodeId(u) === cityId;
@@ -5830,7 +5824,7 @@ function _getSiegeArrivalTarget(){
   const city = G.cities[cityId];
   if(!unit || unit.fac !== G.playerFac || !city || city.fac === 'none' ||
      !isHostile(unit.fac, city.fac) || unit.status !== 'siege' ||
-     unit.siegeTarget !== cityId || getUnitTroops(unit) <= 0) return null;
+     unit.siegeTarget !== cityId || !isSiegeAssaultParticipant(unit, unit.fac, cityId) || isUnitOnWater(unit)) return null;
   return { unit, city };
 }
 
@@ -5846,20 +5840,13 @@ function _checkSiegeArrival(){
   const { unit, city } = target;
   const { cityId } = _pendingSiegeArrival;
 
-  const cityDef = CITY_MAP[cityId];
   const defMult = getSiegeDefMult(city);
   const maxTurns = SIEGE_MAX_TURNS[city.size||'medium'] || 9;
   const decayPct = Math.round((city.siegeDecay||0)*100);
   const turnsToFull = Math.max(0, Math.ceil((1-(city.siegeDecay||0))*maxTurns));
 
   // 收集攻守方（与launchSiegeAttack一致）
-  const attackers = G.units.filter(u => {
-    if(u.fac !== unit.fac) return false;
-    if(u.status === 'siege' && u.siegeTarget === cityId) return true;
-    if(!cityDef) return false;
-    return hexDist(u.hq??0, u.hr??0, cityDef.q, cityDef.r) <= 2 &&
-      (u.status === 'halt' || u.status === 'garrison');
-  });
+  const attackers = G.units.filter(u => isSiegeAssaultParticipant(u, unit.fac, cityId));
   const defenders = G.units.filter(u => {
     if(u.fac !== city.fac) return false;
     return getUnitNodeId(u) === cityId;
