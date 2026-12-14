@@ -7,7 +7,7 @@ const cases = [
   { type: 'border_conflict', strength: 'weak', changes: [3] },
   { type: 'blood_feud', strength: 'medium', changes: [] },
   { type: 'imperial_decree', strength: 'strong', changes: [-5] },
-  { type: null, strength: 'none', changes: [] , blocked: true },
+  { type: null, strength: 'none', changes: [], blocked: true },
   { type: null, strength: 'none', changes: [4] },
   { type: 'border_conflict', strength: 'strong', changes: [-5], emperor: true },
 ];
