@@ -7182,7 +7182,7 @@ let _marchAnimating = false; // 行军动画锁，防止重入+禁用UI
 // ── MIL8.a issueUnitMove (v181 L19839-L19969) ──
 // ════════════════════════════════════════════════════════════════════
 
-function issueUnitMove(unit, destCol, destRow, destLabel, attackIntent){
+function issueUnitMove(unit, destCol, destRow, destLabel, attackIntent, targetUnitId = null){
   if(_marchAnimating){ showNotif('行军中，请稍候','warn'); return false; }
   // ★ v99: 非可移动状态检查
   if(unit.mobilizingTurns > 0){ showNotif(`整备中，还需${unit.mobilizingTurns}旬`,'warn'); return false; }
@@ -7226,13 +7226,14 @@ function issueUnitMove(unit, destCol, destRow, destLabel, attackIntent){
   // ★ v99: 已与敌军相邻且有攻击意图时，直接触发战斗（不走行军动画）
   if(attackIntent){
     const destHostile = G.units.find(u =>
-      u.id !== unit.id && u.hq === destCol && u.hr === destRow &&
+      u.id !== unit.id && (targetUnitId === null || u.id === targetUnitId) &&
+      u.hq === destCol && u.hr === destRow &&
       u.fac !== unit.fac && isHostile(unit.fac, u.fac) && getUnitTroops(u) > 0
     );
     if(destHostile && hexDist(unit.hq??0, unit.hr??0, destCol, destRow) <= 1){
       G.selUnitId = null;
       clearMovePreview();
-      const sides = collectBattleSides(unit);
+      const sides = collectBattleSides(unit, targetUnitId === null ? null : destHostile);
       if(!sides || !sides.defenders.length){ showNotif('附近未发现可攻击的敌军','warn'); renderAllLight(); return false; }
       endUnitMuster(unit);
       const { attackers: sideA, defenders: sideB } = sides;

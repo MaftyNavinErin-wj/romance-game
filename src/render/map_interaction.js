@@ -102,7 +102,7 @@ function onUnitLeftClick(unitId,e){
           issueUnitMove(attacker, target.hq, target.hr, _tgtCityId);
         } else {
           // 野外敌军 → 攻击意图
-          issueUnitMove(attacker, target.hq, target.hr, null, true);
+          issueUnitMove(attacker, target.hq, target.hr, null, true, target.id);
         }
       } else {
         showNotif('无法定位目标部队','warn');
@@ -250,14 +250,14 @@ function handleMapClick(e){
       && G.cities[cityId].fac !== 'none' && isHostile(unit.fac, G.cities[cityId].fac);
     const enemyOnHex = !isHostileCity && G.units.find(eu =>
       eu.fac !== unit.fac &&
-      isHostile(unit.fac, eu.fac) &&
+      isHostile(unit.fac, eu.fac) && !isEnemyAmbushHidden(eu) &&
       (eu.hq??0) === hex.col && (eu.hr??0) === hex.row &&
       getUnitTroops(eu) > 0 &&
       (!pFog || pFog[hexK] === FOG_VISIBLE)
     );
     if(enemyOnHex){
       // ★ v99: 向敌军进军（攻击意图）
-      issueUnitMove(unit, enemyOnHex.hq, enemyOnHex.hr, null, true);
+      issueUnitMove(unit, enemyOnHex.hq, enemyOnHex.hr, null, true, enemyOnHex.id);
       if(!_marchAnimating) showNotif(`向${enemyOnHex.squads[0]?.genName||'?'}部进军`, 'info');
       return;
     }
