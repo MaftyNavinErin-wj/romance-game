@@ -1194,10 +1194,13 @@ function stratEnvoy(targetFid){
 
 function tickStrategyCDs(){
   if(!G.strategyCD) return;
-  const fid = G.playerFac;
-  const cd = G.strategyCD[fid];
-  if(!cd) return;
-  ['driveWolf','twoTigers','spy','rumor','scout','envoy'].forEach(k=>{ if(cd[k]>0) cd[k]--; });
+  // 玩家和 AI 都在各自的势力记录里写入冷却，每旬各结算一次。
+  for(const cd of Object.values(G.strategyCD)){
+    if(!cd) continue;
+    for(const k of ['driveWolf','twoTigers','spy','rumor','scout','envoy']){
+      if(cd[k]>0) cd[k]--;
+    }
+  }
 }
 
 // ════════════════════════════════════════════════════════════════════
