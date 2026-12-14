@@ -1715,6 +1715,13 @@ function aiExecuteOrders(fid) {
         unit.hexPath = [];
         if (!unit._aiHaltTurn) unit._aiHaltTurn = G.turn;
       } else {
+        // 水上遇到城内守军时仍需先登陆。未找到落脚格，保留对峙计时。
+        if (isUnitOnWater(unit) && hexDist(unit.hq, unit.hr, targetCdef.q, targetCdef.r) === 1 &&
+            nearbyEnemies.some(eu => getUnitNodeId(eu) === targetId) &&
+            !nearbyEnemies.some(eu => unitsContact(unit, eu) && getUnitNodeId(eu) !== targetId)) {
+          _aiTrySiege(unit, targetId, fid);
+          return;
+        }
         // 鹰 → 清除等待标记
         delete unit._aiHaltTurn;
         delete unit._aiBlockedCount;
@@ -2055,11 +2062,27 @@ function _aiTrySiege(unit, targetId, fid) {
     return;
   }
 
+  // 仍在水上时只下达普通的一步登陆命令。行动点和水陆切换由行军入口处理。
+  if (isUnitOnWater(unit)) {
+    const shore = hexNeighbors(unit.hq, unit.hr).find(({col, row}) =>
+      hexDist(col, row, targetCdef.q, targetCdef.r) === 1 && !HEX_CITY[hkey(col, row)] &&
+      !isWaterHex(col, row) && getHexMoveCost(col, row, getMainTroopType(unit), true) <= calcUnitAP(unit) &&
+      !G.units.some(other => other.hq === col && other.hr === row));
+    if (shore) {
+      unit.hexPath = [shore];
+      unit.movePath = [targetId];
+      unit.status = 'march';
+      delete unit._aiHaltTurn;
+    } else {
+      unit.status = 'halt';
+      if (!unit._aiHaltTurn) unit._aiHaltTurn = G.turn;
+    }
+    return;
+  }
+
   // 野战安全 + 围完打得过 → 进入siege状态
   delete unit._aiHaltTurn; // 清除对峙计时
   if (unit.status !== 'siege') {
-    // ★ v162fix: 水上部队不可围城
-    if(isUnitOnWater(unit)) return;
     unit.status = 'siege';
     unit.siegeTarget = targetId;
     unit._siegeTurnCount = 0;
@@ -6398,6 +6421,10 @@ function aiInitiateBattle(aggressorUnit, targetUnit = null) {
     && !defenders.some(u => u.status === 'siege'); // ★ v133fix: 围城方不是守城方
 
   if(_isSiegeBattle){
+    if(isUnitOnWater(aggressorUnit)){
+      _aiBattleProcessedThisTurn.delete(dedupKey);
+      return false;
+    }
     const playerInvolved = attackers.some(u => u.fac === G.playerFac) || defenders.some(u => u.fac === G.playerFac);
     if(playerInvolved){
       const playerIsAttacker = attackers.some(u => u.fac === G.playerFac);
