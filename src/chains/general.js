@@ -856,7 +856,7 @@ function getGenFactionModBreakdown(genName, fid){
   }
 
   const currentMod = (G.genFactionMod && G.genFactionMod[genName]) || 0;
-  const facDelta = currentMod * 0.05;
+  const facDelta = factionModToLoyaltyDelta(currentMod);
 
   return { items, currentMod, facDelta };
 }
