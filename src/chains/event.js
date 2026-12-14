@@ -459,6 +459,7 @@ function _isQueuedEventStillValid(evt, active = false){
   for(const unit of unitRefs){
     const live = G.units.find(u => u === unit || (unit.id != null && u.id === unit.id));
     if(!live || getUnitTroops(live) <= 0) return false;
+    if(evt.def.id==='lure_ambush' && unit===ctx.enemyUnit && isEnemyAmbushHidden(live)) return false;
   }
   const unitIds = [ctx.unitId, ctx.enemyUnitId].filter(id => id != null);
   for(const unitId of unitIds){

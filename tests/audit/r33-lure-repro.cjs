@@ -43,6 +43,26 @@ const { launchGame, start214ShuDirect }=require('../visual_common');
     assert.equal(rows[0].event,'lure_ambush');
     assert.match(rows[0].preview,/许褚/);
     assert.equal(rows[1].flag,false);
+    assert.equal(rows[1].event,null);
+    const result=await page.evaluate(()=>{
+      const hidden=G.units[1];
+      const seen={...hidden,id:'visible',status:'march',squads:[{...hidden.squads[0],genName:'张辽'}]};
+      G.units.push(seen);
+      rollEventsV2();
+      const selected=G._pendingEvent?.ctx.enemyUnit.id;
+      const text=document.querySelector('#eventModal').innerText;
+      seen.status='ambush';
+      const saved=_serializeG();
+      resolveEventChoice(0);
+      const stale=[G._pendingEvent,G.units[0].status,G._eventCooldown.lure_ambush??null];
+      _deserializeG(saved);
+      return {selected,text,stale,restored:G._pendingEvent?.def.id??null};
+    });
+    assert.equal(result.selected,'visible');
+    assert.match(result.text,/张辽/);
+    assert.doesNotMatch(result.text,/许褚/);
+    assert.deepEqual(result.stale,[null,'halt',null]);
+    assert.equal(result.restored,null);
     assert.doesNotMatch(rows[1].preview||'',/许褚/,'An invisible ambush should not identify its commander as an approaching enemy');
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

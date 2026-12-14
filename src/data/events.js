@@ -1119,7 +1119,7 @@ const EVENT_DEFS = [
         // 4格内有可见敌方部队
         const nearEnemy = G.units.find(eu=>{
           if(eu.fac===fid || getUnitTroops(eu)<=0) return false;
-          if(getDiploStatus(fid, eu.fac)!=='enemy') return false;
+          if(getDiploStatus(fid, eu.fac)!=='enemy' || isEnemyAmbushHidden(eu)) return false;
           if(fog && (fog[hkey(eu.hq??0, eu.hr??0)]??0) < FOG_VISIBLE) return false;
           return hexDist(uq, ur, eu.hq??0, eu.hr??0) <= 4;
         });
