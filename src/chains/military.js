@@ -7233,7 +7233,10 @@ function issueUnitMove(unit, destCol, destRow, destLabel, attackIntent, targetUn
     if(destHostile && hexDist(unit.hq??0, unit.hr??0, destCol, destRow) <= 1){
       G.selUnitId = null;
       clearMovePreview();
-      const sides = collectBattleSides(unit, targetUnitId === null ? null : destHostile);
+      const battleUnits = targetUnitId === null ? G.units :
+        G.units.filter(u => u.fac === unit.fac || u.fac === destHostile.fac);
+      const sides = targetUnitId !== null && destHostile.status === 'ambush' ? null :
+        collectBattleSides(unit, null, battleUnits);
       if(!sides || !sides.defenders.length){ showNotif('附近未发现可攻击的敌军','warn'); renderAllLight(); return false; }
       endUnitMuster(unit);
       const { attackers: sideA, defenders: sideB } = sides;

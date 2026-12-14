@@ -5,6 +5,7 @@ const { launchGame } = require('../visual_common');
 const { setup } = require('./full/r4-battles.cjs');
 
 const cases = [
+  { name: 'same-faction-opposite-flank', order: ['shu', 'wu'], support: true },
   { name: 'single-front', order: ['wu'] },
   { name: 'wu-first', order: ['wu', 'shu'] },
   { name: 'shu-first', order: ['shu', 'wu'] },
@@ -15,15 +16,17 @@ const cases = [
   { name: 'automatic', order: ['shu', 'wu'], target: null },
 ];
 
-async function clickTarget({ name, order, target = 'wu', stacked = false, hidden = false, hex = false }, launch) {
+async function clickTarget({ name, order, target = 'wu', stacked = false, hidden = false, hex = false, support = false }, launch) {
   const { browser, page, consoleCollector } = await launch(`map-target-${name}`);
   try {
     await setup(page, 'field');
-    const ids = await page.evaluate(({ order, target, stacked, hidden }) => {
+    const ids = await page.evaluate(({ order, target, stacked, hidden, support }) => {
       const plain = ({ col, row }) => !HEX_CITY[hkey(col, row)] && getTerrainAt(col, row) === 'plain';
       const field = Object.keys(HEX_TERRAIN).map(hparse).find(p => plain(p) &&
         hexNeighbors(p.col, p.row).every(plain));
-      const [shuHex, wuHex] = hexNeighbors(field.col, field.row);
+      const neighbors = hexNeighbors(field.col, field.row);
+      const [shuHex, defaultWuHex] = neighbors;
+      const wuHex = support ? { col: field.col, row: field.row - 1 } : defaultWuHex;
       const army = (fac, genName, troops, spawnCityId, pos) => Object.assign(createUnit({
         fac, spawnCityId, squads: [{ genName, troops, maxTroops: troops, type: 'heavy', morale: 80 }],
       }), { hq: pos.col, hr: pos.row, status: 'halt', mobilizingTurns: 0 });
@@ -38,6 +41,12 @@ async function clickTarget({ name, order, target = 'wu', stacked = false, hidden
         G.diplo[`${fid}-wei`] = { status: 'enemy', rel: 0 };
       }
       G.units = [player, ...order.map(fid => opponents[fid])];
+      let reinforcement = null;
+      if (support) {
+        const farSide = { col: field.col, row: field.row + 1 };
+        reinforcement = army('wu', '周泰', 3000, 'jianye', farSide);
+        G.units.push(reinforcement);
+      }
       G.selUnitId = null;
       updateFog('wei');
       const center = hexToPixel(field.col, field.row);
@@ -45,8 +54,12 @@ async function clickTarget({ name, order, target = 'wu', stacked = false, hidden
       _mapTx = 480 - center.x * _mapScale;
       _mapTy = 370 - center.y * _mapScale;
       renderAll();
-      return { player: player.id, target: target ? opponents[target].id : null, expected: opponents[target ?? order[0]].id };
-    }, { order, target, stacked, hidden });
+      return {
+        player: player.id,
+        target: target ? opponents[target].id : null,
+        expected: [opponents[target ?? order[0]].id, ...(reinforcement ? [reinforcement.id] : [])],
+      };
+    }, { order, target, stacked, hidden, support });
 
     const flag = id => page.locator(`#unitsLayer g[onclick^="onUnitLeftClick('${id}',"]`);
     if (target) {
@@ -75,7 +88,10 @@ async function clickTarget({ name, order, target = 'wu', stacked = false, hidden
     const expectedFaction = target ?? order[0];
     const expectedCommander = expectedFaction === 'wu' ? '甘宁' : '魏延';
     const rivalCommander = expectedFaction === 'wu' ? '魏延' : '甘宁';
-    assert.deepEqual(defenders, [{ clicked: Boolean(target), faction: expectedFaction, commander: expectedCommander }], name);
+    const expectedDefenders = [{ clicked: Boolean(target), faction: expectedFaction, commander: expectedCommander }];
+    if (support) expectedDefenders.push({ clicked: false, faction: 'wu', commander: '周泰' });
+    assert.deepEqual(defenders, expectedDefenders, name);
+    if (support) assert.ok(enemyText.includes('周泰'), name);
     assert.ok(enemyText.includes(expectedCommander), name);
     assert.ok(!enemyText.includes(rivalCommander), name);
     await page.evaluate(() => {
@@ -89,7 +105,7 @@ async function clickTarget({ name, order, target = 'wu', stacked = false, hidden
     });
     await confirm.locator('#bcBtnFight').click();
     await page.waitForFunction(() => Array.isArray(window.mapTargetResolved));
-    assert.deepEqual(await page.evaluate(() => window.mapTargetResolved), [ids.expected], name);
+    assert.deepEqual(await page.evaluate(() => window.mapTargetResolved), ids.expected, name);
     assert.deepEqual(consoleCollector.issues.filter(issue => !issue.endsWith('net::ERR_NAME_NOT_RESOLVED')), []);
     console.log(name, order.join(' → '), JSON.stringify(defenders));
   } finally {
