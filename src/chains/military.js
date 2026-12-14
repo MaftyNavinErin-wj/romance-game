@@ -1210,7 +1210,7 @@ function aiDefendResponse(fid) {
             dUnit.hq = ah.col; dUnit.hr = ah.row;
             dUnit.status = 'ambush';
             dUnit.hexPath = []; dUnit.movePath = [];
-            log(`🌿 [AI-${fid}] ${gname}部 出城设伏于${ah.terrain==='forest'?'林地':'丘陵'}（防守${city.name}）`, 'battle');
+            log(`🌿 [AI-${fid}] ${gname}部 出城设伏于${AMBUSH_SITE_LABEL[ah.terrain] || ah.terrain}（防守${city.name}）`, 'battle');
           } else {
             const hexResult = hexAstar(dUnit.hq??0, dUnit.hr??0, ah.col, ah.row, 'light', fid);
             if (hexResult && hexResult.path.length > 1) {
@@ -1933,7 +1933,7 @@ function aiExecuteOrders(fid) {
           unit.status = 'ambush';
           unit.hexPath = [];
           unit.movePath = [];
-          log(`🌿 [AI-${fid}] ${gname}部 于${ah.terrain==='forest'?'林地':'丘陵'}设伏（防守${targetCity.name}）`, 'battle');
+          log(`🌿 [AI-${fid}] ${gname}部 于${AMBUSH_SITE_LABEL[ah.terrain] || ah.terrain}设伏（防守${targetCity.name}）`, 'battle');
         } else {
           // 需要先走到伏击点
           const hexResult = hexAstar(unit.hq??0, unit.hr??0, ah.col, ah.row, 'light', fid);
@@ -3437,7 +3437,7 @@ function processUnitMovement(){
           delete unit._aiAmbushTarget;
           const gname = unit.squads[0]?.genName || '?';
           const terrain = getTerrainAt(at.col, at.row);
-          log(`🌿 [AI-${unit.fac}] ${gname}部 抵达伏击点（${terrain==='forest'?'林地':'丘陵'}），设伏`, 'battle');
+          log(`🌿 [AI-${unit.fac}] ${gname}部 抵达伏击点（${AMBUSH_SITE_LABEL[terrain] || terrain}），设伏`, 'battle');
           return;
         }
         delete unit._aiAmbushTarget; // 没到预定点，清除标记
@@ -4311,6 +4311,7 @@ function aiDecideFireAttack(attackers, defenders, terrain, fid){
  * victimUnits: 撞入的一方（受害方，单支部队，1v1）
  * 返回 ambushReport 对象
  */
+const AMBUSH_SITE_LABEL = { mountain: '山地', forest: '林地', hill: '丘陵' };
 const AMBUSH_BASE_CHANCE={mountain:0.65,forest:0.55,hill:0.40,plain:0.15,road:0.15,water:0.05,river:0.10,impassable:0,deep_water:0,coastal_water:0};
 
 function applyBattleLoss(units, rate, rand, multiplier = 1, limit = Infinity){
