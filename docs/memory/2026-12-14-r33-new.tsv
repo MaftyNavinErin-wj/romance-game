@@ -1,0 +1,33 @@
+文件	行	列	判定	新见结果	核心	用例
+src/data/events.js	815	14	IfStatement	true	1	tests/stress-chrome.cjs 190 63 1 300 1
+src/data/events.js	818	14	IfStatement	true	1	tests/stress-chrome.cjs 190 63 1 300 1
+src/data/events.js	1183	17	IfStatement	false	1	tests/audit/full/r33-events-harvest-supply.cjs
+src/data/events.js	1612	10	IfStatement	true	1	tests/audit/full/r33-events-harvest-supply.cjs
+src/data/events.js	1620	10	IfStatement	true	1	tests/audit/full/r33-events-harvest-supply.cjs
+src/chains/diplomacy.js	1358	20	ConditionalExpression	true	1	tests/audit/declare-mandate-repro.cjs
+src/chains/diplomacy.js	1403	8	IfStatement	true	1	tests/audit/declare-mandate-repro.cjs
+src/chains/military.js	1056	7	IfStatement	true	1	tests/scenario_advance.js
+src/chains/military.js	1209	15	IfStatement	true	1	tests/stress-chrome.cjs 190 63 1 300 1
+src/chains/military.js	1213	50	ConditionalExpression	false	1	tests/stress-chrome.cjs 190 63 1 300 1
+src/chains/military.js	2602	10	IfStatement	false	1	tests/stress-chrome.cjs 190 63 1 300 1
+src/chains/military.js	2705	6	IfStatement	true	1	tests/scenario_advance.js
+src/chains/military.js	7727	7	IfStatement	true	1	tests/audit/full/r33-army-reinforcement.cjs
+src/chains/military.js	7770	6	IfStatement	true	1	tests/audit/full/r33-army-billet.cjs
+src/chains/general.js	566	10	IfStatement	true	1	tests/audit/full/r33-pressure.cjs
+src/render/tooltips.js	610	91	ConditionalExpression	false	0	tests/audit/loyalty-detail-repro.cjs
+src/render/tooltips.js	610	123	ConditionalExpression	false	0	tests/audit/loyalty-detail-repro.cjs
+src/render/tooltips.js	635	43	ConditionalExpression	true	0	tests/audit/loyalty-detail-repro.cjs
+src/render/tooltips.js	636	131	ConditionalExpression	false	0	tests/audit/loyalty-detail-repro.cjs
+src/render/tooltips.js	637	90	ConditionalExpression	false	0	tests/audit/loyalty-detail-repro.cjs
+src/render/tooltips.js	637	131	ConditionalExpression	false	0	tests/audit/loyalty-detail-repro.cjs
+src/render/map_render.js	69	19	ConditionalExpression	false	0	tests/audit/hidden-arrival-repro.cjs
+src/render/gen_profile.js	264	23	ConditionalExpression	false	0	tests/audit/loyalty-detail-repro.cjs
+src/render/gen_profile.js	265	21	ConditionalExpression	false	0	tests/audit/loyalty-detail-repro.cjs
+src/render/gen_profile.js	266	23	ConditionalExpression	false	0	tests/audit/loyalty-detail-repro.cjs
+src/render/gen_profile.js	275	24	ConditionalExpression	true	0	tests/audit/loyalty-detail-repro.cjs
+src/render/gen_profile.js	294	13	ConditionalExpression	true	0	tests/audit/loyalty-detail-repro.cjs
+src/render/tabs.js	904	8	IfStatement	true	0	tests/audit/loyalty-detail-repro.cjs
+src/render/tabs.js	905	8	IfStatement	false	0	tests/audit/loyalty-detail-repro.cjs
+src/render/tabs.js	906	8	IfStatement	true	0	tests/audit/loyalty-detail-repro.cjs
+src/render/battle_modals.js	122	31	ConditionalExpression	true	0	tests/audit/map-target-repro.cjs
+src/render/battle_modals.js	134	16	IfStatement	true	0	tests/audit/map-target-repro.cjs
