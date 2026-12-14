@@ -1,0 +1,384 @@
+文件	原行	原列	判定	未见结果	现行	本轮结果
+src/data/events.js	337	25	ConditionalExpression	true	337	仍未见
+src/data/events.js	340	22	ConditionalExpression	false	340	仍未见
+src/data/events.js	366	16	IfStatement	false	366	仍未见
+src/data/events.js	377	45	IfStatement	true	377	仍未见
+src/data/events.js	578	12	IfStatement	true	578	仍未见
+src/data/events.js	660	44	IfStatement	false	660	仍未见
+src/data/events.js	673	18	IfStatement	false	673	仍未见
+src/data/events.js	677	18	IfStatement	false	677	仍未见
+src/data/events.js	1326	18	IfStatement	false	1326	仍未见
+src/data/events.js	1340	16	IfStatement	false	1340	仍未见
+src/data/events.js	1503	10	IfStatement	true	1503	仍未见
+src/data/events.js	1639	25	ConditionalExpression	false	1639	仍未见
+src/data/events.js	1989	16	IfStatement	false	1989	仍未见
+src/data/events.js	1991	16	IfStatement	false	1991	仍未见
+src/data/events.js	2003	16	IfStatement	false	2003	仍未见
+src/data/events.js	2332	16	IfStatement	true	2332	仍未见
+src/core/scenario_accessors.js	123	7	IfStatement	true	123	仍未见
+src/core/hubs.js	141	15	IfStatement	false	141	仍未见
+src/core/hubs.js	178	10	IfStatement	false	178	仍未见
+src/core/claude_ai.js	270	11	IfStatement	true	270	仍未见
+src/core/claude_ai.js	373	11	IfStatement	true	373	仍未见
+src/core/claude_ai.js	696	13	IfStatement	true	696	仍未见
+src/core/claude_ai.js	730	13	IfStatement	true	730	仍未见
+src/core/claude_ai.js	733	23	ConditionalExpression	false	733	仍未见
+src/core/claude_ai.js	743	20	ConditionalExpression	false	743	仍未见
+src/core/claude_ai.js	797	19	ConditionalExpression	false	797	仍未见
+src/core/claude_ai.js	826	15	IfStatement	false	826	仍未见
+src/core/tick.js	119	10	IfStatement	false	119	仍未见
+src/core/tick.js	131	14	IfStatement	false	131	仍未见
+src/core/tick.js	158	10	IfStatement	false	158	仍未见
+src/core/tick.js	160	12	IfStatement	false	160	仍未见
+src/core/tick.js	166	10	IfStatement	false	166	仍未见
+src/core/tick.js	397	19	ConditionalExpression	false	397	仍未见
+src/core/tick.js	399	10	IfStatement	true	399	仍未见
+src/core/tick.js	474	10	IfStatement	true	474	仍未见
+src/core/tick.js	478	8	IfStatement	false	478	仍未见
+src/core/tick.js	502	8	IfStatement	true	502	仍未见
+src/core/tick.js	630	10	IfStatement	false	630	仍未见
+src/core/tick.js	645	20	ConditionalExpression	false	645	仍未见
+src/core/tick.js	659	8	IfStatement	false	659	仍未见
+src/core/tick.js	675	34	IfStatement	false	675	仍未见
+src/core/tick.js	718	6	IfStatement	true	718	仍未见
+src/core/tick.js	781	6	IfStatement	false	781	仍未见
+src/core/tick.js	807	6	IfStatement	false	807	仍未见
+src/core/main.js	120	6	IfStatement	false	120	仍未见
+src/core/main.js	206	8	IfStatement	false	206	仍未见
+src/core/main.js	253	8	IfStatement	false	253	仍未见
+src/core/main.js	264	27	ConditionalExpression	false	264	仍未见
+src/core/main.js	269	39	IfStatement	false	269	仍未见
+src/core/main.js	269	92	ConditionalExpression	false	269	仍未见
+src/core/main.js	280	8	IfStatement	true	280	仍未见
+src/core/main.js	284	8	IfStatement	true	284	仍未见
+src/core/main.js	302	11	IfStatement	true	302	仍未见
+src/core/main.js	328	10	IfStatement	false	328	仍未见
+src/core/main.js	336	8	IfStatement	false	336	仍未见
+src/core/main.js	337	20	ConditionalExpression	false	337	仍未见
+src/core/main.js	357	8	IfStatement	true	357	仍未见
+src/core/main.js	382	54	IfStatement	false	382	仍未见
+src/core/main.js	385	21	ConditionalExpression	false	385	仍未见
+src/core/main.js	387	20	ConditionalExpression	false	387	仍未见
+src/core/main.js	396	10	IfStatement	true	396	仍未见
+src/chains/gentry.js	290	6	IfStatement	true	290	仍未见
+src/chains/gentry.js	300	6	IfStatement	false	300	仍未见
+src/chains/gentry.js	458	8	IfStatement	true	458	仍未见
+src/chains/gentry.js	597	8	IfStatement	true	597	仍未见
+src/chains/gentry.js	611	8	IfStatement	false	611	仍未见
+src/chains/gentry.js	613	12	IfStatement	true	613	仍未见
+src/chains/gentry.js	618	15	IfStatement	false	618	仍未见
+src/chains/gentry.js	618	15	IfStatement	true	618	仍未见
+src/chains/gentry.js	635	6	IfStatement	true	635	仍未见
+src/chains/gentry.js	672	10	IfStatement	false	672	仍未见
+src/chains/gentry.js	722	6	IfStatement	false	722	仍未见
+src/chains/politics.js	277	11	IfStatement	false	277	仍未见
+src/chains/politics.js	326	7	IfStatement	true	326	仍未见
+src/chains/politics.js	392	8	IfStatement	true	392	仍未见
+src/chains/politics.js	469	6	IfStatement	false	469	仍未见
+src/chains/politics.js	483	8	IfStatement	false	483	仍未见
+src/chains/politics.js	695	6	IfStatement	false	695	仍未见
+src/chains/politics.js	714	6	IfStatement	false	714	仍未见
+src/chains/politics.js	746	14	IfStatement	false	746	仍未见
+src/chains/politics.js	762	8	IfStatement	true	762	仍未见
+src/chains/politics.js	826	8	IfStatement	true	826	仍未见
+src/chains/politics.js	833	10	IfStatement	false	833	仍未见
+src/chains/politics.js	835	12	IfStatement	false	835	仍未见
+src/chains/politics.js	856	8	IfStatement	true	856	仍未见
+src/chains/politics.js	885	8	IfStatement	true	885	仍未见
+src/chains/politics.js	891	23	ConditionalExpression	false	891	仍未见
+src/chains/politics.js	893	10	ConditionalExpression	false	893	仍未见
+src/chains/politics.js	893	10	ConditionalExpression	true	893	仍未见
+src/chains/politics.js	918	6	IfStatement	true	918	仍未见
+src/chains/politics.js	982	16	IfStatement	true	982	仍未见
+src/chains/politics.js	1064	6	IfStatement	false	1064	仍未见
+src/chains/politics.js	1088	6	IfStatement	false	1088	仍未见
+src/chains/diplomacy.js	243	6	IfStatement	false	243	仍未见
+src/chains/diplomacy.js	285	6	IfStatement	false	285	仍未见
+src/chains/diplomacy.js	286	6	IfStatement	false	286	仍未见
+src/chains/diplomacy.js	373	8	IfStatement	false	373	仍未见
+src/chains/diplomacy.js	381	8	IfStatement	false	381	仍未见
+src/chains/diplomacy.js	383	8	IfStatement	false	383	仍未见
+src/chains/diplomacy.js	449	8	IfStatement	false	449	仍未见
+src/chains/diplomacy.js	463	6	IfStatement	false	463	仍未见
+src/chains/diplomacy.js	500	8	IfStatement	false	500	仍未见
+src/chains/diplomacy.js	506	6	IfStatement	false	506	仍未见
+src/chains/diplomacy.js	531	9	IfStatement	false	531	仍未见
+src/chains/diplomacy.js	535	8	IfStatement	false	535	仍未见
+src/chains/diplomacy.js	536	8	IfStatement	false	536	仍未见
+src/chains/diplomacy.js	686	8	IfStatement	true	686	仍未见
+src/chains/diplomacy.js	699	30	ConditionalExpression	false	699	仍未见
+src/chains/diplomacy.js	741	29	ConditionalExpression	false	741	仍未见
+src/chains/diplomacy.js	749	14	IfStatement	false	749	仍未见
+src/chains/diplomacy.js	755	16	IfStatement	false	755	仍未见
+src/chains/diplomacy.js	758	16	IfStatement	false	758	仍未见
+src/chains/diplomacy.js	766	14	IfStatement	false	766	仍未见
+src/chains/diplomacy.js	806	32	ConditionalExpression	false	806	仍未见
+src/chains/diplomacy.js	879	8	IfStatement	false	879	仍未见
+src/chains/diplomacy.js	896	8	IfStatement	false	896	仍未见
+src/chains/diplomacy.js	898	6	IfStatement	false	898	仍未见
+src/chains/diplomacy.js	964	8	IfStatement	false	964	仍未见
+src/chains/diplomacy.js	967	10	IfStatement	false	967	仍未见
+src/chains/diplomacy.js	1226	6	IfStatement	true	1226	仍未见
+src/chains/diplomacy.js	1398	6	IfStatement	false	1398	仍未见
+src/chains/diplomacy.js	1423	6	IfStatement	true	1423	仍未见
+src/chains/diplomacy.js	1463	6	IfStatement	false	1463	仍未见
+src/chains/diplomacy.js	1467	6	IfStatement	false	1467	仍未见
+src/chains/diplomacy.js	1544	10	IfStatement	false	1544	仍未见
+src/chains/diplomacy.js	1545	10	IfStatement	false	1545	仍未见
+src/chains/diplomacy.js	1561	12	IfStatement	false	1561	仍未见
+src/chains/diplomacy.js	1574	10	IfStatement	false	1574	仍未见
+src/chains/diplomacy.js	1646	8	IfStatement	true	1646	仍未见
+src/chains/diplomacy.js	1650	38	IfStatement	false	1650	仍未见
+src/chains/diplomacy.js	1656	38	IfStatement	false	1656	仍未见
+src/chains/diplomacy.js	1671	12	IfStatement	false	1671	仍未见
+src/chains/diplomacy.js	1713	8	IfStatement	false	1713	仍未见
+src/chains/diplomacy.js	1741	22	ConditionalExpression	false	1741	仍未见
+src/chains/diplomacy.js	1992	11	IfStatement	false	1992	仍未见
+src/chains/economy.js	259	8	IfStatement	false	259	仍未见
+src/chains/economy.js	423	6	IfStatement	false	423	仍未见
+src/chains/economy.js	444	8	IfStatement	true	444	仍未见
+src/chains/economy.js	497	24	ConditionalExpression	false	497	仍未见
+src/chains/economy.js	498	24	ConditionalExpression	false	498	仍未见
+src/chains/economy.js	500	6	IfStatement	false	500	仍未见
+src/chains/economy.js	508	6	IfStatement	false	508	仍未见
+src/chains/economy.js	538	6	IfStatement	true	538	仍未见
+src/chains/economy.js	547	8	IfStatement	true	547	仍未见
+src/chains/economy.js	576	10	IfStatement	true	576	仍未见
+src/chains/economy.js	734	6	ConditionalExpression	false	734	仍未见
+src/chains/economy.js	746	19	ConditionalExpression	false	746	仍未见
+src/chains/economy.js	796	6	IfStatement	false	796	仍未见
+src/chains/economy.js	947	6	IfStatement	true	947	仍未见
+src/chains/economy.js	989	51	ConditionalExpression	false	989	仍未见
+src/chains/economy.js	1060	8	IfStatement	true	1060	仍未见
+src/chains/economy.js	1147	8	IfStatement	false	1147	仍未见
+src/chains/economy.js	1158	18	ConditionalExpression	true	1158	仍未见
+src/chains/economy.js	1179	8	IfStatement	true	1179	仍未见
+src/chains/economy.js	1189	8	IfStatement	false	1189	仍未见
+src/chains/economy.js	1210	8	IfStatement	false	1210	仍未见
+src/chains/economy.js	1237	27	ConditionalExpression	false	1237	仍未见
+src/chains/economy.js	1260	8	IfStatement	false	1260	仍未见
+src/chains/economy.js	1275	12	IfStatement	true	1275	仍未见
+src/chains/economy.js	1371	9	WhileStatement	false	1371	仍未见
+src/chains/economy.js	1437	6	IfStatement	true	1437	仍未见
+src/chains/economy.js	1452	52	IfStatement	false	1452	仍未见
+src/chains/economy.js	1472	6	IfStatement	true	1472	仍未见
+src/chains/economy.js	1492	6	IfStatement	false	1492	仍未见
+src/chains/economy.js	1642	6	IfStatement	true	1642	仍未见
+src/chains/economy.js	1734	6	IfStatement	true	1734	仍未见
+src/chains/economy.js	1808	7	IfStatement	true	1808	仍未见
+src/chains/event.js	197	20	ConditionalExpression	false	197	仍未见
+src/chains/event.js	270	53	ConditionalExpression	false	270	仍未见
+src/chains/event.js	276	10	IfStatement	false	276	仍未见
+src/chains/event.js	445	6	IfStatement	true	445	仍未见
+src/chains/event.js	446	6	IfStatement	true	446	仍未见
+src/chains/event.js	450	6	IfStatement	true	450	仍未见
+src/chains/event.js	461	8	IfStatement	true	461	仍未见
+src/chains/event.js	467	8	IfStatement	true	467	仍未见
+src/chains/event.js	471	8	IfStatement	true	471	仍未见
+src/chains/military.js	280	10	ConditionalExpression	false	280	仍未见
+src/chains/military.js	376	8	IfStatement	true	376	仍未见
+src/chains/military.js	395	13	IfStatement	false	395	仍未见
+src/chains/military.js	541	11	IfStatement	true	541	仍未见
+src/chains/military.js	543	11	IfStatement	true	543	仍未见
+src/chains/military.js	565	11	IfStatement	true	565	仍未见
+src/chains/military.js	696	9	IfStatement	true	696	仍未见
+src/chains/military.js	709	11	IfStatement	true	709	仍未见
+src/chains/military.js	744	9	IfStatement	true	744	仍未见
+src/chains/military.js	763	7	IfStatement	true	763	仍未见
+src/chains/military.js	796	9	IfStatement	false	796	仍未见
+src/chains/military.js	806	7	IfStatement	true	806	仍未见
+src/chains/military.js	880	7	IfStatement	true	880	仍未见
+src/chains/military.js	939	7	IfStatement	true	939	仍未见
+src/chains/military.js	995	22	ConditionalExpression	true	995	仍未见
+src/chains/military.js	995	69	ConditionalExpression	true	995	仍未见
+src/chains/military.js	996	22	ConditionalExpression	true	996	仍未见
+src/chains/military.js	996	69	ConditionalExpression	true	996	仍未见
+src/chains/military.js	1049	7	IfStatement	true	1049	仍未见
+src/chains/military.js	1080	9	IfStatement	true	1080	仍未见
+src/chains/military.js	1102	7	IfStatement	true	1102	仍未见
+src/chains/military.js	1119	9	IfStatement	true	1119	仍未见
+src/chains/military.js	1165	8	IfStatement	true	1165	仍未见
+src/chains/military.js	1174	8	IfStatement	true	1174	仍未见
+src/chains/military.js	1176	8	IfStatement	true	1176	仍未见
+src/chains/military.js	1213	50	ConditionalExpression	true	1213	仍未见
+src/chains/military.js	1216	17	IfStatement	false	1216	仍未见
+src/chains/military.js	1227	15	IfStatement	false	1227	仍未见
+src/chains/military.js	1366	7	IfStatement	true	1366	仍未见
+src/chains/military.js	1386	9	IfStatement	true	1386	仍未见
+src/chains/military.js	1392	13	IfStatement	false	1392	仍未见
+src/chains/military.js	1489	11	IfStatement	true	1489	仍未见
+src/chains/military.js	1491	11	IfStatement	false	1491	仍未见
+src/chains/military.js	1493	13	IfStatement	false	1493	仍未见
+src/chains/military.js	1509	13	IfStatement	false	1509	仍未见
+src/chains/military.js	1524	9	IfStatement	true	1524	仍未见
+src/chains/military.js	1541	9	IfStatement	true	1541	仍未见
+src/chains/military.js	1548	9	IfStatement	true	1548	仍未见
+src/chains/military.js	1571	11	IfStatement	true	1571	仍未见
+src/chains/military.js	1575	9	IfStatement	true	1575	仍未见
+src/chains/military.js	1605	7	IfStatement	true		所在代码已变
+src/chains/military.js	1666	9	IfStatement	true		所在代码已变
+src/chains/military.js	1709	13	IfStatement	true		所在代码已变
+src/chains/military.js	1734	13	IfStatement	false		所在代码已变
+src/chains/military.js	1736	15	IfStatement	false		所在代码已变
+src/chains/military.js	1811	9	IfStatement	true		所在代码已变
+src/chains/military.js	1828	13	IfStatement	false		所在代码已变
+src/chains/military.js	1878	9	IfStatement	true		所在代码已变
+src/chains/military.js	1925	44	ConditionalExpression	true		所在代码已变
+src/chains/military.js	1929	15	IfStatement	false		所在代码已变
+src/chains/military.js	1942	13	IfStatement	false		所在代码已变
+src/chains/military.js	2015	7	IfStatement	true		所在代码已变
+src/chains/military.js	2043	11	IfStatement	true		所在代码已变
+src/chains/military.js	2062	8	IfStatement	true		所在代码已变
+src/chains/military.js	2088	9	IfStatement	true	2111	仍未见
+src/chains/military.js	2100	9	IfStatement	true	2123	仍未见
+src/chains/military.js	2116	9	IfStatement	true	2139	仍未见
+src/chains/military.js	2231	8	IfStatement	true	2254	仍未见
+src/chains/military.js	2267	35	IfStatement	true	2290	仍未见
+src/chains/military.js	2308	10	IfStatement	false	2331	仍未见
+src/chains/military.js	2313	14	IfStatement	true	2336	仍未见
+src/chains/military.js	2319	14	IfStatement	false	2342	仍未见
+src/chains/military.js	2370	8	IfStatement	true	2393	仍未见
+src/chains/military.js	2413	10	IfStatement	true	2436	仍未见
+src/chains/military.js	2452	8	IfStatement	true	2475	仍未见
+src/chains/military.js	2454	8	IfStatement	true	2477	仍未见
+src/chains/military.js	2458	8	IfStatement	true	2481	仍未见
+src/chains/military.js	2462	8	IfStatement	true	2485	仍未见
+src/chains/military.js	2474	8	IfStatement	true	2497	仍未见
+src/chains/military.js	2524	8	IfStatement	false	2547	仍未见
+src/chains/military.js	2536	8	IfStatement	false	2559	仍未见
+src/chains/military.js	2545	6	IfStatement	true	2568	仍未见
+src/chains/military.js	2554	6	IfStatement	true	2577	仍未见
+src/chains/military.js	2576	8	IfStatement	true	2599	仍未见
+src/chains/military.js	2606	10	IfStatement	true	2629	仍未见
+src/chains/military.js	2607	10	IfStatement	true	2630	仍未见
+src/chains/military.js	2609	10	IfStatement	true	2632	仍未见
+src/chains/military.js	2631	12	IfStatement	false	2654	仍未见
+src/chains/military.js	2633	10	IfStatement	true	2656	仍未见
+src/chains/military.js	2636	10	IfStatement	true	2659	仍未见
+src/chains/military.js	2667	6	IfStatement	true	2690	仍未见
+src/chains/military.js	2706	6	IfStatement	true	2729	仍未见
+src/chains/military.js	2740	8	IfStatement	true	2763	仍未见
+src/chains/military.js	2773	6	IfStatement	true	2796	仍未见
+src/chains/military.js	2835	6	IfStatement	true	2858	仍未见
+src/chains/military.js	3104	11	IfStatement	true	3127	仍未见
+src/chains/military.js	3106	11	IfStatement	true	3129	仍未见
+src/chains/military.js	3109	11	IfStatement	true	3132	仍未见
+src/chains/military.js	3171	15	IfStatement	false	3194	仍未见
+src/chains/military.js	3183	15	ConditionalExpression	false	3206	仍未见
+src/chains/military.js	3210	8	IfStatement	true	3233	仍未见
+src/chains/military.js	3278	14	IfStatement	true		所在代码已变
+src/chains/military.js	3391	15	IfStatement	true		所在代码已变
+src/chains/military.js	3530	8	IfStatement	true	3559	仍未见
+src/chains/military.js	3625	11	IfStatement	true	3654	仍未见
+src/chains/military.js	3754	7	IfStatement	false		所在代码已变
+src/chains/military.js	3778	18	ConditionalExpression	false	3808	仍未见
+src/chains/military.js	3879	12	IfStatement	false	3909	仍未见
+src/chains/military.js	4517	13	IfStatement	false	4547	仍未见
+src/chains/military.js	4651	24	ConditionalExpression	false	4681	仍未见
+src/chains/military.js	4667	28	ConditionalExpression	false	4697	仍未见
+src/chains/military.js	4759	26	ConditionalExpression	false	4789	仍未见
+src/chains/military.js	5219	23	ConditionalExpression	false	5249	仍未见
+src/chains/military.js	5266	14	IfStatement	true	5296	仍未见
+src/chains/military.js	5456	23	ConditionalExpression	false	5486	仍未见
+src/chains/military.js	5501	23	ConditionalExpression	false	5531	仍未见
+src/chains/military.js	5518	32	ConditionalExpression	false	5548	仍未见
+src/chains/military.js	5563	25	ConditionalExpression	false		所在代码已变
+src/chains/military.js	5624	16	IfStatement	false		所在代码已变
+src/chains/military.js	5626	16	IfStatement	false		所在代码已变
+src/chains/military.js	5626	16	IfStatement	true		所在代码已变
+src/chains/military.js	5627	26	ConditionalExpression	false		所在代码已变
+src/chains/military.js	5627	26	ConditionalExpression	true		所在代码已变
+src/chains/military.js	5628	16	IfStatement	false		所在代码已变
+src/chains/military.js	5628	16	IfStatement	true		所在代码已变
+src/chains/military.js	5630	14	IfStatement	true		所在代码已变
+src/chains/military.js	5642	10	IfStatement	false		所在代码已变
+src/chains/military.js	5733	8	IfStatement	true		所在代码已变
+src/chains/military.js	5742	8	IfStatement	false		所在代码已变
+src/chains/military.js	5799	8	IfStatement	true	5829	仍未见
+src/chains/military.js	5981	8	IfStatement	true		所在代码已变
+src/chains/military.js	6001	23	ConditionalExpression	false		所在代码已变
+src/chains/military.js	6045	52	IfStatement	false		所在代码已变
+src/chains/military.js	6109	10	IfStatement	false		所在代码已变
+src/chains/military.js	6164	18	ConditionalExpression	true		所在代码已变
+src/chains/military.js	6853	8	IfStatement	false		所在代码已变
+src/chains/military.js	6872	10	IfStatement	false		所在代码已变
+src/chains/military.js	6879	12	IfStatement	false		所在代码已变
+src/chains/military.js	6882	12	IfStatement	false		所在代码已变
+src/chains/military.js	6894	10	IfStatement	false		所在代码已变
+src/chains/military.js	6906	12	IfStatement	false		所在代码已变
+src/chains/military.js	6919	12	IfStatement	false		所在代码已变
+src/chains/military.js	6934	23	ConditionalExpression	false		所在代码已变
+src/chains/military.js	6935	50	ConditionalExpression	false		所在代码已变
+src/chains/military.js	6941	33	IfStatement	false		所在代码已变
+src/chains/military.js	7184	10	IfStatement	false	7237	仍未见
+src/chains/military.js	7298	6	IfStatement	true		所在代码已变
+src/chains/military.js	7315	8	IfStatement	true		所在代码已变
+src/chains/military.js	7368	8	IfStatement	true	7419	仍未见
+src/chains/military.js	7489	8	IfStatement	true	7540	仍未见
+src/chains/military.js	7505	6	IfStatement	true	7556	仍未见
+src/chains/military.js	7607	7	IfStatement	true	7658	仍未见
+src/chains/military.js	7610	7	IfStatement	true	7661	仍未见
+src/chains/military.js	7625	53	ConditionalExpression	false	7676	仍未见
+src/chains/military.js	7706	7	IfStatement	true	7757	仍未见
+src/chains/military.js	7779	6	IfStatement	true	7830	仍未见
+src/chains/military.js	7782	31	IfStatement	true	7833	仍未见
+src/chains/military.js	7784	16	ConditionalExpression	false	7835	仍未见
+src/chains/military.js	7810	14	ConditionalExpression	false	7861	仍未见
+src/chains/general.js	264	6	IfStatement	true	264	仍未见
+src/chains/general.js	270	8	IfStatement	false	270	仍未见
+src/chains/general.js	291	47	IfStatement	false	291	仍未见
+src/chains/general.js	293	46	IfStatement	false	293	仍未见
+src/chains/general.js	383	6	IfStatement	true	383	仍未见
+src/chains/general.js	446	8	IfStatement	false	446	仍未见
+src/chains/general.js	457	8	IfStatement	false	457	仍未见
+src/chains/general.js	545	14	ConditionalExpression	false	545	仍未见
+src/chains/general.js	872	6	IfStatement	true	872	仍未见
+src/chains/general.js	1022	8	IfStatement	false	1022	仍未见
+src/chains/general.js	1029	24	ConditionalExpression	false	1029	仍未见
+src/chains/general.js	1035	28	ConditionalExpression	false	1035	仍未见
+src/chains/general.js	1048	12	IfStatement	false	1048	仍未见
+src/chains/general.js	1114	6	IfStatement	true	1114	仍未见
+src/chains/general.js	1144	8	IfStatement	true	1144	仍未见
+src/chains/general.js	1192	8	IfStatement	true	1192	仍未见
+src/chains/general.js	1395	6	IfStatement	false	1395	仍未见
+src/chains/general.js	1485	6	IfStatement	false	1485	仍未见
+src/chains/general.js	1507	8	IfStatement	false	1507	仍未见
+src/chains/general.js	1511	6	IfStatement	false	1511	仍未见
+src/chains/general.js	1517	6	IfStatement	false	1517	仍未见
+src/chains/general.js	1524	6	IfStatement	false	1524	仍未见
+src/chains/general.js	1525	6	IfStatement	false	1525	仍未见
+src/chains/general.js	1570	17	IfStatement	false	1570	仍未见
+src/chains/general.js	1572	12	IfStatement	true	1572	仍未见
+src/chains/general.js	1644	6	IfStatement	true	1644	仍未见
+src/chains/general.js	1647	6	IfStatement	true	1647	仍未见
+src/chains/general.js	1765	8	IfStatement	false	1765	仍未见
+src/chains/general.js	1772	10	IfStatement	false	1772	仍未见
+src/chains/general.js	1783	8	IfStatement	false	1783	仍未见
+src/chains/general.js	1841	8	IfStatement	false	1841	仍未见
+src/chains/general.js	1922	6	IfStatement	true	1922	仍未见
+src/chains/general.js	1924	6	IfStatement	false	1924	仍未见
+src/chains/general.js	1937	6	IfStatement	true	1937	仍未见
+src/chains/general.js	1984	14	IfStatement	true	1984	仍未见
+src/chains/general.js	2118	10	IfStatement	false	2118	仍未见
+src/chains/general.js	2128	6	IfStatement	false	2128	仍未见
+src/chains/general.js	2143	6	IfStatement	false	2143	仍未见
+src/chains/general.js	2173	8	IfStatement	false	2173	仍未见
+src/chains/general.js	2184	6	IfStatement	false	2184	仍未见
+src/chains/general.js	2186	6	IfStatement	false	2186	仍未见
+src/chains/general.js	2187	6	IfStatement	false	2187	仍未见
+src/chains/general.js	2195	6	IfStatement	true	2195	仍未见
+src/chains/general.js	2207	6	IfStatement	true	2207	仍未见
+src/chains/general.js	2213	6	IfStatement	false	2213	仍未见
+src/chains/general.js	2215	6	IfStatement	false	2215	仍未见
+src/chains/general.js	2236	8	IfStatement	false	2236	仍未见
+src/chains/general.js	2259	8	IfStatement	false	2259	仍未见
+src/chains/general.js	2327	8	IfStatement	false	2327	仍未见
+src/chains/general.js	2328	8	IfStatement	false	2328	仍未见
+src/chains/general.js	2329	8	IfStatement	false	2329	仍未见
+src/chains/general.js	2339	8	IfStatement	false	2339	仍未见
+src/chains/general.js	2500	7	IfStatement	true	2500	仍未见
+src/chains/general.js	2563	13	IfStatement	false	2563	仍未见
+src/chains/general.js	2619	6	IfStatement	true	2619	仍未见
+src/core/persist.js	151	6	IfStatement	true	151	仍未见
+src/core/persist.js	248	8	IfStatement	true	248	仍未见
+src/core/persist.js	316	19	ConditionalExpression	false	316	仍未见
