@@ -719,7 +719,10 @@ async function nextTurn(){
     return; // 玩家选择后由_siegeArrivalChoice触发后续战报
   }
   // 弹出战报（renderAll之后）——如果有待确认的玩家战斗，先弹确认框
-  if(_pendingBattleConfirms.length) setTimeout(()=>{ try{_showNextBattleConfirm();}catch(e){console.error('弹窗链异常:battleConfirm',e);} }, 300);
+  if(_pendingBattleConfirms.length){
+    // 行军已结算，恢复操作时第一场确认也应就绪。动画锁仍由弹窗入口处理。
+    try{ _showNextBattleConfirm(); }catch(e){ console.error('弹窗链异常:battleConfirm',e); }
+  }
   else if(_battleReports.length) setTimeout(()=>{ try{showNextBattleReport();}catch(e){console.error('弹窗链异常:battleReport',e);} }, 300);
   // AI向玩家求和弹窗（战报之后处理）
   let _hasPopupQueued = false; // ★ I3: 追踪是否有前序弹窗排队
