@@ -773,12 +773,6 @@ function aiDoDiplo(fid){
             log(`⚔️ ${getFactionDef(fid)?.name}${claimLabel}与${getFactionDef(other)?.name}爆发战争`,'diplo');
           }
           _syncAllyWarStatus(fid, other);
-          // D-095/D-122 fix: 删重复 ethosShock 'strategy' +6 — applyWarDeclarationEffects:1319 内部已调一次, 此处删避免双计 strategy +12
-          // mandate 维度的 strong/weak/none 强度差异是本路径独有 (与 _execDeclareWar / 玩家 diploWar 不同), applyWarDeclarationEffects 内不分 strength → 保留
-          if(ct){
-            if(ct.strength === 'strong') applyEthosShock(fid, 'mandate', -5, '正义宣称');
-            else if(ct.strength === 'weak') applyEthosShock(fid, 'mandate', 3, '弱宣称开战');
-          } else { applyEthosShock(fid, 'mandate', 4, '无宣称开战'); }
         }
       } else {
         // 宣战未触发时，检查称臣：极度劣势时主动投靠（powerIndex<对方15%）
