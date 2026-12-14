@@ -69,7 +69,8 @@ const run = battleCase('r35-mil-march-friendly-overlap', async page => {
     return { cases, route: corridor.slice(1).map(at), origin: at(field) };
   });
   const { route, origin } = result;
-  for (const cases of result.cases) {
+  for (const [index, cases] of result.cases.entries()) {
+    const waiting = index === 0 ? 'halt' : 'march';
     assert.deepEqual(cases.crowded.pos, origin, JSON.stringify(cases.crowded));
     for (const state of Object.values(cases)) {
       assert.equal(state.launched, true);
@@ -78,7 +79,7 @@ const run = battleCase('r35-mil-march-friendly-overlap', async page => {
     assert.deepEqual(cases.single, { launched: true, fullAP: 2, ap: 0, path: [route[2]], pos: route[1],
       status: 'march', troops: 1400, occupants: ['张辽'] });
     for (const [kind, status, path] of [
-      ['crowded', 'march', route], ['terminal', 'halt', route.slice(0, 2)], ['water', 'march', route],
+      ['crowded', waiting, route], ['terminal', 'halt', route.slice(0, 2)], ['water', waiting, route],
       ['enemy', 'halt', route], ['foreign', 'halt', route],
     ]) {
       const state = cases[kind];

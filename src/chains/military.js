@@ -3329,7 +3329,8 @@ function processUnitMovement(){
               }
               const stop = getFriendlyPassageStop(unit, unit.hexPath, ap, troopType, true);
               if(stop){
-                unit.status = stop === 'wait' ? 'march' : 'halt';
+                // 旬末受阻沿用停军规则，保留路线供玩家或 AI 重新判断。
+                unit.status = 'halt';
                 break;
               }
             } else {
