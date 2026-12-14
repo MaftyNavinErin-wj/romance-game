@@ -711,6 +711,9 @@
     if(typeof _resolveBattleEngagement !== 'function' && kind === 'field') throw new Error('_resolveBattleEngagement不存在');
     if(typeof renderAll !== 'function') throw new Error('renderAll不存在');
 
+    const water = kind === 'naval' ? _dbgFindNearbyRiverHex(atk.hq, atk.hr, 12) : null;
+    if(kind === 'naval' && !water) throw new Error('攻方附近12格无水域，无法水战');
+
     _dbgPrepUnit(atk);
     _dbgPrepUnit(def);
 
@@ -720,9 +723,7 @@
       //   2) _playBattleCollisionAnim 行25767 内联 hasPlayer 检查,不走_baCore.shouldSkip
       // 修法:战斗期间临时把 G.playerFac 改成 def.fac,让"守方是玩家",
       //   既绕过retreat过滤,又让hasPlayer通过。完成后立即恢复。
-      if(kind === 'naval'){
-        const water = _dbgFindNearbyRiverHex(atk.hq, atk.hr, 12);
-        if(!water) throw new Error('攻方附近12格无水域，无法水战');
+      if(water){
         atk.hq = water.q; atk.hr = water.r;
         def.hq = water.q; def.hr = water.r;
       } else {
