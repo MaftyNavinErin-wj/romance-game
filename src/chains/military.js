@@ -6349,6 +6349,15 @@ function refreshBattleConfirm(conf) {
   if(conf.siegeBattle && conf.siegeCity){
     const city = conf.siegeCity;
     if(city.fac !== conf.siegeDefFac) return false;
+    // “立即攻城”排队时，前一场战斗可能已经改变主攻和援军。只复核原阵容。
+    if(conf.siegeLeader){
+      const leader = conf.siegeLeader;
+      if(leader.fac !== G.playerFac || leader.status !== 'siege' || leader.siegeTarget !== city.id ||
+         !isHostile(leader.fac, city.fac) || isUnitOnWater(leader)) return false;
+      conf.playerSide = conf.playerSide.filter(u => G.units.includes(u) &&
+        isSiegeAssaultParticipant(u, leader.fac, city.id));
+      if(!conf.playerSide.includes(leader)) return false;
+    }
     const defenders = G.units.filter(u => u.fac === city.fac && getUnitNodeId(u) === city.id && getUnitTroops(u) > 0);
     if(conf.playerIsAttacker === false) conf.playerSide = defenders;
     else conf.enemySide = defenders;
@@ -7410,6 +7419,14 @@ function issueUnitMove(unit, destCol, destRow, destLabel, attackIntent, targetUn
 // ── MIL8.b launchSiegeAttack (v181 L21134-L21170) ──
 // ════════════════════════════════════════════════════════════════════
 
+function isSiegeAssaultParticipant(unit, fid, cityId){
+  const target = CITY_MAP[cityId];
+  if(!target || unit.fac !== fid || unit._retreatedThisTurn || getUnitTroops(unit) <= 0) return false;
+  const distance = hexDist(unit.hq, unit.hr, target.q, target.r);
+  if(unit.status === 'siege') return unit.siegeTarget === cityId && distance === 1;
+  return distance <= 2 && (unit.status === 'halt' || unit.status === 'garrison');
+}
+
 function launchSiegeAttack(uid){
   const unit = G.units.find(x => x.id === uid);
   if(!unit || unit.status !== 'siege') return;
@@ -7419,14 +7436,11 @@ function launchSiegeAttack(uid){
   if(city.fac === unit.fac){ showNotif('目标已是己方城市', 'warn'); return; }
 
   // 攻方：siege部队 + 附近己方halt/garrison部队（城市2格hex内）
-  const cityDef = CITY_MAP[cityId];
-  const attackers = G.units.filter(u => {
-    if(u.fac !== unit.fac) return false;
-    if(u.status === 'siege' && u.siegeTarget === cityId) return true;
-    if(!cityDef) return false;
-    return hexDist(u.hq??0, u.hr??0, cityDef.q, cityDef.r) <= 2 &&
-      (u.status === 'halt' || u.status === 'garrison');
-  });
+  const attackers = G.units.filter(u => isSiegeAssaultParticipant(u, unit.fac, cityId));
+  if(!attackers.includes(unit) || !isHostile(unit.fac, city.fac) || isUnitOnWater(unit)){
+    showNotif('当前无法对该城发起攻城', 'warn');
+    return;
+  }
 
   // 守方：城内garrison（用虚拟单位代表）+ 城内野战部队
   const defenders = G.units.filter(u => {
