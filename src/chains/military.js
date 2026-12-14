@@ -3248,6 +3248,22 @@ function getFriendlyPassageStop(unit, path, ap, troopType, turnEnd){
   return 'blocked';
 }
 
+// 只有实际中断才退回连续穿越前的落脚点，不在预览中暴露隐蔽部队。
+// 已走步数、伏击位置和战损仍以接触时的实值结算。保留的路径须从落脚点接续。
+function finishFriendlyPassage(unit, entry) {
+  if (!entry || !G.units.includes(unit)) return;
+  unit.hq = entry.hq;
+  unit.hr = entry.hr;
+  if (unit.hexPath?.length) unit.hexPath = entry.path;
+  const node = getUnitNodeId(unit);
+  if (node && G.cities[node]?.fac === unit.fac) {
+    unit.status = 'garrison';
+    unit.movePath = [node];
+  } else {
+    unit.status = 'halt';
+  }
+}
+
 function processUnitMovement(){
   G.units.forEach(unit=>{
     // ★ v99: 玩家部队已通过即时移动消耗AP，跳过旬末统一移动
@@ -3267,6 +3283,7 @@ function processUnitMovement(){
     let ap = calcUnitAP(unit);
     unit._apRemaining = ap; // ★ v99: 追踪剩余AP（供撤退疲劳判定）
 
+    let passage = null;
     // 沿hexPath逐格前进
     while(ap > 0 && unit.hexPath.length > 0) {
       const next = unit.hexPath[0];
@@ -3326,6 +3343,7 @@ function processUnitMovement(){
         break;
       }
 
+      let crossingFriend = false;
       // ★ v103→v112: 堆叠检查——野外hex友军可穿越但不可停留；城市hex同势力可共存
       {
         const occupied = G.units.some(u =>
@@ -3350,6 +3368,7 @@ function processUnitMovement(){
                 unit.status = 'halt';
                 break;
               }
+              crossingFriend = true;
               const stop = getFriendlyPassageStop(unit, unit.hexPath, ap, troopType, true);
               if(stop){
                 // 旬末受阻沿用停军规则，保留路线供玩家或 AI 重新判断。
@@ -3367,6 +3386,8 @@ function processUnitMovement(){
       }
 
       if(ap >= cost) {
+        if (!crossingFriend) passage = null;
+        else if (!passage) passage = {hq: unit.hq, hr: unit.hr, path: unit.hexPath.slice()};
         ap -= cost;
         unit._apRemaining = ap; // ★ v99: 同步剩余AP
         unit.hexPath.shift();
@@ -3402,26 +3423,11 @@ function processUnitMovement(){
           }
         }
       } else {
-        // ★ v114: AP不足停下——检查是否停在友军hex上（穿越后卡住）
-        const stuckKey = hkey(unit.hq, unit.hr);
-        const stuckCityId = HEX_CITY[stuckKey];
-        const stuckCity = stuckCityId ? G.cities[stuckCityId] : null;
-        const isOwnCity = stuckCity && stuckCity.fac === unit.fac;
-        if (!isOwnCity) {
-          const stuckOnFriendly = G.units.some(u =>
-            u.id !== unit.id && u.hq === unit.hq && u.hr === unit.hr
-          );
-          if (stuckOnFriendly) {
-            // 停在友军hex上——这是穿越后AP不足的情况，halt等下旬继续
-            // 不回退（回退也可能重叠），但标记halt让下旬重新寻路
-            unit.status = 'halt';
-            unit.hexPath = [];
-          }
-        }
         break; // AP不足
       }
     }
 
+    finishFriendlyPassage(unit, passage);
     // hexPath耗尽
     if(unit.hexPath.length <= 0) {
       // ★ AI伏击：到达伏击目标hex后自动设伏

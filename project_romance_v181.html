@@ -1197,6 +1197,7 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
   let prevVisibleKeys = _collectPlayerVisibleKeys();
   const troopType = getMainTroopType(unit);
 
+  let passage = null;
   for(let i = 0; i < walkPath.length; i++){
     const next = walkPath[i];
     const nextKey = hkey(next.col, next.row);
@@ -1264,6 +1265,7 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
       }
     }
 
+    let crossingFriend = false;
     // ── v103→v112: 堆叠检测——野外hex友军可穿越但不可停留；城市hex同势力可共存 ──
     {
       const occupied = G.units.some(u => u.id !== unit.id && u.hq === next.col && u.hr === next.row);
@@ -1278,6 +1280,7 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
             u.id !== unit.id && u.hq === next.col && u.hr === next.row && u.fac === unit.fac
           );
           if(isFriendly) {
+            crossingFriend = true;
             const pendingPath = walkPath.slice(i).concat(remainPath);
             const stop = getFriendlyPassageStop(unit, pendingPath, unit._apRemaining, troopType, false);
             if(stop) {
@@ -1298,6 +1301,8 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
     }
 
     // ── 实际移动到该格 ──
+    if (!crossingFriend) passage = null;
+    else if (!passage) passage = {hq: unit.hq, hr: unit.hr, path: walkPath.slice(i).concat(remainPath)};
     if(i === 0) endUnitMuster(unit);
     unit.hq = next.col; unit.hr = next.row;
     unit._apRemaining = Math.max(0, (unit._apRemaining || 0) - cost);
@@ -1394,6 +1399,7 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
     if(_imCurWater !== _imNextWater) { interrupted = true; break; }
   }
 
+  finishFriendlyPassage(unit, passage);
   // ── 移动结束后的状态处理 ──
   // 如果完整走完walkPath，用预计算值；如果中断，_apRemaining已在逐步扣减中保持正确
   if(!interrupted) unit._apRemaining = Math.max(0, apLeftAfter);
