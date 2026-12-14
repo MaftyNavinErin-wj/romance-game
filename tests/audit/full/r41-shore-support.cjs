@@ -16,7 +16,7 @@ const run = battleCase('r41-shore-support', async page => {
     _playNavalBattleAnim = _playBattleCollisionAnim = async () => {};
     showNextBattleReport = () => {};
     const results=[];
-    for(const mode of ['manual','fast','ai']) for(const wet of [true,false]) for(const reverse of [false,true]){
+    for(const mode of ['manual','fast','ai','map']) for(const wet of [true,false]) for(const reverse of [false,true]){
       const fac = mode==='ai'?'wu':'wei';
       G.diplo[fac+'-shu'].status = G.diplo['shu-'+fac].status='enemy';
       const lead=army(fac,fac==='wu'?'甘宁':'张辽',4000,{pos:origin});
@@ -27,10 +27,13 @@ const run = battleCase('r41-shore-support', async page => {
       _aiBattleProcessedThisTurn.clear();
       roll(0.98);
       updateFog(G.playerFac);
-      _fastForward=mode!=='manual';
-      if(!aiInitiateBattle(lead,target)) throw Error('failed to engage');
+      _fastForward=mode==='fast'||mode==='ai';
+      if(mode==='map'){
+        if(!issueUnitMove(lead,target.hq,target.hr,null,true,target.id)) throw Error('player contact');
+        await new Promise(r=>setTimeout(r,160));
+      } else if(!aiInitiateBattle(lead,target)) throw Error('failed to engage');
       let ui=null, check=null;
-      if(mode==='manual'){
+      if(mode==='manual'||mode==='map'){
         ui=document.getElementById('bcLocation').textContent.includes('水战');
         const box=document.getElementById('bcNavalFireCheck');
         check=!!box;
@@ -44,8 +47,8 @@ const run = battleCase('r41-shore-support', async page => {
   });
   console.log(JSON.stringify(rows));
   for(const r of rows){
-    assert.deepEqual([r.count,r.def,r.naval,r.fire],[1,11000,r.wet,r.wet && r.mode==='manual']);
-    if(r.mode==='manual') assert.deepEqual([r.ui,r.check],[r.wet,r.wet]);
+    assert.deepEqual([r.count,r.def,r.naval,r.fire],[1,11000,r.wet,r.wet && ['manual','map'].includes(r.mode)]);
+    if(['manual','map'].includes(r.mode)) assert.deepEqual([r.ui,r.check],[r.wet,r.wet]);
   }
 });
 module.exports = {run};

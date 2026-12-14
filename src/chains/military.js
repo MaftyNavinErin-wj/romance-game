@@ -5779,7 +5779,7 @@ function autoResolvePendingBattle(conf){
     const ffAtk = (conf.playerIsAttacker !== false) ? playerSide : enemySide;
     const ffDef = (conf.playerIsAttacker !== false) ? enemySide : playerSide;
     _withSortieDefensePenalty(siegeInterdict ? enemySide : null, () =>
-      _resolveBattleEngagement(ffAtk, ffDef, nodeLabel, null, false, conf.namedBattle));
+      _resolveBattleEngagement(ffAtk, ffDef, nodeLabel, null, false, conf.namedBattle || conf.fieldContact));
   }
 }
 
@@ -7325,6 +7325,7 @@ function issueUnitMove(unit, destCol, destRow, destLabel, attackIntent, targetUn
         _pendingBattleConfirms.push({
           playerSide: sideA, enemySide: sideB, nodeLabel,
           playerIsAttacker: true,
+          fieldContact: {attacker: unit, target: sideB.includes(destHostile) ? destHostile : sideB[0]},
         });
       }
       setTimeout(_showNextBattleConfirm, 100);
