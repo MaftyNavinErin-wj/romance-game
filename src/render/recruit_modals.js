@@ -100,6 +100,15 @@ function _getRecruitFormationError(){
   if(!_rm.mainGen || !_rm.mainType) return '请选主将和兵种';
   if(_rm.sub1Active && (!_rm.sub1Gen || !_rm.sub1Type)) return '请为副将一选择将领和兵种';
   if(_rm.sub2Active && (!_rm.sub2Gen || !_rm.sub2Type)) return '请为副将二选择将领和兵种';
+  // 普通征兵会一并取回部曲，与重编共用屯田抵达时间。
+  const selected = [_rm.mainGen, _rm.sub1Active && _rm.sub1Gen, _rm.sub2Active && _rm.sub2Gen];
+  for(const city of Object.values(G.cities)){
+    for(const entry of city.billetPool || []){
+      if(entry.genName && selected.includes(entry.genName) && entry.readyTurn > G.turn){
+        return `${entry.genName}部曲行军中，还需${entry.readyTurn - G.turn}旬抵达`;
+      }
+    }
+  }
   return '';
 }
 
