@@ -2158,6 +2158,7 @@ function aiDefenderDecision(fid) {
 
 
     // 在能立即接敌的出口中，优先选择远离攻方中心的空格。
+    const sortieOrigins = recordSortieOrigins(defenders);
     const moved = [];
     if (!overwhelming) {
       const targets = attackers.filter(u => u.status !== 'ambush');
@@ -2182,7 +2183,7 @@ function aiDefenderDecision(fid) {
 
     // 没有可用出口时，仍可从城格迎击相邻敌军。
     const guard = defenders[0];
-    if (!aiInitiateBattle(guard)) {
+    if (!aiInitiateBattle(guard, null, null, sortieOrigins)) {
       for (const { u, ...position } of moved) Object.assign(u, position);
       return;
     }
@@ -4701,7 +4702,7 @@ function getCampDefenseEffects(attackers) {
  * 强攻：守方战力×1.10，走完整野战流程
  * 劫营：成功→守方士气-30（沉稳主将-25）、战力加成失效，攻方先手×1.10；失败→攻方士气-20、战力×0.80，强制撤退
  */
-function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack){
+function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack, sortieOrigins){
   const atkFac = attackers[0].fac;
   const defFac = defenders[0].fac;
   const atkNames = attackers.map(u=>u.squads[0]?.genName+'部').join('、');
@@ -4713,7 +4714,7 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
     if (!units.length) return 0;
     const troops = () => units.reduce((n,u) => n + getUnitTroops(u), 0);
     const before = troops();
-    doRetreat(units, chasers, 'partial', { advance });
+    doRetreat(units, chasers, 'partial', { advance, sortieOrigins });
     return before - troops();
   }
 
@@ -5680,7 +5681,7 @@ function planRetreats(units, chasers, result, breakout){
  * @param {Array} chasers - 追击方部队（用于方向计算和追击）
  * @param {string} retreatResult - 'full'|'partial'|'failed'
  */
-function doRetreat(units, chasers, retreatResult, { advance = true, destinations } = {}){
+function doRetreat(units, chasers, retreatResult, { advance = true, destinations, sortieOrigins } = {}){
   // 兼容旧调用（无chasers参数时按旧逻辑处理）
   if(!chasers || !retreatResult){
     retreatResult = retreatResult || 'partial';
@@ -5742,6 +5743,9 @@ function doRetreat(units, chasers, retreatResult, { advance = true, destinations
     u.status = 'halt';
     u._retreatedThisTurn = true; // 本旬已撤退，不可再撤
   });
+
+  // 沿用野战路线结算追击损失，再让仍有兵的出城部队归城。
+  if(sortieOrigins && retreatResult !== 'failed') returnSortieUnits(units, sortieOrigins);
 
   // ★ v102: 胜方前进到败方原位置（移到forEach外，只执行一次，加堆叠检查）
   if(advance && _retreatOrigPos && chasers.length > 0 && (retreatResult === 'full' || retreatResult === 'partial')){
@@ -5826,7 +5830,7 @@ let _pendingBattleAnimations = [];
 function autoResolvePendingBattle(conf){
   if(!conf || !refreshBattleConfirm(conf)) return;
   const { playerSide, enemySide, nodeLabel, campBattle, campRole,
-          siegeBattle, siegeCity, siegeInterdict } = conf;
+          siegeBattle, siegeCity, siegeInterdict, sortieOrigins } = conf;
   _duelChallenger = null;
 
   if(conf.ambushBattle){
@@ -5848,14 +5852,14 @@ function autoResolvePendingBattle(conf){
     if(r){ r.playerWasAttacker = playerWasAttacker; _battleReports.push(r); }
   } else if(campBattle && campRole==='attacker'){
     // 营寨战：直接强攻（快进时不劫营，规避概率波动）
-    const r = resolveCampBattle(playerSide, enemySide, 'assault', nodeLabel);
+    const r = resolveCampBattle(playerSide, enemySide, 'assault', nodeLabel, false, sortieOrigins);
     r.playerWasAttacker = true; _battleReports.push(r);
   } else {
     // 普通野战 / siegeInterdict：直接迎战
     const ffAtk = (conf.playerIsAttacker !== false) ? playerSide : enemySide;
     const ffDef = (conf.playerIsAttacker !== false) ? enemySide : playerSide;
     _withSortieDefensePenalty(siegeInterdict ? enemySide : null, () =>
-      _resolveBattleEngagement(ffAtk, ffDef, nodeLabel, null, false, conf.namedBattle || conf.fieldContact));
+      _resolveBattleEngagement(ffAtk, ffDef, nodeLabel, null, false, conf.namedBattle || conf.fieldContact, sortieOrigins));
   }
 }
 
@@ -6501,10 +6505,11 @@ function refreshBattleConfirm(conf) {
       && getUnitNodeId(target) === conf.siegeCity.id));
 }
 
-function aiInitiateBattle(aggressorUnit, targetUnit = null, contacts = null) {
+function aiInitiateBattle(aggressorUnit, targetUnit = null, contacts = null, sortieOrigins) {
   const engagement = _prepareBattleEngagement(aggressorUnit, targetUnit, contacts);
   if(!engagement) return false;
   const { attackers, defenders, defFac, atkNode, defNode, dedupKey } = engagement;
+  if(sortieOrigins) recordSortieOrigins(attackers, sortieOrigins);
   const fid = aggressorUnit.fac;
   _aiBattleProcessedThisTurn.add(dedupKey);
   const nodeLabel = G.cities[atkNode || defNode]?.name || '野外';
@@ -6517,7 +6522,7 @@ function aiInitiateBattle(aggressorUnit, targetUnit = null, contacts = null) {
     const playerIsAttacker = attackers.some(u => u.fac === G.playerFac);
     const playerIsDefender = campDefenders.some(u => u.fac === G.playerFac);
     if(playerIsAttacker){
-      _pendingBattleConfirms.push({ playerSide: attackers, enemySide: campDefenders, nodeLabel, campBattle: true, campRole: 'attacker', namedBattle });
+      _pendingBattleConfirms.push({ playerSide: attackers, enemySide: campDefenders, nodeLabel, campBattle: true, campRole: 'attacker', namedBattle, sortieOrigins });
       if(namedBattle && !_fastForward && !_currentBattleConfirm) _showNextBattleConfirm();
     } else if(playerIsDefender){
       const atkMaxInt = getMaxInt(attackers);
@@ -6527,7 +6532,7 @@ function aiInitiateBattle(aggressorUnit, targetUnit = null, contacts = null) {
       // ★ v175: 战前位置快照（fire-and-forget 动画用）
       const _campSnap = {};
       [...attackers, ...campDefenders].forEach(u => { _campSnap[u.id] = { hq: u.hq, hr: u.hr, troops: getUnitTroops(u) }; });
-      const campReport = resolveCampBattle(attackers, campDefenders, mode, nodeLabel, aiFireCampDef);
+      const campReport = resolveCampBattle(attackers, campDefenders, mode, nodeLabel, aiFireCampDef, sortieOrigins);
       campReport.playerWasAttacker = false;
       _battleReports.push(campReport);
       log('🏕 ' + (attackers[0]?.squads[0]?.genName||'?') + '部 对' + nodeLabel + '营寨发动' + (mode==='raid'?'劫营夜袭':'强攻') + (aiFireCampDef?'（火攻）':''), 'battle');
@@ -6549,7 +6554,7 @@ function aiInitiateBattle(aggressorUnit, targetUnit = null, contacts = null) {
       // ★ v175: 位置快照
       const _campSnap2 = {};
       [...attackers, ...campDefenders].forEach(u => { _campSnap2[u.id] = { hq: u.hq, hr: u.hr, troops: getUnitTroops(u) }; });
-      const campReport = resolveCampBattle(attackers, campDefenders, mode, nodeLabel, aiFireCamp);
+      const campReport = resolveCampBattle(attackers, campDefenders, mode, nodeLabel, aiFireCamp, sortieOrigins);
       _battleReports.push(campReport);
       log('🏕 AI营寨战于' + nodeLabel + '（' + (mode==='raid'?'劫营':'强攻') + '）' + (aiFireCamp?'🔥火攻':''), 'battle');
       // ★ v175: push 到队列（shouldSkip 会判断迷雾）
@@ -6617,7 +6622,7 @@ function aiInitiateBattle(aggressorUnit, targetUnit = null, contacts = null) {
     const playerIsAttacker = attackers.some(u => u.fac === G.playerFac);
     const playerSide = playerIsAttacker ? attackers : defenders;
     const enemySide  = playerIsAttacker ? defenders : attackers;
-    _pendingBattleConfirms.push({ playerSide, enemySide, nodeLabel, playerIsAttacker, namedBattle,
+    _pendingBattleConfirms.push({ playerSide, enemySide, nodeLabel, playerIsAttacker, namedBattle, sortieOrigins,
       fieldAggressor: namedBattle ? null : aggressorUnit,
       fieldContact: namedBattle || {attacker: aggressorUnit} });
   } else {
@@ -6643,7 +6648,7 @@ function aiInitiateBattle(aggressorUnit, targetUnit = null, contacts = null) {
         }
       }
     }
-    _resolveBattleEngagement(attackers, defenders, nodeLabel, aiAiDuel, false, namedBattle || {attacker: aggressorUnit});
+    _resolveBattleEngagement(attackers, defenders, nodeLabel, aiAiDuel, false, namedBattle || {attacker: aggressorUnit}, sortieOrigins);
   }
   if(_pendingBattleConfirms.length && !_fastForward && (!namedBattle || !_currentBattleConfirm)) _showNextBattleConfirm();
   return true;
@@ -7052,7 +7057,7 @@ function isNavalEngagement(defenders, namedBattle) {
   return isUnitOnWater(namedBattle?.target ?? defenders[0]);
 }
 
-function _resolveBattleEngagement(attackers, defenders, nodeLabel, activeDuel, navalFire, namedBattle){
+function _resolveBattleEngagement(attackers, defenders, nodeLabel, activeDuel, navalFire, namedBattle, sortieOrigins){
   const atkFac0 = attackers[0].fac;
   const defFac = defenders[0].fac;
 
@@ -7191,7 +7196,7 @@ function _resolveBattleEngagement(attackers, defenders, nodeLabel, activeDuel, n
 
     if(survivors.length > 0){
       // ★ v101修复：传入winners作为追击方，确保撤退方向正确（远离胜方）+追击损失统一在doRetreat内处理+胜方前进占据战场
-      doRetreat(survivors, winners, 'partial');
+      doRetreat(survivors, winners, 'partial', { sortieOrigins });
       report.pursued = true; // partial撤退必有追击损失，标记供战报显示
     }
     winners.forEach(u=>{
@@ -7484,18 +7489,20 @@ function issueUnitMove(unit, destCol, destRow, destLabel, attackIntent, targetUn
       if(!sides || !sides.defenders.length){ showNotif('附近未发现可攻击的敌军','warn'); renderAllLight(); return false; }
       endUnitMuster(unit);
       const { attackers: sideA, defenders: sideB } = sides;
-      const nodeLabel = G.cities[getUnitNodeId(unit)]?.name || '野外';
+      const city = G.cities[getUnitNodeId(unit)];
+      const nodeLabel = city?.name || '野外';
+      const sortieOrigins = city?.fac === unit.fac ? recordSortieOrigins(sideA) : undefined;
       const hasCampDef = sideB.some(u => u.status === 'camp');
       if(hasCampDef){
         _pendingBattleConfirms.push({
           playerSide: sideA, enemySide: sideB.filter(u => u.status === 'camp'),
-          nodeLabel, campBattle: true, campRole: 'attacker',
+          nodeLabel, campBattle: true, campRole: 'attacker', sortieOrigins,
         });
       } else {
         // ★ v133cleanup: 野战（此路径不再处理攻城——攻城统一走围城系统）
         _pendingBattleConfirms.push({
           playerSide: sideA, enemySide: sideB, nodeLabel,
-          playerIsAttacker: true,
+          playerIsAttacker: true, sortieOrigins,
           fieldContact: {attacker: unit, target: sideB.includes(destHostile) ? destHostile : null},
         });
       }
@@ -7663,6 +7670,28 @@ function cancelUnitMove(uid){
 // ── MIL8.f sortieFromCity (v181 L21289-L21329) ──
 // ════════════════════════════════════════════════════════════════════
 
+function recordSortieOrigins(units, origins = new Map()){
+  for(const unit of units){
+    const cityId = getUnitNodeId(unit);
+    if(G.cities[cityId]?.fac === unit.fac && !origins.has(unit)) origins.set(unit, cityId);
+  }
+  return origins;
+}
+
+function returnSortieUnits(units, origins){
+  for(const unit of units){
+    const cityId = origins.get(unit);
+    const city = CITY_MAP[cityId];
+    if(!city || G.cities[cityId]?.fac !== unit.fac || unit.fac === 'rebel' ||
+       !G.units.includes(unit) || getUnitTroops(unit) <= 0) continue;
+    const { q, r } = city;
+    if(getHexMoveCost(q, r, getMainTroopType(unit), isUnitOnWater(unit)) >= 999 ||
+       G.units.some(other => other.hq === q && other.hr === r && other.fac !== unit.fac &&
+         isHostile(unit.fac, other.fac) && getUnitTroops(other) > 0)) continue;
+    Object.assign(unit, { hq: q, hr: r, status: 'garrison', hexPath: [], movePath: [cityId] });
+  }
+}
+
 function _withSortieDefensePenalty(besiegers, resolve){
   if(!besiegers) return resolve();
   const squads = besiegers.flatMap(unit => unit.squads);
@@ -7690,14 +7719,15 @@ function sortieFromCity(cityId){
   if(!enemySiegeUnits.length){ showNotif('已无围城之敌', 'info'); return; }
 
   const nodeLabel = city.name + '（守方出城）';
+  const sortieOrigins = recordSortieOrigins(myUnits);
   if(myUnits.some(u => u.fac === G.playerFac)){
-    _pendingBattleConfirms.push({ playerSide: myUnits, enemySide: enemySiegeUnits, nodeLabel, siegeInterdict: true });
+    _pendingBattleConfirms.push({ playerSide: myUnits, enemySide: enemySiegeUnits, nodeLabel, siegeInterdict: true, sortieOrigins });
     _showNextBattleConfirm();
   } else {
     // AI守方出城决策（此处已由玩家触发，应不会走到这里）
     enemySiegeUnits.forEach(u => u.squads.forEach(sq => { sq.morale = Math.max(10, sq.morale - 5); }));
     _withSortieDefensePenalty(enemySiegeUnits, () =>
-      _resolveBattleEngagement(myUnits, enemySiegeUnits, nodeLabel, null));
+      _resolveBattleEngagement(myUnits, enemySiegeUnits, nodeLabel, null, false, undefined, sortieOrigins));
     enemySiegeUnits.forEach(u => {
       u.squads.forEach(sq => { sq.morale = Math.min(100, sq.morale + 5); delete sq._siegeDebuff; });
     });

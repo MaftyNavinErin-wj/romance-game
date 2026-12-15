@@ -531,7 +531,7 @@ async function confirmCampBattle(mode){
   if(_dismissExpiredBattle()) return;
   document.getElementById('battleConfirmModal').style.display='none';
   if(!_currentBattleConfirm) return;
-  const { playerSide, enemySide, nodeLabel, _aiPreDuel: campAiPreDuel } = _currentBattleConfirm;
+  const { playerSide, enemySide, nodeLabel, _aiPreDuel: campAiPreDuel, sortieOrigins } = _currentBattleConfirm;
   _currentBattleConfirm = null;
 
   // 读取火攻勾选状态
@@ -576,14 +576,14 @@ async function confirmCampBattle(mode){
         }
       }
     }
-    campReport = resolveCampBattle(playerSide, enemySide, 'assault', nodeLabel, useFireAttack);
+    campReport = resolveCampBattle(playerSide, enemySide, 'assault', nodeLabel, useFireAttack, sortieOrigins);
     campReport.playerWasAttacker = true;
     if (assaultActiveDuel) campReport.activeDuel = assaultActiveDuel;
     _battleReports.push(campReport);
     log('🏕 【' + nodeLabel + '】' + (playerSide[0]?.squads[0]?.genName||'?') + '部 强攻营寨' + (useFireAttack?'（火攻）':''), 'battle');
   } else {
     // 劫营夜袭
-    campReport = resolveCampBattle(playerSide, enemySide, 'raid', nodeLabel, useFireAttack);
+    campReport = resolveCampBattle(playerSide, enemySide, 'raid', nodeLabel, useFireAttack, sortieOrigins);
     campReport.playerWasAttacker = true;
     _battleReports.push(campReport);
     log('🏕 【' + nodeLabel + '】' + (playerSide[0]?.squads[0]?.genName||'?') + '部 劫营夜袭' + (useFireAttack?'（火攻）':''), 'battle');
@@ -826,7 +826,8 @@ async function confirmSiegeDefend(choice){
     const _sortiePosSnap = {};
     [...enemySide, ...playerSide].forEach(u => { _sortiePosSnap[u.id] = { hq: u.hq, hr: u.hr, troops: getUnitTroops(u) }; });
     const _brLenBeforeSortie = _battleReports.length;
-    _resolveBattleEngagement(enemySide, playerSide, nodeLabel, null);
+    const sortieOrigins = recordSortieOrigins(playerSide);
+    _resolveBattleEngagement(enemySide, playerSide, nodeLabel, null, false, undefined, sortieOrigins);
     log('⚔ 【' + nodeLabel + '】我军出城迎战', 'battle');
     // ★ v175: 出城迎战的战斗动画（野战 collision / 水战 naval）
     if(_battleReports.length > _brLenBeforeSortie){
@@ -839,17 +840,8 @@ async function confirmSiegeDefend(choice){
         }
         // type='retreat' 不播动画（v173 原设计）
       } catch(e){ console.error('[SortieAnim] trigger failed:', e); }
-    }
-    // ★ v133: 出城迎击胜利后，守方部队留在城内（不追击出城）
-    const _cityDef = CITY_MAP[siegeCity.id];
-    if(_cityDef){
-      playerSide.forEach(u => {
-        if(u.squads.some(sq => sq.troops > 0)){
-          u.hq = _cityDef.q; u.hr = _cityDef.r;
-          u.status = 'garrison';
-          u.hexPath = []; u.movePath = [siegeCity.id];
-        }
-      });
+      // ★ v133: 出城迎击胜利后，守方部队留在城内（不追击出城）
+      if(_latestReport.type === 'battle' && !_latestReport.atkWins) returnSortieUnits(playerSide, sortieOrigins);
     }
   }
 
@@ -1260,7 +1252,7 @@ async function confirmBattle(fight){
   if(!fight && !G._pendingRetreatResult?.canRetreat) return;
   document.getElementById('battleConfirmModal').style.display='none';
   if(!_currentBattleConfirm) return;
-  const { playerSide, enemySide, nodeLabel, _aiPreDuel: aiPreDuel, playerIsAttacker: pIsAtk, siegeInterdict } = _currentBattleConfirm;
+  const { playerSide, enemySide, nodeLabel, _aiPreDuel: aiPreDuel, playerIsAttacker: pIsAtk, siegeInterdict, sortieOrigins } = _currentBattleConfirm;
   const contact = _currentBattleConfirm.namedBattle || _currentBattleConfirm.fieldContact;
   const rr = G._pendingRetreatResult?.retreatResult || 'partial';
   const retreatDestinations = !fight && planRetreats(playerSide, enemySide, rr);
@@ -1375,7 +1367,7 @@ async function confirmBattle(fight){
     // ★ v173: 记录 push 前的战报数，用于找出本次新增的战报
     const _brLenBefore = _battleReports.length;
     _withSortieDefensePenalty(siegeInterdict ? enemySide : null, () =>
-      _resolveBattleEngagement(trueAtk, trueDef, nodeLabel, activeDuel, navalFire, contact));
+      _resolveBattleEngagement(trueAtk, trueDef, nodeLabel, activeDuel, navalFire, contact, sortieOrigins));
     // ★ v173: 播放战斗碰撞动画（仅野战、玩家方参与、非迷雾外等条件已在函数内判断）
     // ★ v175: 水战分叉 — report.isNaval 走 _playNavalBattleAnim，否则走 _playBattleCollisionAnim
     if(_battleReports.length > _brLenBefore){
