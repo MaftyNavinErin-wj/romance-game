@@ -20,7 +20,7 @@ function driverHash(round='r76'){
 module.exports = {driverHash};
 
 async function run(){
-  const round=({'--round78':'r78','--round78b':'r78b','--round81':'r81','--round82':'r82','--round88':'r88','--round89':'r89','--round96':'r96'})[process.argv[2]] || 'r76';
+  const round=({'--round78':'r78','--round78b':'r78b','--round81':'r81','--round82':'r82','--round88':'r88','--round89':'r89','--round96':'r96','--round105':'r105'})[process.argv[2]] || 'r76';
   const manifest=manifestFor(round);
   assert(process.permission && !process.permission.has('child') && !process.permission.has('fs.write','src'));
   require('node:net').Socket.prototype.connect=()=>{throw Error('Offline capture');};
