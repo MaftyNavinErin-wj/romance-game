@@ -228,23 +228,28 @@ priorInv.points.forEach((p,i)=>{
 assert.equal(ledger.length,1+prior.core.total-prior.core.hit);
 const combined = inherited.map((value,i)=>value|fresh[i]);
 const {summary,core:coreStats,missing} = summarize(now,combined);
-// This standalone browser probe lives in tools/, outside the tests/ case catalog.
+// This standalone duel probe lives in tools/, outside the tests/ case catalog.
 // Run it here so its own digest and the source fingerprint bind to the actual V8 capture.
 // Record it separately. It cannot contribute decisions or satisfy any catalog label.
 function measureDuelOrder() {
-  const probe = 'tools/r64-duel-order.cjs', file = 'src/render/battle_modals.js';
-  const digest = sha(read(probe));
-  const dir = fs.mkdtempSync(path.resolve(prefix + '-duel-'));
-  require('node:child_process').execFileSync(process.execPath, ['-r', './tests/browser-source-coverage.cjs', probe], {
+  const fixture = 'tools/r64-duel-order.cjs', file = 'src/render/battle_modals.js';
+  const offline = to==='r81dom';
+  const probe = offline ? 'tools/r81-duel-order.cjs' : fixture;
+  const hashProbe = () => offline ? sha([probe,fixture,'tools/local-dom.cjs'].map(read).join('\0')) : sha(read(probe));
+  const digest = hashProbe();
+  const dir = fs.mkdtempSync(path.resolve(offline ? 'tests/artifacts/accept81/duel-' : prefix + '-duel-'));
+  const args = offline ? ['--permission','--allow-fs-read=.','--allow-fs-read=../../node_modules',
+    '--allow-fs-write='+dir,'--allow-inspector',probe,dir] : ['-r','./tests/browser-source-coverage.cjs',probe];
+  require('node:child_process').execFileSync(process.execPath, args, {
     env: {...process.env, PR_COVERAGE_ROOT:process.cwd(), PR_COVERAGE_RAW:dir},
     stdio: ['ignore', 'inherit', 'inherit']
   });
-  assert.equal(sha(read(probe)),digest);
+  assert.equal(hashProbe(),digest);
   assert.equal(versionFingerprint(),fingerprint);
   // V8 offsets include CRLF on Windows. Match both ends against the exact browser source.
   const source = fs.readFileSync(file,'utf8');
   const ranges = new Set();
-  for (const name of fs.readdirSync(dir).filter(n => /^browser-.*\.json$/.test(n))) {
+  for (const name of fs.readdirSync(dir).filter(n => offline ? n==='local-dom.json' : /^browser-.*\.json$/.test(n))) {
     for (const entry of JSON.parse(read(path.join(dir,name))).entries) {
       if (entry.file !== file) continue;
       assert.equal(entry.functions[0].ranges[0].endOffset,source.length);
@@ -268,7 +273,7 @@ function measureDuelOrder() {
   }
   return {probe,digest,additional};
 }
-const duelOrder = to==='r64' && runs.length ? measureDuelOrder() : null;
+const duelOrder = (to==='r64' || to==='r81dom') && runs.length ? measureDuelOrder() : null;
 const count = inline => {
   const rows = [...now.functions.values()].filter(f=>f.inline===inline);
   return {total:rows.length,fresh:rows.filter(f=>entered.has(f.key)).length,
