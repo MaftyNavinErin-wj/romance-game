@@ -261,9 +261,15 @@ function showDiploSueForPeace(offer){
 
 /** ★ v151: 屠城/安民弹窗（玩家用） */
 function _showPendingSiegeAftermath(){
-  const cityId = G._pendingSiegeAftermath?.[0];
-  if(!cityId) return false;
-  showSiegeAftermathChoice(cityId, G.playerFac);
+  const queue = G._pendingSiegeAftermath;
+  if(!queue?.length) return false;
+  // 战报按顺序关闭，跳过已失守城池，不阻塞后续处置。
+  while(queue.length && G.cities[queue[0]]?.fac !== G.playerFac) queue.shift();
+  if(!queue.length){
+    G._pendingSiegeAftermath = null;
+    return false;
+  }
+  showSiegeAftermathChoice(queue[0], G.playerFac);
   return true;
 }
 

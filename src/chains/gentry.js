@@ -698,7 +698,8 @@ function _triggerGentryBetray(cityId, siegingFac){
 /** ★ v151: 攻城胜利后处置 — 结算 */
 function _applySiegeAftermath(cityId, atkFac, choiceId){
   const city = G.cities[cityId];
-  if(!city) return;
+  // 同旬后续攻城或豪族献城可能使旧战报失效，快进和手动选择都要复核。
+  if(!city || city.fac !== atkFac) return;
   const opt = SIEGE_AFTERMATH[choiceId];
   if(!opt) return;
   // 金钱收益（基于城市实际旬产金）
