@@ -7,15 +7,15 @@ const run = battleCase('r78-camp-hold', async page => {
     const {field, army, stage, roll, at} = battleFixture;
     const site = hexNeighbors(...at(field))[0];
     const rows = [];
-    for (const side of ['attack','defend']) for (const test of ['failed','assault','raid','wiped','break']) {
+    for (const side of ['attack','defend']) for (const test of ['failed','assault','raid','wiped','break','raidWin']) {
       const defending = side === 'defend';
       G.playerFac=G.selFac='wei';
       initGame('214');
       G.diplo['wei-shu'].status=G.diplo['shu-wei'].status='enemy';
       const assault = ['assault','break','wiped'].includes(test);
       const a = army(defending?'shu':'wei', defending?(assault?'张飞':'诸葛亮'):'贾诩',
-        test==='wiped'?50:test==='break'?6300:2400,{_apRemaining:8});
-      const d = army(defending?'wei':'shu',defending?'许褚':'魏延',test==='break'?3200:5900,
+        test==='wiped'?50:['break','raidWin'].includes(test)?6300:2400,{_apRemaining:8});
+      const d = army(defending?'wei':'shu',defending?'许褚':'魏延',['break','raidWin'].includes(test)?3200:5900,
         {pos:site,_apRemaining:8});
       stage(a,d);
       _fastForward=false;
@@ -66,8 +66,12 @@ const run = battleCase('r78-camp-hold', async page => {
   for(const row of rows){
     const info=JSON.stringify(row);
     assert.deepEqual([row.mode,row.hit,row.won],
-      [['failed','raid'].includes(row.test)?'raid':'assault',
-       row.test==='failed'?false:row.test==='raid'?true:undefined,row.test==='break'],info);
+      [['failed','raid','raidWin'].includes(row.test)?'raid':'assault',
+       row.test==='failed'?false:row.test.startsWith('raid')?true:undefined,['break','raidWin'].includes(row.test)],info);
+    if(row.hit){
+      assert.match(row.story[0],row.won?/破营歼敌/:/劫营得手.*落败/,info);
+      assert.match(row.story[1],row.won?/营寨被破/:/击退.*保全营垒/,info);
+    }
     if(!row.won)assert.deepEqual([row.end[1],row.status],[row.start[1],'camp'],info);
     else assert.notEqual(row.status,'camp',info);
     assert.deepEqual(row.repeat,row.after,info);

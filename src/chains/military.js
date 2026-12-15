@@ -4734,14 +4734,12 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
       }
 
       // 小传
-      const winSide = battleReport.atkWins ? attackers : defenders;
-      const loseSide = battleReport.atkWins ? defenders : attackers;
-      winSide.forEach(u=>u.squads.forEach(sq=>{
+      attackers.forEach(u=>u.squads.forEach(sq=>{
         addGenChronicle(sq.genName, battleReport.atkWins
           ? '趁夜劫营，奇袭得手，破营歼敌，威震三军。'
           : '劫营得手，然守方殊死抵抗，终以落败，铩羽而归。');
       }));
-      loseSide.forEach(u=>u.squads.forEach(sq=>{
+      defenders.forEach(u=>u.squads.forEach(sq=>{
         addGenChronicle(sq.genName, battleReport.atkWins
           ? '营寨遭夜袭，士卒惊溃，营寨被破，损兵折将。'
           : '营寨遭夜袭，士卒奋力死战，终将敌军击退，保全营垒。');
