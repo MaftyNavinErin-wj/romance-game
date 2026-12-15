@@ -5711,7 +5711,8 @@ function doRetreat(units, chasers, retreatResult, { advance = true } = {}){
   if(advance && _retreatOrigPos && chasers.length > 0 && (retreatResult === 'full' || retreatResult === 'partial')){
     const chaser = chasers[0];
     const oc = _retreatOrigPos.col, or = _retreatOrigPos.row;
-    if(chaser && (chaser.hq !== oc || chaser.hr !== or)){
+    // 双方首队可能分别是不同方向的援军，不能跨格占领败军原位。
+    if(chaser && hexDist(chaser.hq, chaser.hr, oc, or) === 1){
       const origKey = hkey(oc, or);
       const origTerrain = HEX_TERRAIN[origKey];
       if(origTerrain && origTerrain !== 'impassable' && origTerrain !== 'deep_water' && origTerrain !== 'coastal_water'){
