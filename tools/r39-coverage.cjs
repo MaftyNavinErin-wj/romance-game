@@ -43,11 +43,12 @@ const rounds = {
   '--round116dom': ['r110dom','r116dom','07ce86d',4337],
   '--round117dom': ['r116dom','r117dom','07ce86d',4337],
   '--round124dom': ['r117dom','r124dom','a8a1dd4',4337],
+  '--round128dom': ['r124dom','r128dom','0f788ae',4341],
 };
 const checkpointArgs = Object.hasOwn(rounds, process.argv[2]) ? rounds[process.argv[2]] : null;
 const [from, to, gameCommit, expectedFunctions] = checkpointArgs || ['r33','r39','2ddc62e',4295];
 const [oldRoot, prefix, ...runs] = process.argv.slice(checkpointArgs ? 3 : 2);
-const checkpointPath = round => round==='r124dom' ? 'docs/memory/2026-12-16-r124dom' : 'docs/memory/' + (['r53','r56','r56b','r57','r64','r71','r72','r76','r76dom','r78dom','r78bdom','r81dom','r82dom','r88dom','r89dom','r96dom','r105dom','r108dom','r109dom','r110dom','r116dom','r117dom'].includes(round) ? '2026-12-15-' : '2026-12-14-') + round;
+const checkpointPath = round => ['r124dom','r128dom'].includes(round) ? 'docs/memory/2026-12-16-'+round : 'docs/memory/' + (['r53','r56','r56b','r57','r64','r71','r72','r76','r76dom','r78dom','r78bdom','r81dom','r82dom','r88dom','r89dom','r96dom','r105dom','r108dom','r109dom','r110dom','r116dom','r117dom'].includes(round) ? '2026-12-15-' : '2026-12-14-') + round;
 const domRound = to.endsWith('dom') ? to.slice(0,-3) : null;
 const base = checkpointPath(from);
 const current = checkpointPath(to);
@@ -174,12 +175,20 @@ const inherited = Buffer.from(now.keys.map(k=>oldKeys.has(k)?then[oldKeys.get(k)
 const fnKey = f => [f.owner.id,f.start,f.end].join(':');
 const oldFn = new Set([...priorInv.functions.values()].map(fnKey));
 const fresh = Buffer.alloc(now.points.length), entered = new Set(), flow = new Set(), v8 = new Set();
+// Optional supplementary R128 diagnosis, never eligible to become a checkpoint.
+const extended = to==='r128dom' && process.env.R39_DIAGNOSTIC && process.env.R128_EXTENDED==='1';
+const catalogs = new Map();
+if(extended)for(const id of ['r78','r96','r105','r128']){
+  const driver=require('./r76-local-coverage.cjs').driverHash(id);
+  catalogs.set(driver,new Set(read(checkpointPath(id+'dom')+'-cases.txt').trim().split('\n')));
+}
 for(const dir of runs) {
   const report = JSON.parse(read(path.join(dir,'report.json')));
   assert.equal(report.fingerprint,fingerprint,dir);
   if(domRound) {
     assert.equal(report.environment,'local-dom');
-    assert.equal(report.driver,require('./r76-local-coverage.cjs').driverHash(domRound));
+    if(extended)assert(report.results.every(r=>catalogs.get(report.driver)?.has(r.label)));
+    else assert.equal(report.driver,require('./r76-local-coverage.cjs').driverHash(domRound));
   }
   if(to==='r76'||domRound) {
     if(to==='r76') assert.equal(report.environment,undefined);
@@ -336,6 +345,52 @@ const checkpoint = {version:1,commit:gameCommit,node:process.version,fields:prio
   hitsDeflateBase64:deflateSync(combined).toString('base64')};
 console.log(JSON.stringify({summary,core:coreStats,evidence,outstanding},null,2));
 if(process.env.R39_DIAGNOSTIC){
+  if(to==='r128dom'){
+    // Diagnostic only. The checkpoint below still requires every case and function.
+    const file = 'src/chains/military.js';
+    const military = {hit:0,total:0}, changed = {}, pending = [];
+    const diff = git('git',['-c','safe.directory='+process.cwd().replaceAll('\\','/'),
+      'diff','--no-ext-diff','--unified=0',prior.commit,gameCommit,'--','src'],{encoding:'utf8'});
+    const edits=new Set(), delta={}, missedEdits=[];
+    let pathName;
+    for(const line of diff.split(/\r?\n/)){
+      if(line.startsWith('+++ b/'))pathName=line.slice(6);
+      const hunk=line.match(/^@@ -[\d,]+ \+(\d+)(?:,(\d+))? @@/);
+      if(hunk)for(let i=0;i<Number(hunk[2]??1);i++)edits.add(pathName+':'+(Number(hunk[1])+i));
+    }
+    now.points.forEach((p,i)=>{
+      if(p.file===file && p.kind==='decision'){
+        military.total+=2;
+        military.hit+=(combined[i]&1)+((combined[i]>>1)&1);
+      }
+      if(!['decision','line'].includes(p.kind))return;
+      if(edits.has(p.file+':'+p.line)){
+        const d=delta[p.kind]??={hit:0,total:0};
+        d.total+=p.kind==='decision'?2:1;
+        d.hit+=(fresh[i]&1)+((fresh[i]>>1)&1);
+        if(fresh[i] !== (p.kind==='line'?1:3))missedEdits.push([p.file,p.line,p.column,p.kind,p.detail,fresh[i]]);
+      }
+      if(oldKeys.has(now.keys[i]) || !now.keys[i])return;
+      const metric=changed[p.kind]??={hit:0,total:0};
+      metric.total+=p.kind==='decision'?2:1;
+      metric.hit+=(fresh[i]&1)+((fresh[i]>>1)&1);
+      if(fresh[i] !== (p.kind==='line'?1:3))pending.push([p.file,p.line,p.column,p.kind,p.detail,fresh[i]]);
+    });
+    if(extended){
+      assert.deepEqual(flow,v8);
+      assert.deepEqual(outstanding,[]);
+    }
+    const partial={gameCommit,fingerprint,summary,core:coreStats,military,changed,delta,missedEdits,evidence,
+      cases:[...flow].sort(),outstanding,pending};
+    if(extended){
+      partial.inputs=now.inputs;
+      partial.instrument=checkpoint.instrument;
+      partial.html=checkpoint.html;
+      partial.pointHash=checkpoint.pointHash;
+      partial.hitsDeflateBase64=checkpoint.hitsDeflateBase64;
+    }
+    fs.writeFileSync(process.env.R39_DIAGNOSTIC+'.json',JSON.stringify(partial,null,2)+'\n');
+  }
   const lost = [];
   now.points.forEach((p,i)=>{
     if(!core(p.file)||inherited[i]||!['decision','line'].includes(p.kind))return;
@@ -345,7 +400,7 @@ if(process.env.R39_DIAGNOSTIC){
   });
   fs.writeFileSync(process.env.R39_DIAGNOSTIC,lost.join('\n')+'\n');
 }
-if (!outstanding.length && runs.length) {
+if (!extended && !outstanding.length && runs.length) {
   assert.equal(flow.size,expected.length);
   assert.equal(v8.size,expected.length);
   assert.deepEqual(evidence.external.missing,[]);
