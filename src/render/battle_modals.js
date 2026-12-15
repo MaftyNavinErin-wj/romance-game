@@ -248,7 +248,8 @@ function _showAmbushConfirm(ambushers, victims, nodeLabel, terrain){
 async function confirmAmbush(){
   document.getElementById('battleConfirmModal').style.display='none';
   if(!_currentBattleConfirm){ console.warn('[ambush] _currentBattleConfirm is null'); return; }
-  const { playerSide, enemySide, nodeLabel, ambushTerrain } = _currentBattleConfirm;
+  const conf = _currentBattleConfirm;
+  const { playerSide, enemySide, nodeLabel, ambushTerrain } = conf;
   _currentBattleConfirm = null;
 
   const useFireAttack = !!(document.getElementById('bcFireCheck')?.checked);
@@ -276,6 +277,7 @@ async function confirmAmbush(){
   }
 
   // ★ v175: 战前位置快照（供动画定位）
+  const restorePosition = placeAmbushVictimAtContact(conf);
   const _ambushPosSnap = {};
   [...validPlayer, ...validEnemy].forEach(u => {
     _ambushPosSnap[u.id] = { hq: u.hq, hr: u.hr, troops: getUnitTroops(u) };
@@ -292,6 +294,8 @@ async function confirmAmbush(){
     log('⚠ 伏击结算异常：'+err.message, 'battle');
     // 兜底：解除伏击状态，避免部队卡死
     playerSide.forEach(u => { if(u.status === 'ambush') u.status = 'halt'; });
+  } finally {
+    restorePosition();
   }
 
   // ★ v175: 播放伏击战动画（attackers=伏击方=玩家, defenders=受伏方=敌方）
@@ -311,7 +315,8 @@ async function confirmAmbush(){
 function confirmAmbushAbort(){
   document.getElementById('battleConfirmModal').style.display='none';
   if(!_currentBattleConfirm){ console.warn('[ambushAbort] _currentBattleConfirm is null'); return; }
-  const { playerSide, enemySide, nodeLabel } = _currentBattleConfirm;
+  const conf = _currentBattleConfirm;
+  const { playerSide, enemySide, nodeLabel } = conf;
   _currentBattleConfirm = null;
 
   // 清理UI元素
@@ -322,6 +327,7 @@ function confirmAmbushAbort(){
   const fightBtn = document.getElementById('bcBtnFight');
   if(fightBtn){ fightBtn.style.cssText=''; fightBtn.textContent='⚔ 迎战'; fightBtn.onclick=function(){ confirmBattle(true); }; }
 
+  const restorePosition = placeAmbushVictimAtContact(conf);
   try {
     // 解除伏击状态
     playerSide.forEach(u => { u.status = 'halt'; });
@@ -370,6 +376,8 @@ function confirmAmbushAbort(){
     console.error('[ambushAbort] crashed:', err);
     log('⚠ 放弃伏击结算异常：'+err.message, 'battle');
     playerSide.forEach(u => { if(u.status === 'ambush') u.status = 'halt'; });
+  } finally {
+    restorePosition();
   }
 
   renderAll();

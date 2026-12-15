@@ -3280,6 +3280,7 @@ function finishFriendlyPassage(unit, entry) {
 }
 
 function processUnitMovement(){
+  const marchAmbushUnits = new Set();
   G.units.forEach(unit=>{
     // 旬末驻城校正保留途经路线。仅接续上旬未中断的行军，受阻或改令不自动出城。
     if(unit._transitCity){
@@ -3428,6 +3429,19 @@ function processUnitMovement(){
           // 不改status——保持march，hexPath保留，下旬继续
         }
 
+        const ambusher = findMarchAmbusher(unit, marchAmbushUnits);
+        if(ambusher){
+          marchAmbushUnits.add(unit);
+          marchAmbushUnits.add(ambusher);
+          _aiBattleProcessedThisTurn.add(unit.id);
+          _aiBattleProcessedThisTurn.add(ambusher.id);
+          unit.status = 'halt';
+          const animation = triggerAmbush(ambusher, unit, passage);
+          finishFriendlyPassage(unit, passage);
+          if(animation && !_fastForward) _pendingBattleAnimations.push(animation);
+          return;
+        }
+
         // 检查是否到达城市（己方）
         const cityId = HEX_CITY[hkey(next.col, next.row)];
         if(cityId) {
@@ -3490,6 +3504,7 @@ function processUnitMovement(){
      
     }
   });
+  return marchAmbushUnits;
 }
 
 // ─── 围城衰减处理 ───
@@ -5838,8 +5853,13 @@ function autoResolvePendingBattle(conf){
 
   if(conf.ambushBattle){
     // 伏击战：快进时不使用火攻（避免资源消耗）
-    const r = resolveAmbush(playerSide, enemySide, conf.ambushTerrain, false);
-    r.node = nodeLabel; _battleReports.push(r);
+    const restorePosition = placeAmbushVictimAtContact(conf);
+    try {
+      const r = resolveAmbush(playerSide, enemySide, conf.ambushTerrain, false);
+      r.node = nodeLabel; _battleReports.push(r);
+    } finally {
+      restorePosition();
+    }
   } else if(siegeBattle && siegeCity){
     // 快进处理确认前，城池可能已易主，排队的攻方也可能已败退。
     if(siegeCity.fac !== conf.siegeDefFac) return;
@@ -6437,11 +6457,13 @@ function refreshBattleConfirm(conf) {
   if(conf.ambushBattle){
     const [ambusher] = conf.playerSide;
     const [victim] = conf.enemySide;
+    const { marchContact, passage } = conf;
     return G.units.includes(ambusher) && G.units.includes(victim)
       && getUnitTroops(ambusher) > 0 && getUnitTroops(victim) > 0
       && ambusher.status === 'ambush' && victim.status !== 'ambush'
       && ambusher.fac !== victim.fac && isHostile(ambusher.fac, victim.fac)
-      && unitsContact(victim, ambusher);
+      && (!passage || (victim.hq === passage.hq && victim.hr === passage.hr))
+      && unitsContact(marchContact || victim, ambusher);
   }
   if(conf.fieldContact || conf.fieldAggressor){
     const attacker = conf.fieldAggressor || conf.fieldContact.attacker;
@@ -6651,55 +6673,71 @@ function aiInitiateBattle(aggressorUnit, targetUnit = null, contacts = null) {
   return true;
 }
 
-// ★ v100: 只保留伏击扫描（原checkBattleTriggers第一轮）
-// 普通野战已改为AI/玩家显式发起，不再被动扫描
-function checkAmbushTriggers(){
+function findMarchAmbusher(victim, marchAmbushUnits){
+  return G.units.find(u =>
+    (!marchAmbushUnits || !marchAmbushUnits.has(u)) &&
+    u.fac !== victim.fac && isHostile(u.fac, victim.fac) &&
+    u.status === 'ambush' && getUnitTroops(u) > 0 && unitsContact(victim, u)
+  );
+}
+
+// 玩家确认时，过友军的部队已退回合法落脚点。同步结算仍使用实际接触位置。
+function placeAmbushVictimAtContact(conf){
+  if(!conf.passage) return () => {};
+  const victim = conf.enemySide[0];
+  const { hq, hr } = conf.marchContact;
+  victim.hq = hq;
+  victim.hr = hr;
+  return () => {
+    if(victim.hq === hq && victim.hr === hr) finishFriendlyPassage(victim, conf.passage);
+  };
+}
+
+function triggerAmbush(ambusher, victim, passage = null){
+  const node = getUnitNodeId(ambusher) || getUnitNodeId(victim);
+  const nodeLabel = G.cities[node]?.name || '野外';
+  const ambushTerrain = getTerrainAt(ambusher.hq, ambusher.hr);
+  if(ambusher.fac === G.playerFac){
+    _pendingBattleConfirms.push({
+      playerSide: [ambusher], enemySide: [victim],
+      nodeLabel, ambushBattle: true, ambushTerrain,
+      passage, marchContact: passage ? { hq: victim.hq, hr: victim.hr } : null,
+    });
+    return;
+  }
+
+  const aiUseFire = aiDecideFireAttack([ambusher], [victim], ambushTerrain, ambusher.fac);
+  const posSnap = {};
+  [ambusher, victim].forEach(u => { posSnap[u.id] = { hq: u.hq, hr: u.hr, troops: getUnitTroops(u) }; });
+  const report = resolveAmbush([ambusher], [victim], ambushTerrain, aiUseFire);
+  report.node = nodeLabel;
+  _battleReports.push(report);
+  log(`🎯 ${ambusher.squads[0]?.genName||'?'}部 于${nodeLabel}设伏，${report.ambushHit?'奇袭得手！':'伏兵被识破！'}`, 'battle');
+  return { kind: 'ambush', report, attackers: [ambusher], defenders: [victim], posSnap };
+}
+
+// 过旬保留对停驻部队的伏击扫描。
+function checkAmbushTriggers(marchAmbushUnits){
   const processed = new Set();
-  const allUnits = G.units.filter(u=>u.squads.some(s=>s.troops>0));
+  const allUnits = G.units.filter(u => getUnitTroops(u) > 0 && !marchAmbushUnits?.has(u));
 
   allUnits.forEach(victim => {
-    if(victim.status === 'ambush') return;
+    if(victim.status === 'ambush' || !G.units.includes(victim)) return;
 
-    const ambushEnemies = allUnits.filter(u =>
+    const ambusher = allUnits.find(u =>
       u.fac !== victim.fac &&
       isHostile(u.fac, victim.fac) &&
       u.status === 'ambush' &&
       unitsContact(victim, u)
     );
-    if(!ambushEnemies.length) return;
+    if(!ambusher) return;
 
-    const ambusher = ambushEnemies[0];
     const node = getUnitNodeId(ambusher) || getUnitNodeId(victim) || '?';
     const pairKey = ['ambush', ambusher.fac, victim.fac, node].join('|');
     if(processed.has(pairKey)) return;
     processed.add(pairKey);
-    processed.add([ambusher.fac, victim.fac, node].join('|'));
-    processed.add([victim.fac, ambusher.fac, node].join('|'));
-
-    const nodeLabel = G.cities[node]?.name || '野外';
-    const ambushTerrain=getTerrainAt(ambusher.hq,ambusher.hr);
-
-    if(ambusher.fac === G.playerFac){
-      _pendingBattleConfirms.push({
-        playerSide:[ambusher], enemySide:[victim],
-        nodeLabel, ambushBattle:true, ambushTerrain,
-      });
-    } else {
-      const aiUseFireAmb = aiDecideFireAttack([ambusher],[victim],ambushTerrain,ambusher.fac);
-      // ★ v175: 战前位置快照（供动画定位 — 必须在 resolveAmbush 之前，因 resolveAmbush 可能改 hq/hr）
-      const _ambushPosSnap = {};
-      [ambusher, victim].forEach(u => { _ambushPosSnap[u.id] = { hq: u.hq, hr: u.hr, troops: getUnitTroops(u) }; });
-      const report=resolveAmbush([ambusher],[victim],ambushTerrain,aiUseFireAmb);
-      report.node = nodeLabel;
-      _battleReports.push(report);
-      // ★ v175: push 到动画队列（shouldSkip 内判断玩家可见/迷雾等）
-      _pendingBattleAnimations.push({
-        kind: 'ambush', report,
-        attackers: [ambusher], defenders: [victim],
-        posSnap: _ambushPosSnap,
-      });
-      log(`🎯 ${ambusher.squads[0]?.genName||'?'}部 于${nodeLabel}设伏，${report.ambushHit?'奇袭得手！':'伏兵被识破！'}`, 'battle');
-    }
+    const animation = triggerAmbush(ambusher, victim);
+    if(animation && !_fastForward) _pendingBattleAnimations.push(animation);
   });
 
   if(_pendingBattleConfirms.length && !_fastForward) _showNextBattleConfirm();

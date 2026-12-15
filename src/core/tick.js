@@ -480,7 +480,7 @@ async function nextTurn(){
     });
     if(bestCity && bestHexPath){ u.hexPath=bestHexPath.slice(1); u.movePath=[bestCity.id]; u.status='march'; }
   });
-  processUnitMovement();
+  const marchAmbushUnits = processUnitMovement();
   // ★ v100: 旬末garrison校正——所有落在己方/友方城市hex上的部队自动进城
   // 不清hexPath，下旬processUnitMovement继续走剩余路径
   G.units.forEach(u => {
@@ -497,7 +497,7 @@ async function nextTurn(){
   // ★ C4: 更新所有势力迷雾（移动后、战斗前）
   getScenarioFactions().forEach(fid => updateFog(fid));
   // 不在旬初强清战报队列——玩家未看完的战报应保留到关闭后自然消化
-  checkAmbushTriggers();      // ★ v100: 只检测伏击（普通野战已由AI/玩家显式发起）
+  checkAmbushTriggers(marchAmbushUnits);
   // ★ v100: 叛军战斗检测（叛军不经过aiExecuteOrders，需独立处理）
   // 叛军march被敌军阻挡后halt在旁边 → 自动发起攻击（叛军永远是鹰派）
   G.units.filter(u => u.fac === 'rebel' && u.status === 'halt' && getUnitTroops(u) > 0).forEach(rebel => {

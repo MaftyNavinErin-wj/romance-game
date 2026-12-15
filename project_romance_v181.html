@@ -1344,6 +1344,22 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
     // 迷雾揭开动画（传入旧fog等级以选择正确遮罩颜色）
     if(revealedKeys.length > 0) _animateFogReveal(revealedKeys, oldFogLevels);
 
+    const ambusher = findMarchAmbusher(unit);
+    if(ambusher){
+      unit.hexPath = walkPath.slice(i + 1).concat(remainPath);
+      unit.status = G.cities[cityIdHere]?.fac === unit.fac ? 'garrison' : 'halt';
+      interrupted = true;
+      ambushed = true;
+      const { report, attackers, defenders, posSnap } = triggerAmbush(ambusher, unit);
+      finishFriendlyPassage(unit, passage);
+      passage = null;
+      try {
+        await _playAmbushBattleAnim(report, attackers, defenders, posSnap);
+      } catch(e){ console.error('[AmbushAnim] march trigger failed:', e); }
+      await sleep(120);
+      break;
+    }
+
     // 到达己方/友方城市
     // ★ v123fix: 途经不停，只有终点才garrison
     if(cityIdHere){
@@ -1360,36 +1376,6 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
         }
         // 途经己方城市：不中断，继续行军
       }
-    }
-
-    // ── 伏击检测（走到伏兵附近） ──
-    const ambusher = G.units.find(u =>
-      u.fac !== unit.fac && isHostile(u.fac, unit.fac) &&
-      u.status === 'ambush' &&
-      unitsContact(unit, u) && getUnitTroops(u) > 0
-    );
-    if(ambusher){
-      unit.hexPath = walkPath.slice(i+1).concat(remainPath);
-      unit.status = 'halt';
-      interrupted = true;
-      ambushed = true; // ★ v100: 标记伏击中断
-      // AI伏击玩家 → 直接结算
-      const ambTerrain = getTerrainAt(ambusher.hq, ambusher.hr);
-      const aiUseFire = aiDecideFireAttack([ambusher],[unit],ambTerrain,ambusher.fac);
-      // ★ v175: 战前位置快照（结算前的 hq/hr）
-      const _ambushPosSnap = {};
-      [ambusher, unit].forEach(u => { _ambushPosSnap[u.id] = { hq: u.hq, hr: u.hr }; });
-      const report = resolveAmbush([ambusher],[unit],ambTerrain,aiUseFire);
-      const nodeLabel = G.cities[getUnitNodeId(ambusher)]?.name || '野外';
-      report.node = nodeLabel;
-      _battleReports.push(report);
-      log(`🎯 ${ambusher.squads[0]?.genName||'?'}部 于${nodeLabel}设伏，${report.ambushHit?'奇袭得手！':'伏兵被识破！'}`, 'battle');
-      // ★ v175: 直接 await 动画（本函数已在玩家交互的 async 链中，mapRoot 稳定存在）
-      try {
-        await _playAmbushBattleAnim(report, [ambusher], [unit], _ambushPosSnap);
-      } catch(e){ console.error('[AmbushAnim] march trigger failed:', e); }
-      await sleep(120);
-      break;
     }
 
     // 每格动画间隔
