@@ -1,0 +1,64 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {battleCase}=require('../r20-battle-fixture.cjs');
+const run=battleCase('r83-transit',async page=>{
+  const result=await page.evaluate(async()=>{
+    const {army,stage,roll}=battleFixture;
+    G.playerFac=G.selFac='wei';
+    initGame('214');
+    const town=id=>({col:CITY_MAP[id].q,row:CITY_MAP[id].r});
+    const u=army('wei','张辽',3600,{type:'heavy',pos:town('xuchang'),status:'garrison'});
+    stage(u);
+    runAI=async()=>{};
+    runRebelAI=rollEventsV2=()=>{};
+    sleep=async()=>{};
+    roll(.99);
+    const at=id=>{const {col,row}=town(id);return [col,row];};
+    const id=u.id;
+    const get=()=>G.units.find(x=>x.id===id);
+    const read=()=>{const m=get();return {turn:G.turn,pos:[m.hq,m.hr],status:m.status,ap:m._apRemaining,
+      path:m.hexPath.map(p=>[p.col,p.row]),target:m.movePath.slice(),troops:getUnitTroops(m)};};
+    async function order(dest){
+      const ok=issueUnitMove(get(),...at(dest),dest,false);
+      if(!ok) throw Error('order rejected');
+      while(_marchAnimating)await new Promise(resolve=>setTimeout(resolve,10));
+    }
+    await order('xuzhou');
+    const first=read();
+    await nextTurn();
+    const stop=read();
+    if(!await saveToSlot(2))throw Error('save rejected');
+    await nextTurn();
+    const direct=read();
+    await nextTurn();
+    const arrived=read();
+    if(!await loadFromSlot(2))throw Error('load rejected');
+    const restored=read();
+    await nextTurn();
+    const replay=read();
+    if(!await loadFromSlot(2))throw Error('load rejected');
+    const besieger=army('shu','魏延',3000,{pos:{col:61,row:23},status:'siege',siegeTarget:'xiaopei'});
+    G.units.push(besieger);
+    processUnitMovement();
+    const besieged=read();
+    if(!await loadFromSlot(2))throw Error('load rejected');
+    cancelUnitMove(id);
+    await nextTurn();
+    const cancelled=read();
+    return {first,stop,direct,arrived,restored,replay,cancelled,besieged};
+  });
+  console.log(JSON.stringify(result));
+  const {first,stop,direct,restored,replay,cancelled}=result;
+  assert.equal(first.path.length,8);
+  assert.deepEqual(stop.pos,[62,24]);
+  assert.deepEqual(stop.target,['xuzhou']);
+  assert.deepEqual(stop.path,[[63,24],[64,25],[65,25],[66,26]]);
+  assert.deepEqual(restored,stop);
+  assert.deepEqual(result.besieged,stop);
+  assert.deepEqual(replay,direct);
+  assert.deepEqual([direct.pos,direct.path,direct.status,direct.ap],[[65,25],[[66,26]],'march',0]);
+  const {arrived}=result;
+  assert.deepEqual([arrived.pos,arrived.path,arrived.status,arrived.target],[[66,26],[],'garrison',['xuzhou']]);
+  assert.deepEqual([cancelled.pos,cancelled.path,cancelled.status,cancelled.target],[[62,24],[],'garrison',['xiaopei']]);
+});
+module.exports={run};

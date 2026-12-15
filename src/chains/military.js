@@ -3284,6 +3284,16 @@ function finishFriendlyPassage(unit, entry) {
 
 function processUnitMovement(){
   G.units.forEach(unit=>{
+    // 旬末驻城校正保留途经路线。仅接续上旬未中断的行军，受阻或改令不自动出城。
+    if(unit._transitCity){
+      const cityId = unit._transitCity;
+      delete unit._transitCity;
+      if(unit.status === 'garrison' && unit.hexPath?.length && !(unit.mobilizingTurns > 0) &&
+          getUnitNodeId(unit) === cityId && G.cities[cityId]?.fac === unit.fac &&
+          !G.units.some(other => other.status === 'siege' && other.siegeTarget === cityId && other.fac !== unit.fac)){
+        unit.status = 'march';
+      }
+    }
     // ★ v99: 玩家部队已通过即时移动消耗AP，跳过旬末统一移动
     // 但仍处理hexPath剩余路径（跨旬行军的续走部分由nextTurn重置AP后生效）
     if(unit.fac === G.playerFac && unit._apSpentThisTurn) return;
@@ -3302,6 +3312,7 @@ function processUnitMovement(){
     unit._apRemaining = ap; // ★ v99: 追踪剩余AP（供撤退疲劳判定）
 
     let passage = null;
+    const stepsBefore = unit.hexPath.length;
     // 沿hexPath逐格前进
     while(ap > 0 && unit.hexPath.length > 0) {
       const next = unit.hexPath[0];
@@ -3446,6 +3457,10 @@ function processUnitMovement(){
     }
 
     finishFriendlyPassage(unit, passage);
+    if(unit.status === 'march' && unit.hexPath.length && unit.hexPath.length < stepsBefore){
+      const via = getUnitNodeId(unit);
+      if(via && G.cities[via]?.fac === unit.fac) unit._transitCity = via;
+    }
     // hexPath耗尽
     if(unit.hexPath.length <= 0) {
       // ★ AI伏击：到达伏击目标hex后自动设伏
