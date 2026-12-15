@@ -149,15 +149,14 @@ function runRebelAI(){
 
     // Bug4修复：叛军只攻打叛乱原城（rebelOrigin）
     const originCity = G.cities[unit.rebelOrigin];
-    const curNode = getUnitNodeId(unit) || unit.rebelOrigin;
 
     if(originCity && originCity.fac !== 'rebel'){
       // 原城已被收复，进军围城
-      const fromDef = CITY_MAP[curNode];
       const toDef = CITY_MAP[unit.rebelOrigin];
-      if(fromDef && toDef){
-        const hexR = hexAstar(fromDef.q, fromDef.r, toDef.q, toDef.r, 'light');
-        if(hexR){ unit.hexPath = hexR.path.slice(1); unit.movePath=[unit.rebelOrigin]; unit.status='march'; }
+      // 小乱出生在城外，不能将无城节点的起点回填为目标城。
+      if(toDef && unit.hq != null && unit.hr != null){
+        const hexR = hexAstar(unit.hq, unit.hr, toDef.q, toDef.r, 'light');
+        if(hexR && hexR.path.length > 1){ unit.hexPath = hexR.path.slice(1); unit.movePath=[unit.rebelOrigin]; unit.status='march'; }
       }
     } else {
       // 原城仍是叛军控制或不存在，随机游走骚扰
