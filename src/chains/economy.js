@@ -862,6 +862,11 @@ function getGoldTributeForecast(){
   return { paid, received };
 }
 
+// 势力物资没有玩法容量限制。只在整数精度边界停止入库，不影响城市粮仓。
+function creditMaterial(res, key, amount){
+  res[key] = Math.min(Number.MAX_SAFE_INTEGER, (res[key] ?? 0) + amount);
+}
+
 function processFacEconomy(){
   Object.keys(G.factions).forEach(fid=>{
     if(fid === 'rebel') return; // 叛乱势力不参与经济结算
@@ -896,9 +901,9 @@ function processFacEconomy(){
     fac._tradeAgrIncome = _tradeAgrIncome; // 缓存供UI显示
     // SKILL_INLINE: zhezhong — 费祎折冲：当官/君主时铁木产出+5%
     const _feiyiMult = hasFacGen(fid, '费祎') && genHasOffice('费祎', fid) ? 1.05 : 1.0;
-    fac.res.wood=Math.min(99999,fac.res.wood+Math.floor(wood * _feiyiMult));
-    fac.res.iron=Math.min(99999,fac.res.iron+Math.floor(iron * _feiyiMult));
-    fac.res.horses=Math.min(99999,fac.res.horses+horses);
+    creditMaterial(fac.res, 'wood', Math.floor(wood * _feiyiMult));
+    creditMaterial(fac.res, 'iron', Math.floor(iron * _feiyiMult));
+    creditMaterial(fac.res, 'horses', horses);
     // 存储本旬城防军饷用于显示
     fac._garSalary=garSalary;
     fac._corruptLoss=_totalCorruptLoss; // ★ v148: 腐败总损失
@@ -1482,9 +1487,13 @@ function diploTrade(target, resKey){
   const fac = G.factions[fid];
   if(!fac || fac.res.gold < offer.cost){ log(`⚠ 金币不足（需${offer.cost}）`,'diplo'); return; }
 
+  if((fac.res[offer.res] ?? 0) > Number.MAX_SAFE_INTEGER - offer.qty){
+    log('⚠ 库存已达数值上限，未交易','diplo');
+    return;
+  }
   // 交易执行
   safeSub(fac.res, 'gold', offer.cost);
-  fac.res[offer.res] = (fac.res[offer.res]||0) + offer.qty;
+  creditMaterial(fac.res, offer.res, offer.qty);
   addDiplo(fid, target, 2); // 互市增进微量好感
   _diploMarkActed(target);
   G._tradeCD[cdKey] = G.turn + 9; // 9旬CD（一季度）

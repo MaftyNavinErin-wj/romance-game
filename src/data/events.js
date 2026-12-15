@@ -1691,13 +1691,13 @@ const EVENT_DEFS = [
           disabled: gold<800,
           effect(){
             safeSub(G.factions[fid].res, 'gold', 800);
-            G.factions[fid].res.horses = Math.min(99999, (G.factions[fid].res.horses||0) + 150);
+            creditMaterial(G.factions[fid].res, 'horses', 150);
           }},
         { label:'② 少量购入', desc:`金-400，马匹+70${gold<400?' ⚠金不足':''}`,
           disabled: gold<400,
           effect(){
             safeSub(G.factions[fid].res, 'gold', 400);
-            G.factions[fid].res.horses = Math.min(99999, (G.factions[fid].res.horses||0) + 70);
+            creditMaterial(G.factions[fid].res, 'horses', 70);
           }},
         { label:'③ 打发走', desc:'无变化',
           effect(){}},
