@@ -1,0 +1,60 @@
+文件	行	列	判定	未见结果	R110分类	复核分类	依据
+src/data/events.js	377	45	IfStatement	true	数据与保护判断	数据与保护判断	事件依赖有效城市表，缺城定义才走此分支。
+src/data/events.js	578	12	IfStatement	true	数据与保护判断	数据与保护判断	势力影响力按派系定义初始化，缺项为异常数据。
+src/data/events.js	665	44	IfStatement	false	前置条件排除	前置条件排除	三人请封选项可点。只有 canBatch 满足才遍历三个现成官位，缺位时改写三份限期承诺。
+src/data/events.js	682	18	IfStatement	false	前置条件排除	前置条件排除	单人选项可点。至少有一个官位才执行任命，否则写一份限期承诺。
+src/data/events.js	1325	18	IfStatement	false	数据与保护判断	数据与保护判断	只有当前剧本势力参与正常事件轮询。
+src/data/events.js	1339	16	IfStatement	false	数据与保护判断	数据与保护判断	只有当前剧本势力参与正常事件轮询。
+src/data/events.js	1988	16	IfStatement	false	数据与保护判断	数据与保护判断	当前势力及目标城由触发与队列复核，缺记录属于保护判断。
+src/data/events.js	1990	16	IfStatement	false	数据与保护判断	数据与保护判断	当前势力及目标城由触发与队列复核，缺记录属于保护判断。
+src/data/events.js	2002	16	IfStatement	false	数据与保护判断	数据与保护判断	当前势力及目标城由触发与队列复核，缺记录属于保护判断。
+src/data/events.js	2334	16	IfStatement	true	数据与保护判断	数据与保护判断	水淹目标来自有效城表，正常游戏不删除城市。玩家队列另行校验，AI 直接执行。
+src/core/hubs.js	141	15	IfStatement	false	数据与保护判断	旧档兼容	当前新档按承诺类型逐项分流后只剩 G7_office。旧版 B4_delayed 已复现误提醒。
+src/core/hubs.js	178	10	IfStatement	false	前置条件排除	前置条件排除	C4 前置要求已复核城主和豪族状态。
+src/chains/gentry.js	458	8	IfStatement	true	前置条件排除	前置条件排除	君主按当前所属势力已在本地加成名册计入。
+src/chains/politics.js	746	14	IfStatement	false	数据与保护判断	前置条件排除	同轨同品的计数与候选来自同一 getFacPosts，裁撤数最多等于在任数。
+src/chains/politics.js	835	12	IfStatement	false	数据与保护判断	数据与保护判断	派系标签去重且同一势力武将不重名。
+src/chains/politics.js	885	8	IfStatement	true	数据与保护判断	数据与保护判断	每轨只有一位一品，最多两人提案，文武各有四个独立提案。
+src/chains/politics.js	891	23	ConditionalExpression	false	数据与保护判断	数据与保护判断	现行可抽提案的 baseVal 绝对值均小于 1。
+src/chains/politics.js	893	10	ConditionalExpression	false	数据与保护判断	数据与保护判断	现行可抽提案的 baseVal 绝对值均小于 1。
+src/chains/politics.js	893	10	ConditionalExpression	true	数据与保护判断	数据与保护判断	现行可抽提案的 baseVal 绝对值均小于 1。
+src/chains/diplomacy.js	1744	22	ConditionalExpression	false	前置条件排除	前置条件排除	现行势力强度下限 1。
+src/chains/economy.js	989	51	ConditionalExpression	false	数据与保护判断	数据与保护判断	当前类型正加成与负面修正分开配置。
+src/chains/economy.js	1147	8	IfStatement	false	数据与保护判断	数据与保护判断	13 类建筑均有评分分支，当前不存在默认类别。
+src/chains/economy.js	1179	8	IfStatement	true	前置条件排除	前置条件排除	候选评分已跳过满级建设，本旬同城只建一次。
+src/chains/economy.js	1189	8	IfStatement	false	前置条件排除	前置条件排除	现有建设金耗为正，无预算时已提前跳过。
+src/chains/economy.js	1210	8	IfStatement	false	前置条件排除	前置条件排除	供粮城存粮大于六旬消耗，请求至少 200，实发为二者较小值，必为正。
+src/chains/economy.js	1260	8	IfStatement	false	数据与保护判断	数据与保护判断	现有岗位分属文武两轨。
+src/chains/economy.js	1275	12	IfStatement	true	前置条件排除	前置条件排除	文武官位表各阶最多 6、4、1 个，容量不超岗位数，扣除占位后限制待任命数。
+src/chains/economy.js	1494	6	IfStatement	false	数据与保护判断	数据与保护判断	贸易城与生成时同次同步查询，依赖有效城表。
+src/chains/military.js	544	11	IfStatement	true	前置条件排除	前置条件排除	己城在广搜初始已标记访问，邻接遍历跳过已访问城。
+src/chains/military.js	996	22	ConditionalExpression	true	前置条件排除	前置条件排除	该设伏选点入口仅产出林地、丘陵或山地，平原、道路、水域不入选。
+src/chains/military.js	996	69	ConditionalExpression	true	前置条件排除	前置条件排除	该设伏选点入口仅产出林地、丘陵或山地，平原、道路、水域不入选。
+src/chains/military.js	997	22	ConditionalExpression	true	前置条件排除	前置条件排除	该设伏选点入口仅产出林地、丘陵或山地，平原、道路、水域不入选。
+src/chains/military.js	997	69	ConditionalExpression	true	前置条件排除	前置条件排除	该设伏选点入口仅产出林地、丘陵或山地，平原、道路、水域不入选。
+src/chains/military.js	1522	9	IfStatement	true	数据与保护判断	数据与保护判断	进攻池为空已提前返回，其余要求城市定义缺失。
+src/chains/military.js	1539	9	IfStatement	true	前置条件排除	前置条件排除	目标数不超过评分条数，合法人口、守兵、城表和距离下分值严格为正。
+src/chains/military.js	1573	9	IfStatement	true	前置条件排除	前置条件排除	候选非空后至少分派首队。
+src/chains/military.js	1707	13	IfStatement	true	前置条件排除	前置条件排除	该处只处理进攻任务，已筛除防守任务。
+src/chains/military.js	1739	13	IfStatement	false	前置条件排除	前置条件排除	前置近敌列表非空且距离已限定在四格内。
+src/chains/military.js	1835	13	IfStatement	false	前置条件排除	前置条件排除	非空可见接触列表与 collectBattleSides 种子守方条件相同。
+src/chains/military.js	2250	8	IfStatement	true	前置条件排除	前置条件排除	发起者已满足同一攻城参战筛选。
+src/chains/military.js	2625	10	IfStatement	true	前置条件排除	前置条件排除	进入屯田循环前已有闲将且未满队，首支组建成功就返回。
+src/chains/military.js	2626	10	IfStatement	true	前置条件排除	前置条件排除	进入屯田循环前已有闲将且未满队，首支组建成功就返回。
+src/chains/military.js	2662	10	IfStatement	true	数据与保护判断	前置条件排除	createUnit 正常返回值必为部队对象，抛错不会进入这个判断。
+src/chains/military.js	2811	6	IfStatement	true	数据与保护判断	数据与保护判断	每城最多一种特色兵种，名额不足时保留普通候选，当前组合可组队。
+src/chains/military.js	5833	8	IfStatement	true	前置条件排除	前置条件排除	确认刷新时已复核城主。
+src/chains/military.js	5838	8	IfStatement	false	前置条件排除	前置条件排除	攻城队已判非空，正常结算返回战报。
+src/chains/military.js	6276	18	ConditionalExpression	true	前置条件排除	前置条件排除	攻城败退存活队先走 doRetreat，返回时已停步。
+src/chains/military.js	7126	33	IfStatement	false	前置条件排除	前置条件排除	原围城守军撤退经过 doRetreat，返回时已停步。
+src/chains/military.js	7369	10	IfStatement	false	前置条件排除	前置条件排除	进入恢复时缺额与可恢复量都大于零。
+src/chains/military.js	7814	53	ConditionalExpression	false	数据与保护判断	数据与保护判断	正常加载已定义 MAX_FIELD_UNITS_ABS。
+src/chains/general.js	270	8	IfStatement	false	数据与保护判断	数据与保护判断	当前合法可升级适性在等级表内且非最高档。
+src/chains/general.js	446	8	IfStatement	false	前置条件排除	前置条件排除	正常标签生成顺序中尚未写入对应派系。
+src/chains/general.js	457	8	IfStatement	false	前置条件排除	前置条件排除	正常标签生成顺序中尚未写入对应派系。
+src/chains/general.js	1485	6	IfStatement	false	前置条件排除	前置条件排除	仅战败写入非零惩罚，同时必填文案。其他事件在无惩罚时已返回。
+src/chains/general.js	1507	8	IfStatement	false	数据与保护判断	前置条件排除	同名在野记录前次同步查询已命中，两次之间没有写入。
+src/chains/general.js	1570	17	IfStatement	false	前置条件排除	前置条件排除	正常写口为有限数。NaN 会破坏比较，在本次长局未观察到。
+src/chains/general.js	1572	12	IfStatement	true	前置条件排除	前置条件排除	同次遍历前已用 getPoachableRecord 清理忠诚达到阈值的记录。
+src/chains/general.js	2259	8	IfStatement	false	前置条件排除	前置条件排除	加入前已从各势力名册移除同名武将。
+src/chains/general.js	2572	13	IfStatement	false	数据与保护判断	数据与保护判断	GEN_CLASS 无空表且仅四类，未登记武将回退为武人。
