@@ -1171,9 +1171,10 @@ function _showNextBattleConfirm(){
     document.getElementById('bcRetreatHint').before(nfEl);
   }
 
+  const retreatLead = playerIsAttacker === false ? contact?.target : contact?.attacker;
   const { retResult, wr } = _withSortieDefensePenalty(besiegers, () => ({
-    retResult: calcRetreatResult(playerSide, enemySide, playerIsAttacker === false ? contact?.target : contact?.attacker),
-    wr: fuzzyEstimateWinRate(playerSide, enemySide, G.playerFac),
+    retResult: calcRetreatResult(playerSide, enemySide, retreatLead),
+    wr: fuzzyEstimateWinRate(playerSide, enemySide, G.playerFac, retreatLead),
   }));
   const canRet = retResult.canRetreat;
   // 存储结果供按钮点击时使用

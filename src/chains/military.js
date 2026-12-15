@@ -5422,8 +5422,8 @@ function resolveNavalBattle(attackers, defenders, useFireAttack) {
  * 估算sideA vs sideB的胜率（0~1，>0.5=sideA优势）
  * 复用战斗结算的ATK/DEF公式，不含随机roll
  */
-function estimateWinRate(sideA, sideB) {
-  const ter = getTerrainAt(sideA[0]?.hq||0, sideA[0]?.hr||0) || 'plain';
+function estimateWinRate(sideA, sideB, lead = sideA[0]) {
+  const ter = getTerrainAt(lead?.hq||0, lead?.hr||0) || 'plain';
   const atkA = sideA.reduce((s,u)=>s+calcUnitATK(u, sideB, ter), 0);
   const defA = sideA.reduce((s,u)=>s+calcUnitDEF(u, ter), 0);
   const atkB = sideB.reduce((s,u)=>s+calcUnitATK(u, sideA, ter), 0);
@@ -5447,8 +5447,8 @@ function estimateWinRate(sideA, sideB) {
  * 在精确estimateWinRate结果上按己方最高INT武将加噪声
  * INT阈值沿用v95统一规则：90+→±10%, 75-89→±20%, 60-74→±30%, <60→±40%
  */
-function fuzzyEstimateWinRate(sideA, sideB, fid) {
-  const trueWR = estimateWinRate(sideA, sideB);
+function fuzzyEstimateWinRate(sideA, sideB, fid, lead = sideA[0]) {
+  const trueWR = estimateWinRate(sideA, sideB, lead);
   let maxInt = 0;
   sideA.forEach(u => (u.squads || []).forEach(sq => {
     const g = GEN_MAP[sq.genName];
@@ -5482,7 +5482,7 @@ function calcRetreatResult(fleeSide, chaseSide, lead = fleeSide[0]){
   // SKILL_INLINE: rende_retreat — 刘备仁德：撤退阈值放宽至50%
   const _hasLiuBei = fleeSide.some(u => u.squads.some(sq => sq.genName === '刘备'));
   const _retreatThreshold = _hasLiuBei ? 0.50 : 0.35;
-  const winRate = estimateWinRate(fleeSide, chaseSide);
+  const winRate = estimateWinRate(fleeSide, chaseSide, lead);
   if(winRate >= _retreatThreshold) return {canRetreat:false, retreatResult:null};
 
   // 机动力对比
