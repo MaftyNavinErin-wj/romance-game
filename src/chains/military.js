@@ -6149,9 +6149,13 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
         u._breakoutRetreat = true; // ★ v162fix: 标记突围撤退，放宽退路规则
         doRetreat([u], attackers, 'full'); // ★ v162fix: 传入围城方为chasers，full=不受追击额外损失
         delete u._breakoutRetreat;
-        breakoutReports.push({name: gname, success: true, lossRate: Math.round(lossRate * 100)});
-        log('🏃 ' + gname + '部 突围成功，损失' + Math.round(lossRate * 100) + '%兵力', 'battle');
-        addGenChronicle(gname, '城破之际，力战突围，损兵' + Math.round(lossRate * 100) + '%，保全部分兵力撤退。');
+        // 战斗中已被俘的将领不能同时记为本人突围，残部仍按原判定撤退。
+        const captured = _alreadyCaptured.has(gname);
+        const subject = captured ? gname + '部残兵' : gname;
+        breakoutReports.push({name: subject, success: true, lossRate: Math.round(lossRate * 100)});
+        log('🏃 ' + (captured ? subject : gname + '部') + ' 突围成功，损失' + Math.round(lossRate * 100) + '%兵力', 'battle');
+        addGenChronicle(gname, captured ? '城破被俘，所部残兵突围撤退。'
+          : '城破之际，力战突围，损兵' + Math.round(lossRate * 100) + '%，保全部分兵力撤退。');
       } else {
         // 突围失败：全军覆没
         u.squads.forEach(sq => { sq.troops = 0; });
