@@ -704,8 +704,7 @@ function _showSiegeBattleConfirm(attackers, defenders, city, nodeLabel, leader =
     }
   }
 
-  _duelChallenger = null;
-  setTimeout(()=>selectDuelChallenger(null), 0);
+  selectDuelChallenger(null);
   document.getElementById('battleConfirmModal').style.display = 'flex';
 }
 
@@ -1203,13 +1202,13 @@ function _showNextBattleConfirm(){
   }
   document.getElementById('bcRetreatHint').textContent = retHint;
 
-  // 自动叫阵模式：根据 G.autoDuelMode 决定默认选谁
+  // 按钮已生成，随当前确认框初始化，不能在结算后再改写叫阵人选。
   if(G.autoDuelMode === 'best' && candidates.length > 0){
     const best = [...candidates].sort((a, b) => b.war - a.war)[0];
-    setTimeout(()=>selectDuelChallenger(best?.name||null), 0);
+    selectDuelChallenger(best?.name||null);
   } else {
     // 默认不叫阵
-    setTimeout(()=>selectDuelChallenger(null), 0);
+    selectDuelChallenger(null);
   }
 
   document.getElementById('battleConfirmModal').style.display='flex';
