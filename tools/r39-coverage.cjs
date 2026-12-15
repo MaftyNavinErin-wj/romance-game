@@ -35,11 +35,12 @@ const rounds = {
   '--round82dom': ['r81dom','r82dom','43b4adc',4335],
   '--round88dom': ['r82dom','r88dom','edb4155',4335],
   '--round89dom': ['r88dom','r89dom','edb4155',4337],
+  '--round96dom': ['r89dom','r96dom','be46eb0',4337],
 };
 const checkpointArgs = Object.hasOwn(rounds, process.argv[2]) ? rounds[process.argv[2]] : null;
 const [from, to, gameCommit, expectedFunctions] = checkpointArgs || ['r33','r39','2ddc62e',4295];
 const [oldRoot, prefix, ...runs] = process.argv.slice(checkpointArgs ? 3 : 2);
-const checkpointPath = round => 'docs/memory/' + (['r53','r56','r56b','r57','r64','r71','r72','r76','r76dom','r78dom','r78bdom','r81dom','r82dom','r88dom','r89dom'].includes(round) ? '2026-12-15-' : '2026-12-14-') + round;
+const checkpointPath = round => 'docs/memory/' + (['r53','r56','r56b','r57','r64','r71','r72','r76','r76dom','r78dom','r78bdom','r81dom','r82dom','r88dom','r89dom','r96dom'].includes(round) ? '2026-12-15-' : '2026-12-14-') + round;
 const domRound = to.endsWith('dom') ? to.slice(0,-3) : null;
 const base = checkpointPath(from);
 const current = checkpointPath(to);
