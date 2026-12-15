@@ -85,15 +85,17 @@ let _battleAnimating = false;
  */
 async function _drainPendingBattleAnimations(){
   if(_fastForward){ _pendingBattleAnimations = []; return; }
+  // 正在播放的动画自行收尾。切局后，旧任务不能再取新局的待播项。
+  const queue = _pendingBattleAnimations;
   // ★ v175: 等待阻塞性弹窗（事件 modal、围城到达等）关闭再播动画
   // 否则事件 modal 还在，动画在背后跑，视觉上互相干扰
   let _waitCycles = 0;
-  while((G._pendingEvent || _pendingSiegeArrival) && _waitCycles < 600){  // 最多等 60s
+  while(queue === _pendingBattleAnimations && (G._pendingEvent || _pendingSiegeArrival || _battleAnimating) && _waitCycles < 600){  // 最多等 60s
     await sleep(100);
     _waitCycles++;
   }
-  while(_pendingBattleAnimations.length){
-    const req = _pendingBattleAnimations.shift();
+  while(queue === _pendingBattleAnimations && queue.length){
+    const req = queue.shift();
     try {
       if(req.kind === 'camp' && typeof _playCampBattleAnim === 'function'){
         await _playCampBattleAnim(req.report, req.attackers, req.defenders, req.posSnap);

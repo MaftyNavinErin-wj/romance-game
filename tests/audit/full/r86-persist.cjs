@@ -175,6 +175,63 @@ const reportGate = battleCase('r86-queued-report-save-guard', async page => {
   console.log(JSON.stringify({phase: 'report-save-guard', queued, settled}));
 });
 
+const passiveReload = battleCase('r86-passive-animation-reload', async page => {
+  await stage(page);
+  await page.evaluate(() => {
+    const {army, stage} = battleFixture;
+    const sites = [['shangyong', '司马懿'], ['hanzhong', '曹仁']].map(([id, name]) => {
+      const city = Object.assign(G.cities[id], {fac: 'shu', garrison: 50, morale: 80, siegeDecay: 0});
+      const {q, r} = CITY_MAP[id];
+      const front = hexNeighbors(q, r).find(({col, row}) => !HEX_CITY[hkey(col, row)] &&
+        !isWaterHex(col, row) && getHexMoveCost(col, row, 'heavy') < 999);
+      const attacker = army('wei', name, 6500, {
+        pos: front, status: 'siege', siegeTarget: id, _siegeTurnCount: 2,
+      });
+      return {city, attacker};
+    });
+    const {own, foe} = window.r86Fighters;
+    stage(...own, ...foe, ...sites.map(({attacker}) => attacker));
+    updateFog('wei');
+    renderAll();
+    Math.random = () => 0.99;
+    rollEventsV2 = runRebelAI = () => {};
+    window.r86Animations = [];
+    const play = _playSiegeBattleAnim;
+    _playSiegeBattleAnim = async (report, attackers, defenders, pos, city) => {
+      window.r86Animations.push({id: city.id, epoch: _claudeAIGameEpoch, current: city === G.cities[city.id]});
+      return play(report, attackers, defenders, pos, city);
+    };
+    runAI = async () => {
+      for (const {city, attacker} of sites) {
+        const posSnap = {[attacker.id]: {hq: attacker.hq, hr: attacker.hr, troops: getUnitTroops(attacker)}};
+        const report = resolveSiegeBattle([attacker], [], city, city.name);
+        if (!report?.atkWins) throw Error('fixture failed to take ' + city.id);
+        _battleReports.push(report);
+        _pendingBattleAnimations.push({kind: 'siege', report, attackers: [attacker], defenders: [], posSnap, city});
+      }
+      if (!aiInitiateBattle(foe[0], own[0])) throw Error('fixture failed to queue second contact');
+    };
+  });
+  await save(page, 1);
+  await page.locator('#btnTurn').click();
+  await page.waitForFunction(() => !!document.querySelector('.siege-anim-layer'));
+  const pending = await read(page);
+  assert.deepEqual(signals(pending), [false, 1, 2, true, false]);
+  assert.equal(await page.locator('#battleConfirmModal').isVisible(), false);
+  await save(page, 2, false);
+  await load(page, 1);
+  const initial = await read(page);
+  assert.deepEqual(signals(initial), [false, 0, 0, true, false]);
+  const queuedOnLoad = await page.evaluate(() => _pendingBattleAnimations.map(req => req.city.id));
+  assert.deepEqual(queuedOnLoad, []);
+  await page.waitForFunction(() => !_battleAnimating, null, {timeout: 15000});
+  const animations = await page.evaluate(() => window.r86Animations);
+  assert.deepEqual(animations, [{id: 'shangyong', epoch: pending.epoch, current: true}]);
+  assert.deepEqual(signals(await read(page)), [false, 0, 0, false, false]);
+  assert.equal(await page.locator('.siege-anim-layer').count(), 0);
+  console.log(JSON.stringify({phase: 'passive-reload', pending: signals(pending),
+    restored: signals(initial), queuedOnLoad, animations}));
+});
 const ambushGate = battleCase('r86-ambush-persistence', async page => {
   const lead = await page.evaluate(() => {
     const {at, army, stage, roll, tile} = battleFixture;
@@ -216,7 +273,7 @@ const ambushGate = battleCase('r86-ambush-persistence', async page => {
   console.log(JSON.stringify({phase: 'ambush-save-guard', during: signals(during), report, settled}));
 });
 async function run(launch) {
-  for (const audit of [midSave, reloadDuringDuel, reportGate, ambushGate]) await audit(launch);
+  for (const audit of [midSave, reloadDuringDuel, reportGate, passiveReload, ambushGate]) await audit(launch);
 }
 
 module.exports = {run};

@@ -111,6 +111,7 @@ function backToTitle(){
   invalidateFogCache();
   // ★ v150fix BUG7: 清理模块级残留状态，防止污染新游戏
   _battleReports = [];
+  _pendingBattleAnimations = [];
   _pendingBattleConfirms = [];
   _pendingSiegeArrival = null;
   _currentBattleReport = null;
