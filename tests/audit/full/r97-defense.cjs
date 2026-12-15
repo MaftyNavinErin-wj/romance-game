@@ -69,12 +69,14 @@ const run = battleCase('r97-defense', async page => {
           break;
         }
       }
-      // Reuse the same random sequence when the reserve is evaluated for recall.
-      roll(...draws,...draws);
+      // Only the estimate for the newly assigned reserve should consume a draw sequence.
+      let used = 0;
+      Math.random = () => draws[used++ % draws.length];
       stage(intruder,reserve,strike);
       view(intruder);
       aiDefendResponse('wei');
       result.realCumulative = [candidateRates,reserve._aiRole,strike._aiRole];
+      result.drawCount = used;
       roll(.5);
 
       const pursuitTarget = tile('plain', p=>dist(p,field)===3 &&
@@ -158,6 +160,7 @@ const run = battleCase('r97-defense', async page => {
   assert.deepEqual(results.cumulative,[['attack','defend',true],['attack','defend',true]]);
   assert.equal(results.realCumulative[0].length,2);
   assert.deepEqual(results.realCumulative.slice(1),['defend','attack']);
+  assert.equal(results.drawCount,161);
   assert.deepEqual(results.engagement,[[0,'halt',1,16],[1,'halt',1,15]]);
   assert.deepEqual(results.pursuit,[['attack','halt',20,false],['attack','march',null,true],['attack','march',null,true]]);
   assert.ok(results.cooldown.id);

@@ -1297,14 +1297,16 @@ function aiDefendResponse(fid) {
 
     // 逐步分配直到预估胜率够
     const reinforcements = [];
+    let reliefWR = 0;
     for (const cand of candidates) {
       // 进攻部队：领土受入侵时更积极召回（★ v146: 3hex→5hex, WR 0.30→0.50）
       if (cand.isAttacking) {
         const isUrgent = threat.minDist <= 5;
         if (!isUrgent) continue;
-        const currentWR = allDefenders.length > 0 || reinforcements.length > 0
+        // 原本无人守城时沿用刚算出的援军胜率，兵力不变时不额外抽样。
+        const currentWR = allDefenders.length > 0
           ? fuzzyEstimateWinRate([...allDefenders, ...reinforcements.map(r => r.unit)], threat.enemyUnits, fid)
-          : 0;
+          : reliefWR;
         if (currentWR >= 0.50) continue; // 守方胜率尚可，不急于召回
       }
 
@@ -1316,8 +1318,8 @@ function aiDefendResponse(fid) {
 
       // 检查是否够了
       const testDef = [...allDefenders, ...reinforcements.map(r => r.unit)];
-      const testWR = fuzzyEstimateWinRate(testDef, threat.enemyUnits, fid);
-      if (testWR >= 0.55) break;
+      reliefWR = fuzzyEstimateWinRate(testDef, threat.enemyUnits, fid);
+      if (reliefWR >= 0.55) break;
 
       // 最多调4支部队回防一座城
       if (reinforcements.length >= 4) break;
