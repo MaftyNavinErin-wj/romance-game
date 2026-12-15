@@ -1338,7 +1338,9 @@ function checkResupply(){
   // 短期告急卡片（无补给线且可撑<9旬）
   Object.values(G.cities).filter(c=>c.fac===G.playerFac&&c.transferCD===0).forEach(city=>{
     const turns=getCityFoodTurns(city);
-    const hasLine=!!(G.supplyLines||{})[city.id];
+    // 失守的供粮城无法执行长期调运，保留线路但允许玩家收到改线提示。
+    const line=G.supplyLines?.[city.id];
+    const hasLine=line && G.cities[line.fromId]?.fac===G.playerFac;
     if(turns<9&&!hasLine){
       const ex=G.foodAlertCards.find(a=>a.cityId===city.id);
       const donor=findBestDonor(city.id);
