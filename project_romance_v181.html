@@ -1206,10 +1206,15 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
     const _imNextWater = isWaterHex(next.col, next.row); // ★ v138
     const cost = getHexMoveCost(next.col, next.row, troopType, _imCurWater);
 
+    if(cost >= 999){
+      invalidatePlayerMarch(unit, '行军路线已不可通行');
+      interrupted = true;
+      break;
+    }
     // AP不足检查（安全兜底）
-    if(unit._apRemaining < cost && cost < 999){
+    if(unit._apRemaining < cost){
       unit.hexPath = walkPath.slice(i).concat(remainPath);
-      unit.status = remainPath.length > 0 || walkPath.length - i > 0 ? 'march' : 'halt';
+      unit.status = 'march';
       interrupted = true;
       break;
     }
@@ -1285,8 +1290,11 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
             const pendingPath = walkPath.slice(i).concat(remainPath);
             const stop = getFriendlyPassageStop(unit, pendingPath, unit._apRemaining, troopType, false);
             if(stop) {
-              unit.hexPath = pendingPath;
-              unit.status = stop === 'wait' ? 'march' : 'halt';
+              if(stop === 'unreachable') invalidatePlayerMarch(unit, '行军路线已不可通行');
+              else {
+                unit.hexPath = pendingPath;
+                unit.status = stop === 'wait' ? 'march' : 'halt';
+              }
               interrupted = true;
               break;
             }
@@ -1416,6 +1424,7 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
 
   } finally { // ★ 确保动画锁释放
     if(gameEpoch === _claudeAIGameEpoch){
+      if(unit.status !== 'march' || !unit.hexPath?.length) delete unit._marchTarget;
       _marchAnimating = false;
       if(btn) btn.disabled = false;
     }

@@ -3238,14 +3238,55 @@ function getMarchStepCost(unit, pos, troopType, fromWater, toWater, turnEnd){
   return cost;
 }
 
+function clearUnitMarchRoute(unit){
+  const cityId = getUnitNodeId(unit);
+  unit.hexPath = [];
+  unit.movePath = cityId ? [cityId] : [];
+  unit.status = G.cities[cityId]?.fac === unit.fac ? 'garrison' : 'halt';
+  delete unit._transitCity;
+  delete unit._marchTarget;
+}
+
+function invalidatePlayerMarch(unit, reason){
+  clearUnitMarchRoute(unit);
+  const message = `${unit.squads[0]?.genName || '?'}部${reason}，已取消行军`;
+  log(message, 'economy');
+  if(!_fastForward) showNotif(message, 'warn');
+}
+
+function getMarchTargetInvalidReason(unit, destination){
+  if(getHexMoveCost(destination.col, destination.row, getMainTroopType(unit)) >= 999){
+    return '目标地点已不可通行';
+  }
+  const target = unit._marchTarget;
+  if(!target || target.col !== destination.col || target.row !== destination.row) return null;
+  if(target.cityId){
+    const city = G.cities[target.cityId];
+    if(!city || HEX_CITY[hkey(target.col, target.row)] !== target.cityId || city.fac !== target.fac){
+      return '目标城市已变更';
+    }
+    if(target.relation !== null && getDiploStatus(unit.fac, city.fac) !== target.relation){
+      return '目标城市的外交关系已变更';
+    }
+  } else {
+    const enemy = G.units.find(u => u.id === target.unitId);
+    if(!enemy || getUnitTroops(enemy) <= 0 || enemy.hq !== target.col || enemy.hr !== target.row){
+      return '目标部队已失效';
+    }
+    if(enemy.fac !== target.fac || !isHostile(unit.fac, enemy.fac)) return '目标部队已非原敌对目标';
+  }
+  return null;
+}
+
 // 先找能在本旬抵达的落脚格，再进入连续被友军占据的格子。
 function getFriendlyPassageStop(unit, path, ap, troopType, turnEnd){
   let fromWater = isUnitOnWater(unit);
   const isPlayerUnit = unit.fac === G.playerFac;
+  const playerMarch = isPlayerUnit && !_fastForward;
   for(const pos of path){
     const toWater = isWaterHex(pos.col, pos.row);
     const cost = getMarchStepCost(unit, pos, troopType, fromWater, toWater, turnEnd);
-    if(cost >= 999) return 'blocked';
+    if(cost >= 999) return playerMarch ? 'unreachable' : 'blocked';
     if(cost > ap) return 'wait';
     const city = G.cities[HEX_CITY[hkey(pos.col, pos.row)]];
     if(city && city.fac !== unit.fac && city.fac !== 'none') return 'blocked';
@@ -3260,7 +3301,7 @@ function getFriendlyPassageStop(unit, path, ap, troopType, turnEnd){
     ap -= cost;
     fromWater = toWater;
   }
-  return 'blocked';
+  return playerMarch ? 'wait' : 'blocked';
 }
 
 // 只有实际中断才退回连续穿越前的落脚点，不在预览中暴露隐蔽部队。
@@ -3308,6 +3349,11 @@ function processUnitMovement(){
     const _unitOnWater = isUnitOnWater(unit); // ★ v138: 记录本旬开始时水陆状态
     let ap = calcUnitAP(unit);
     unit._apRemaining = ap; // ★ v99: 追踪剩余AP（供撤退疲劳判定）
+    const playerMarch = unit.fac === G.playerFac && !_fastForward;
+    if(playerMarch){
+      const invalid = getMarchTargetInvalidReason(unit, unit.hexPath.at(-1));
+      if(invalid){ invalidatePlayerMarch(unit, invalid); return; }
+    }
 
     let passage = null;
     const stepsBefore = unit.hexPath.length;
@@ -3317,7 +3363,11 @@ function processUnitMovement(){
       const _curOnWater = isWaterHex(unit.hq, unit.hr);
       const _nextIsWater = isWaterHex(next.col, next.row);
       const cost = getMarchStepCost(unit, next, troopType, _curOnWater, _nextIsWater, true);
-      if(cost >= 999) { unit.hexPath = []; break; } // 不可通行
+      if(cost >= 999) {
+        if(playerMarch) invalidatePlayerMarch(unit, '行军路线已不可通行');
+        else unit.hexPath = [];
+        break;
+      }
 
       const nextKey = hkey(next.col, next.row);
       const isCityHex = !!HEX_CITY[nextKey];
@@ -3329,7 +3379,7 @@ function processUnitMovement(){
         const destCity = G.cities[cityId];
         if(destCity && destCity.fac !== unit.fac && destCity.fac !== 'none' && isHostile(unit.fac, destCity.fac)) {
           // ★ v138: 水上部队不可围城
-          if(isUnitOnWater(unit)) { unit.status = 'halt'; unit.hexPath = []; return; }
+          if(isUnitOnWater(unit)) { unit.status = 'halt'; unit.hexPath = []; delete unit._marchTarget; return; }
           // 不进入城市hex，在当前位置围城
           if(unit.fac === G.playerFac) endUnitMuster(unit);
           unit.status = 'siege';
@@ -3337,6 +3387,7 @@ function processUnitMovement(){
           unit._siegeTurnCount = 0;
           unit.hexPath = [];
           unit.movePath = [cityId];
+          delete unit._marchTarget;
          
           const gname = unit.squads[0]?.genName||'?';
           log('🏰 '+gname+'部 兵临'+destCity.name+'城下，开始围城', 'battle');
@@ -3351,6 +3402,7 @@ function processUnitMovement(){
         if(destCity && destCity.fac !== unit.fac && destCity.fac !== 'none') {
           unit.status = 'halt';
           unit.hexPath = [];
+          delete unit._marchTarget;
           const gname = unit.squads[0]?.genName||'?';
           log('⛺ '+gname+'部 抵达'+destCity.name+'城外（非己方领土，就地驻扎）', 'economy');
           return;
@@ -3388,8 +3440,8 @@ function processUnitMovement(){
               u.id !== unit.id && u.hq === next.col && u.hr === next.row && u.fac === unit.fac
             );
             if(isFriendly) {
-              // 友军占位：如果是路径终点→不能停→halt；如果还有后续路径→穿越
-              if(unit.hexPath.length <= 1) {
+              // AI 维持原有停军决策。玩家等候友军让出落脚格。
+              if(!playerMarch && unit.hexPath.length <= 1) {
                 // 最后一格被友军占→停在当前格
                 unit.hexPath = [];
                 unit.status = 'halt';
@@ -3398,8 +3450,8 @@ function processUnitMovement(){
               crossingFriend = true;
               const stop = getFriendlyPassageStop(unit, unit.hexPath, ap, troopType, true);
               if(stop){
-                // 旬末受阻沿用停军规则，保留路线供玩家或 AI 重新判断。
-                unit.status = 'halt';
+                if(stop === 'unreachable') invalidatePlayerMarch(unit, '行军路线已不可通行');
+                else if(stop !== 'wait' || !playerMarch) unit.status = 'halt';
                 break;
               }
             } else {
@@ -3455,6 +3507,7 @@ function processUnitMovement(){
               unit._arrivedThisTurn = true;
               unit.hexPath = [];
               unit.movePath = [cityId];
+              delete unit._marchTarget;
              
               const gname = unit.squads[0]?.genName||'?';
               log('🗺 '+gname+'部 抵达'+(destCity?.name||cityId), 'economy');
@@ -3468,10 +3521,16 @@ function processUnitMovement(){
     }
 
     finishFriendlyPassage(unit, passage);
-    if(unit.status === 'march' && unit.hexPath.length && unit.hexPath.length < stepsBefore){
+    const advanced = unit.hexPath.length < stepsBefore;
+    if(unit.status === 'march' && unit.hexPath.length && (playerMarch || advanced)){
       const via = getUnitNodeId(unit);
-      if(via && G.cities[via]?.fac === unit.fac) unit._transitCity = via;
+      if(via && G.cities[via]?.fac === unit.fac){
+        unit._transitCity = via;
+        // 原地等候的驻军没有抵达城市，不能按新到援军结算解围。
+        if(!advanced) unit.status = 'garrison';
+      }
     }
+    if(!unit.hexPath.length || (unit.status !== 'march' && !unit._transitCity)) delete unit._marchTarget;
     // hexPath耗尽
     if(unit.hexPath.length <= 0) {
       // ★ AI伏击：到达伏击目标hex后自动设伏
@@ -7484,6 +7543,14 @@ function issueUnitMove(unit, destCol, destRow, destLabel, attackIntent, targetUn
   const fullPath = result.path.slice(1);
   if(!fullPath.length){ showNotif('已在目标位置','warn'); return false; }
 
+  let marchTarget;
+  const cityId = HEX_CITY[hkey(destCol, destRow)];
+  const city = G.cities[cityId];
+  if(city){
+    const relation = city.fac === unit.fac || city.fac === 'none' ? null : getDiploStatus(unit.fac, city.fac);
+    marchTarget = { col: destCol, row: destRow, cityId, fac: city.fac, relation };
+  }
+
   // ★ v99: 已与敌军相邻且有攻击意图时，直接触发战斗（不走行军动画）
   if(attackIntent){
     const destHostile = G.units.find(u =>
@@ -7491,11 +7558,14 @@ function issueUnitMove(unit, destCol, destRow, destLabel, attackIntent, targetUn
       u.hq === destCol && u.hr === destRow &&
       u.fac !== unit.fac && isHostile(unit.fac, u.fac) && getUnitTroops(u) > 0
     );
-    if(destHostile && hexDist(unit.hq??0, unit.hr??0, destCol, destRow) <= 1){
+    if(!destHostile){ showNotif('所选目标无法攻击','warn'); return false; }
+    marchTarget = { col: destCol, row: destRow, unitId: destHostile.id, fac: destHostile.fac };
+    if(hexDist(unit.hq??0, unit.hr??0, destCol, destRow) <= 1){
       G.selUnitId = null;
       clearMovePreview();
       const sides = collectPlayerContact(unit, targetUnitId === null ? null : destHostile);
       if(!sides || !sides.defenders.length){ showNotif('附近未发现可攻击的敌军','warn'); renderAllLight(); return false; }
+      if(unit.hexPath?.length) clearUnitMarchRoute(unit);
       endUnitMuster(unit);
       const { attackers: sideA, defenders: sideB } = sides;
       const city = G.cities[getUnitNodeId(unit)];
@@ -7524,6 +7594,9 @@ function issueUnitMove(unit, destCol, destRow, destLabel, attackIntent, targetUn
   if(unit._apRemaining === undefined) unit._apRemaining = calcUnitAP(unit);
   if(unit._apRemaining <= 0){ showNotif('本旬行动力已耗尽，请推进下一旬','warn'); return false; }
 
+  delete unit._transitCity;
+  if(marchTarget) unit._marchTarget = marchTarget;
+  else delete unit._marchTarget;
   unit.movePath = destLabel ? [destLabel] : [];
   unit.status = 'march';
   unit._apSpentThisTurn = true;
@@ -7666,11 +7739,7 @@ function startMoveFromPanel(uid){
 function cancelUnitMove(uid){
   const u=G.units.find(x=>x.id===uid);
   if(!u) return;
-  u.hexPath = [];
-  const curNode=getUnitNodeId(u);
-  u.movePath=curNode?[curNode]:[];
-  
-  u.status=G.cities[curNode]?.fac===u.fac?'garrison':'halt';
+  clearUnitMarchRoute(u);
   log(`${u.squads[0]?.genName}部 取消移动指令`,'economy');
   renderAllLight();
 }
