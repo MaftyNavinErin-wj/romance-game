@@ -8,9 +8,10 @@ const { createHash } = require('node:crypto');
 const { instrument, bootstrap } = require('../tests/flow-instrument.cjs');
 const { readEntryScripts, report, versionFingerprint, options, selectCases } = require('../tests/measure-source-coverage.cjs');
 const root = path.resolve(__dirname,'..');
-const manifest = 'docs/memory/2026-12-15-r76dom-cases.txt';
+const manifestFor = round => 'docs/memory/2026-12-15-'+round+'dom-cases.txt';
 const rel = file => path.relative(root,file).split(path.sep).join('/');
-function driverHash(){
+function driverHash(round='r76'){
+  const manifest=manifestFor(round);
   const hash = createHash('sha256');
   for (const file of [__filename,require.resolve('./local-dom.cjs'),manifest,'docs/memory/2026-12-15-r75-cases.txt'])
     hash.update(fs.readFileSync(file));
@@ -19,6 +20,8 @@ function driverHash(){
 module.exports = {driverHash};
 
 async function run(){
+  const round=process.argv[2]==='--round78'?'r78':'r76';
+  const manifest=manifestFor(round);
   assert(process.permission && !process.permission.has('child') && !process.permission.has('fs.write','src'));
   require('node:net').Socket.prototype.connect=()=>{throw Error('Offline capture');};
   const {isolated} = require('./local-dom.cjs');
@@ -30,15 +33,15 @@ async function run(){
   const labels = fs.readFileSync(manifest,'utf8').trim().split(/\r?\n/);
   const cases = selectCases(options(labels.flatMap(s=>['--include',s])));
   assert.deepEqual(cases.map(t=>t.label).sort(),[...labels].sort());
-  const [start=0,end=labels.length] = process.argv.slice(2).map(Number);
+  const [start=0,end=labels.length] = process.argv.slice(round==='r78'?3:2).map(Number);
   assert(Number.isInteger(start) && Number.isInteger(end) && start>=0 && start<end && end<=labels.length);
-  const meta = {environment:'local-dom',driver:driverHash(),fingerprint:versionFingerprint()};
+  const meta = {environment:'local-dom',driver:driverHash(round),fingerprint:versionFingerprint()};
   const scripts=readEntryScripts(), points=[], sources=new Map();
   for(const s of scripts) if(!s.inline) {
     const file=rel(s.file);
     sources.set(file,Buffer.from(instrument(s.source,file,points)));
   }
-  const out=fs.mkdtempSync('tests/artifacts/accept76/paired-');
+  const out=fs.mkdtempSync('tests/artifacts/accept'+round.slice(1)+'/paired-');
   console.log('OUTPUT',out);
   const flow=path.join(out,'flow'), v8=path.join(out,'v8');
   fs.mkdirSync(flow); fs.mkdirSync(v8);
@@ -96,7 +99,7 @@ async function run(){
   });
   const measured=report(scripts,raw,meta.fingerprint);
   assert.equal(meta.fingerprint,versionFingerprint());
-  assert.equal(meta.driver,driverHash());
+  assert.equal(meta.driver,driverHash(round));
   fs.writeFileSync(path.join(v8,'report.json'),JSON.stringify({...measured,...meta}));
   fs.writeFileSync(path.join(flow,'report.json'),JSON.stringify({results,summary,...meta}));
   console.log('COMPLETE',out,raw.length,measured.summary.externalJS.union,measured.summary.htmlInline.union);
