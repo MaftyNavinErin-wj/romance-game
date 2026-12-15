@@ -473,6 +473,10 @@ function _isQueuedEventStillValid(evt, active = false){
     if(!live || getUnitTroops(live) <= 0) return false;
   }
   const names = [ctx.genName, ctx.complainerName, ctx.genA, ctx.genB].filter(Boolean);
+  if(evt.def.id === 'scholar_visit'){
+    // 只保留原受邀者中的本势力现役武将。无人听讲时城市收益仍按选项结算。
+    ctx.nearbyGens = (ctx.nearbyGens || []).filter(name => hasFacGen(G.playerFac, name));
+  }
   if(evt.def.id === 'general_ceremony'){
     if(G._eventFired?.general_ceremony) return false;
     Object.assign(ctx, ceremonyCandidates(G.playerFac, ctx.allCands));
