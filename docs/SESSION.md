@@ -8,7 +8,7 @@
 
 ## 在做什么
 
-最新本地签收 `debug/all@4d47a26`，[R119–121](memory/2026-12-15-r119-browser.md) 在 `audit/r77`（游戏 `a8a1dd4`）修复劫营士气和营寨追击战报，20 个离线脚本通过，双剧本 102 帧一致，改动行探针 15/15、判定结果 10/10，历史差异和原裁决项保留，Chrome 仍在标题页前退出，待 Run-Romance-Browser.cmd 的 21 组实机结果。
+最新本地签收 `debug/all@4d47a26`，[R122](memory/2026-12-15-r122-browser.md) 在 `audit/r77`（游戏 `a8a1dd4`）核对真实 Chrome 批次 batch-hlemab，21 组均打开，因驱动漏供 CSS 与地图未签收，13 条沿岸记录符合预期，`52e04a4` 修复离线资源路由，115 条请求重放通过，待 Run-Romance-Browser.cmd 复跑，原有例外及裁决项保留。
 
 ## 已定（制作人认可，可作为实现依据）
 
