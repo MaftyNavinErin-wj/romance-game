@@ -761,9 +761,11 @@ function _showSiegeDefendConfirm(playerDefenders, enemyAttackers, city, nodeLabe
   }
   const retBtn = document.getElementById('bcBtnRetreat');
   if(retBtn){
-    retBtn.disabled = false; // 前一场野战可能禁止撤退，出城使用同一个按钮。
-    retBtn.textContent = '⚔ 出城迎战';
+    // 与野战撤退共用按钮。按当前城内野战部队重算，城防军只能坚守。
+    retBtn.disabled = !playerDefenders.length;
+    retBtn.textContent = retBtn.disabled ? '无部队可出城' : '⚔ 出城迎战';
     retBtn.style.cssText = 'padding:10px 18px;font-size:11px;color:#c03030;background:rgba(192,48,48,.08);border:1px solid rgba(192,48,48,.25);border-radius:5px;cursor:pointer';
+    if(retBtn.disabled){ retBtn.style.opacity = '0.45'; retBtn.style.cursor = 'not-allowed'; }
     retBtn.onclick = function(){ confirmSiegeDefend('sortie'); };
     retBtn.onmouseover = function(){ this.style.background='rgba(192,48,48,.15)'; };
     retBtn.onmouseout = function(){ this.style.background='rgba(192,48,48,.08)'; };
@@ -775,9 +777,13 @@ function _showSiegeDefendConfirm(playerDefenders, enemyAttackers, city, nodeLabe
 // ★ v130fix: 玩家守城确认
 async function confirmSiegeDefend(choice){
   if(_dismissExpiredBattle()) return;
-  document.getElementById('battleConfirmModal').style.display = 'none';
   if(!_currentBattleConfirm) return;
   const { playerSide, enemySide, nodeLabel, siegeCity } = _currentBattleConfirm;
+  if(choice === 'sortie' && !playerSide.length){
+    _showSiegeDefendConfirm(playerSide, enemySide, siegeCity, nodeLabel);
+    return;
+  }
+  document.getElementById('battleConfirmModal').style.display = 'none';
   _currentBattleConfirm = null;
 
   // 重置按钮样式（防残留）
