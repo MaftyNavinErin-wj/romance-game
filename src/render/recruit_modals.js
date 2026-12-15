@@ -746,7 +746,9 @@ function _renderRedeployModal(){
 
   const mainInfo=_rdpSlotInfo(_rdp.slots[0],pool);
   const mainOk=_rdp.slots[0].gen && mainInfo.troops>0;
-  const canConfirm=mainOk;
+  const squadLimit=getSquadMax(G.playerFac);
+  const overLimit=_rdp.slots.some((s,i)=>(i===0||s.active) && _rdpSlotInfo(s,pool).troops>squadLimit);
+  const canConfirm=mainOk && !overLimit;
 
   document.getElementById('genericModalBody').innerHTML=`
     <div style="padding:12px 14px">
@@ -754,10 +756,11 @@ function _renderRedeployModal(){
         ${city.name} · 先选将领，部曲自动绑定 · 总兵力${fmt(totalTroops)}
       </div>
       ${slotCard(0)}${slotCard(1)}${slotCard(2)}
+      ${overLimit?`<div style="color:#c03030;font-size:10px">单队不可超过${fmt(squadLimit)}人，请调整辅兵</div>`:''}
       ${editArea}
       <div style="display:flex;gap:8px;margin-top:10px">
         <button class="rm-btn cancel" onclick="closeModal()" style="flex:1">取消</button>
-        <button class="rm-btn confirm${canConfirm?'':' disabled'}" onclick="${canConfirm?`_confirmRedeploy()`:`showNotif('请为主将选将领','warn')`}" style="flex:1">
+        <button class="rm-btn confirm${canConfirm?'':' disabled'}" onclick="_confirmRedeploy()" ${overLimit?'disabled':''} style="flex:1">
           ⚔ 编组出征（2旬整备）
         </button>
       </div>
@@ -826,7 +829,12 @@ function _confirmRedeploy(){
     if(s.retPoolIdx>=0 && pool[s.retPoolIdx]?.genName && pool[s.retPoolIdx].genName !== s.gen){
       showNotif(`${pool[s.retPoolIdx].genName}的部曲不可交给${s.gen}指挥`,'warn'); return;
     }
-    squads.push({genName:s.gen, type:info.type, troops:info.troops, maxTroops:info.maxTroops, morale:75});
+    const limit=getSquadMax(G.playerFac);
+    if(info.troops>limit){
+      showNotif(`${s.gen}部超过单队上限${fmt(limit)}人，请调整辅兵`,'warn'); return;
+    }
+    // 两个未满编的条目合并时，后续补员也不得突破势力上限。
+    squads.push({genName:s.gen, type:info.type, troops:info.troops, maxTroops:Math.min(info.maxTroops,limit), morale:75});
     info.indices.forEach(idx=>removeIndices.push(idx));
   }
   if(!squads.length) return;
