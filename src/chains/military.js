@@ -3774,9 +3774,9 @@ function applyUnitSupplyStatus(unit, supplied) {
   // 逃兵：每旬maxTroops的10%
   let totalDeserted = 0;
   unit.squads.forEach(sq => {
-    const deserted = Math.ceil(sq.maxTroops * 0.10);
-    sq.troops = Math.max(0, sq.troops - deserted);
-    totalDeserted += deserted;
+    const before = sq.troops;
+    sq.troops = Math.max(0, before - Math.ceil(sq.maxTroops * 0.10));
+    totalDeserted += before - sq.troops;
   });
 
   if (visible && totalDeserted > 0) {
