@@ -1293,13 +1293,13 @@ function renderSchemeTab(c){
 
   // 反间：势力 → 武将 级联
   const spyFacRows = others.map(f => {
-    const gens = (G.generals[f]||[]).filter(g=>g.role!=='ruler');
+    const gens = _spyCandidates(f);
     const genOpts = gens.map(g=>`<option value="${g.name}">${g.name}（忠${Math.round(G.genLoyalty[g.name]??60)}）</option>`).join('');
     const selId = `spy-gen-${f}`;
     return `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
       <span style="font-size:9px;color:${getFactionDef(f)?.color};min-width:16px">${getFactionDef(f)?.name}</span>
       <select id="${selId}" style="${selStyle}">${genOpts||'<option>（无）</option>'}</select>
-      ${sBtn('反间计',1200,'spy',getSpyBaseRate(fid),`stratSpy('${f}',document.getElementById('${selId}').value)`)}
+      ${sBtn('反间计',1200,'spy',getSpyBaseRate(fid),`stratSpy('${f}',document.getElementById('${selId}').value)`,gens.length ? '' : '目标势力无可反间武将')}
     </div>`;
   }).join('');
 

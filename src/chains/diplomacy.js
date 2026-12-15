@@ -948,6 +948,10 @@ function getSpyBaseRate(fid){
   return 0.40 + jiaxuBonus;
 }
 
+function _spyCandidates(target){
+  return (G.generals[target] || []).filter(g => g.role !== 'ruler');
+}
+
 function stratSpy(target, genName){
   const fid = G.playerFac;
   if(!G.strategyCD[fid]) return;
@@ -955,24 +959,23 @@ function stratSpy(target, genName){
   const fac = G.factions[fid];
   if(!fac||fac.res.gold<1200){ log('⚠ 金币不足（需1200）','diplo'); return; }
   if(target===fid){ log('⚠ 目标无效','diplo'); return; }
+  const gens = _spyCandidates(target);
+  if(!gens.length){ log('⚠ 目标势力无可反间武将','diplo'); return; }
   safeSub(fac.res, 'gold', 1200);
   const rate = _useStrategyRate(fid, getSpyBaseRate(fid));
   if(Math.random()<rate){
-    const gens = (G.generals[target]||[]).filter(g=>g.role!=='ruler');
     // ★ v116fix: 优先使用指定武将，找不到则随机
     const victim = (genName && gens.find(g=>g.name===genName)) || gens[Math.floor(Math.random()*gens.length)];
-    if(victim){
-      const oldLoy = G.genLoyalty[victim.name] ?? (victim.loyalty||60);
-      G.genLoyalty[victim.name] = Math.max(0, oldLoy - 15);
-      if(G.loyaltyAccum) G.loyaltyAccum[victim.name] = G.genLoyalty[victim.name];
-      const fled = G.genLoyalty[victim.name] < 10 && Math.random()<0.4;
-      if(fled){
-        _removeGeneralToWild(target, victim);
-        addGenChronicle(victim.name, `受反间计挑拨，悄然离开${getFactionDef(target)?.full||target}，飘零江湖。`);
-        log(`🕵 反间计！${getFactionDef(target)?.name} ${victim.name} 忠诚骤降，愤而下野`,'diplo');
-      } else {
-        log(`🕵 反间计！${getFactionDef(target)?.name} ${victim.name} 忠诚 -15（现${Math.round(G.genLoyalty[victim.name]??0)}）`,'diplo');
-      }
+    const oldLoy = G.genLoyalty[victim.name] ?? (victim.loyalty||60);
+    G.genLoyalty[victim.name] = Math.max(0, oldLoy - 15);
+    if(G.loyaltyAccum) G.loyaltyAccum[victim.name] = G.genLoyalty[victim.name];
+    const fled = G.genLoyalty[victim.name] < 10 && Math.random()<0.4;
+    if(fled){
+      _removeGeneralToWild(target, victim);
+      addGenChronicle(victim.name, `受反间计挑拨，悄然离开${getFactionDef(target)?.full||target}，飘零江湖。`);
+      log(`🕵 反间计！${getFactionDef(target)?.name} ${victim.name} 忠诚骤降，愤而下野`,'diplo');
+    } else {
+      log(`🕵 反间计！${getFactionDef(target)?.name} ${victim.name} 忠诚 -15（现${Math.round(G.genLoyalty[victim.name]??0)}）`,'diplo');
     }
   } else {
     fac.res.gold += 600;
@@ -1981,17 +1984,16 @@ function _execSchemeSpy(fid, act) {
   if (!G.strategyCD?.[fid] || G.strategyCD[fid].spy > 0) return false;
   const fac = G.factions[fid];
   if (fac.res.gold < 1200) return false;
+  const gens = _spyCandidates(target);
+  if (!gens.length) return false;
   safeSub(fac.res, 'gold', 1200);
   const rate = _useStrategyRate(fid, getSpyBaseRate(fid));
   if (Math.random() < rate) {
-    const gens = (G.generals[target] || []).filter(g => g.role !== 'ruler');
     const victim = (genName && gens.find(g => g.name === genName)) || gens[Math.floor(Math.random() * gens.length)];
-    if (victim) {
-      const oldLoy = G.genLoyalty[victim.name] ?? (victim.loyalty || 60);
-      G.genLoyalty[victim.name] = Math.max(0, oldLoy - 15);
-      if (G.loyaltyAccum) G.loyaltyAccum[victim.name] = G.genLoyalty[victim.name];
-      log(`🕵 [AI] ${getFactionDef(fid)?.name}反间计！${getFactionDef(target)?.name} ${victim.name} 忠诚-15`, 'diplo');
-    }
+    const oldLoy = G.genLoyalty[victim.name] ?? (victim.loyalty || 60);
+    G.genLoyalty[victim.name] = Math.max(0, oldLoy - 15);
+    if (G.loyaltyAccum) G.loyaltyAccum[victim.name] = G.genLoyalty[victim.name];
+    log(`🕵 [AI] ${getFactionDef(fid)?.name}反间计！${getFactionDef(target)?.name} ${victim.name} 忠诚-15`, 'diplo');
   } else {
     fac.res.gold += 600;
     log(`❌ [AI] ${getFactionDef(fid)?.name}反间计失败`, 'diplo');
