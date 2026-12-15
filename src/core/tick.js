@@ -129,6 +129,8 @@ function runRebelAI(){
           [...attackers, ...defenders].forEach(u => { _siegePosSnap[u.id] = { hq: u.hq, hr: u.hr, troops: getUnitTroops(u) }; });
           const siegeReport = resolveSiegeBattle(attackers, defenders, city, nodeLabel);
           if(siegeReport){
+            // 败退残部可能仍与守军相邻，不能在本旬移动后的接触检查里再次发起战斗。
+            _aiBattleProcessedThisTurn.add(unit.id);
             siegeReport.playerWasAttacker = false;
             _battleReports.push(siegeReport);
             _pendingBattleAnimations.push({
