@@ -108,12 +108,24 @@ async function isolated(name,hooks={}){
         locator:selector=>locate(()=>query().flatMap(el=>select(el,selector))),
         getByText:(text,{exact}={})=>locate(()=>[...get().querySelectorAll('*')].filter(el=>
           exact ? el.textContent.trim()===text : el.textContent.includes(text))),
-        async click(){const el=get();assert.ok(!el.disabled);el.click();},
+        async click(){
+          const el=get();
+          assert.ok(!el.disabled);
+          if(el instanceof w.SVGElement){
+            el.dispatchEvent(new w.MouseEvent('click',{bubbles:true,cancelable:true,view:w}));
+          } else el.click();
+        },
         async check(){const el=get();if(!el.checked)el.click();assert.ok(el.checked);},
         async count(){return query().length;},
         async allTextContents(){return query().map(el=>el.textContent);},
         async inputValue(){return get().value;},
-        async isEnabled(){return !get().disabled;}, async isDisabled(){return !!get().disabled;},
+        async isEnabled(){return !(await this.isDisabled());},
+        async isDisabled(){
+          // The naval choice is attached by the deferred contact dialog.
+          const until=Date.now()+defaultTimeout;
+          while(!element() && Date.now()<until) await new Promise(r=>setTimeout(r,30));
+          return !!get().disabled;
+        },
         async isVisible(){return shown(element());},async innerText(){return get().textContent;},
         async waitFor({state='visible',timeout=defaultTimeout}={}){
           const until=Date.now()+timeout;

@@ -20,7 +20,7 @@ function driverHash(round='r76'){
 module.exports = {driverHash};
 
 async function run(){
-  const round=({'--round78':'r78','--round78b':'r78b','--round81':'r81','--round82':'r82'})[process.argv[2]] || 'r76';
+  const round=({'--round78':'r78','--round78b':'r78b','--round81':'r81','--round82':'r82','--round88':'r88'})[process.argv[2]] || 'r76';
   const manifest=manifestFor(round);
   assert(process.permission && !process.permission.has('child') && !process.permission.has('fs.write','src'));
   require('node:net').Socket.prototype.connect=()=>{throw Error('Offline capture');};
@@ -57,7 +57,7 @@ async function run(){
     process.argv=[process.execPath,path.resolve(label)];
     try {
       const launch = (name,opts={})=>isolated(name,{...opts,...hooks,templateEvents:templateCases.has(label)||!!opts.templateEvents});
-      if (/^tests\/audit\/full\/(r27-fast-forward-(guards|load)|r28-(fast-forward-event-recovery|final-turn)|r34-core-tick-fallbacks)\.cjs$/.test(label)) {
+      if (/^tests\/audit\/full\/(r27-(fast-forward-(guards|load)|legacy-(defaults|identity)|county-migration|pending-recruit-restore)|r28-(fast-forward-event-recovery|final-turn)|r34-core-tick-fallbacks)\.cjs$/.test(label)) {
         // These older tests launch an async IIFE. Await its completion and bind only the game launcher.
         const source = fs.readFileSync(label,'utf8');
         const start = source.indexOf('(async');
