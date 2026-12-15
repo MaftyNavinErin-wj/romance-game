@@ -600,13 +600,18 @@ const EVENT_DEFS = [
       // 检查tier3官位是否有空缺
       const slots = getPostSlots(fid);
       const posts = getFacPosts(fid);
-      const tier3Total = slots.mil[0] + slots.civ[0];
-      const tier3Used = posts.filter(p=>p.postDef.tier===3).length;
-      const tier3Free = tier3Total - tier3Used;
+      // 逐轨限制三品官名额，预览和结算共用同一份可授官名单。
+      const usedNames = new Set(posts.map(p=>p.postDef.name));
+      const availablePosts = [];
+      for(const track of ['mil','civ']){
+        const used = posts.filter(p=>p.postDef.tier===3 && p.postDef.track===track).length;
+        const room = Math.max(0, slots[track][0] - used);
+        const choices = track==='mil' ? MIL_POSTS.tier3 : CIV_POSTS.tier3;
+        availablePosts.push(...choices.filter(post=>!usedNames.has(post.name)).slice(0,room));
+      }
+      const tier3Free = availablePosts.length;
       const canBatch = tier3Free >= 3;
       const eventReward = 10;
-      const usedNames = new Set(posts.map(p=>p.postDef.name));
-      const availablePosts = [...(MIL_POSTS.tier3||[]), ...(CIV_POSTS.tier3||[])].filter(post=>!usedNames.has(post.name));
       const batchPosts = canBatch ? availablePosts : [];
       const batchTerms = canBatch
         ? `实际授三品官另加 +${POST_APPOINTMENT_LOYALTY} 忠诚。`
