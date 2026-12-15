@@ -7565,7 +7565,7 @@ function issueUnitMove(unit, destCol, destRow, destLabel, attackIntent, targetUn
       clearMovePreview();
       const sides = collectPlayerContact(unit, targetUnitId === null ? null : destHostile);
       if(!sides || !sides.defenders.length){ showNotif('附近未发现可攻击的敌军','warn'); renderAllLight(); return false; }
-      if(unit.hexPath?.length) clearUnitMarchRoute(unit);
+      // 相邻点将打开接战确认，还没有下达替代行军令。追击后按原目的地重算路径。
       endUnitMuster(unit);
       const { attackers: sideA, defenders: sideB } = sides;
       const city = G.cities[getUnitNodeId(unit)];
