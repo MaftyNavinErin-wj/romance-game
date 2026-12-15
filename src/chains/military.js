@@ -1123,7 +1123,8 @@ function aiDefendResponse(fid) {
       unit._aiTarget = null;
       delete unit._aiAmbushTarget;
       // 途经己城的部队保持驻城，下一旬不再接续已撤销的路线。
-      if (unit.status === 'march' || unit._transitCity) {
+      const blockedRelief = unit.status === 'halt' && targetCity?.fac !== fid && unit.movePath?.at(-1) === targetId;
+      if (unit.status === 'march' || unit._transitCity || blockedRelief) {
         if (unit.status === 'march') unit.status = 'halt';
         delete unit._transitCity;
         unit.hexPath = [];

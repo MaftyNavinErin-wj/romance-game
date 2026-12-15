@@ -11,7 +11,7 @@ const run = battleCase('r90-defense', async page => {
     G.cities.xiaopei.fac = fid;
     G.diplo['wei-shu'].status = G.diplo['shu-wei'].status = 'enemy';
     roll(0.5);
-    return ['retained', 'withdrawn', 'captured', 'transit'].map(mode => {
+    return ['retained', 'withdrawn', 'captured', 'transit', 'blocked'].map(mode => {
       G.cities[cityId].fac = fid;
       const territory = _buildTerritoryMap();
       const intruder = Object.keys(territory).map(hparse).find(p =>
@@ -32,7 +32,8 @@ const run = battleCase('r90-defense', async page => {
       });
       const issued = state();
       if (mode === 'transit') Object.assign(candidate, {status:'garrison', _transitCity:'xiaopei'});
-      if (mode === 'captured' || mode === 'transit') G.cities[cityId].fac = 'shu';
+      if (mode === 'blocked') candidate.status = 'halt';
+      if (['captured','transit','blocked'].includes(mode)) G.cities[cityId].fac = 'shu';
       if (mode === 'withdrawn') stage(candidate);
       aiDefendResponse(fid);
       aiExecuteOrders(fid);
@@ -46,7 +47,7 @@ const run = battleCase('r90-defense', async page => {
     });
   });
   console.log(JSON.stringify(results));
-  const [retained, withdrawn, captured, transit] = results;
+  const [retained, withdrawn, captured, transit, blocked] = results;
   for (const { issued } of results) {
     assert.equal(issued.status, 'march');
     assert.equal(issued.role, 'defend');
@@ -62,7 +63,7 @@ const run = battleCase('r90-defense', async page => {
   assert.equal(captured.revised.role, 'idle');
   assert.equal(captured.revised.target, null);
   assert.equal(retained.next.status, 'garrison');
-  for (const row of [captured, transit]) {
+  for (const row of [captured, transit, blocked]) {
     assert.deepEqual(row.revised.route, []);
     assert.deepEqual(row.revised.move, []);
     assert.deepEqual(row.after.pos, row.issued.pos);
