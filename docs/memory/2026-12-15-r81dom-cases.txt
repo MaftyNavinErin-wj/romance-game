@@ -54,3 +54,14 @@ tests/audit/full/r35-mil-retreat-denied-terrain.cjs
 tests/audit/full/r57-turn-contract.cjs
 tests/audit/full/r54-turn-support.cjs
 tests/audit/full/r81-turn-ledgers.cjs
+tests/audit/full/r81-field-duels.cjs
+tests/audit/full/r70-starvation-ledger.cjs
+tests/audit/full/r48-siege-queued-support.cjs
+tests/audit/full/r50-siege-defense-roster.cjs
+tests/audit/full/r32-siege-retreat.cjs
+tests/audit/full/r41-shore-support.cjs
+tests/audit/full/r19-player-sortie.cjs
+tests/audit/full/r73-ceremony-validity.cjs
+tests/audit/full/r73-city-event-ownership.cjs
+tests/audit/full/r73-event-roster.cjs
+tests/audit/full/r37-people-ceremony-legacy.cjs

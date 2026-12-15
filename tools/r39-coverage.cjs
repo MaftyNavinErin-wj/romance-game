@@ -31,7 +31,7 @@ const rounds = {
   '--round76dom': ['r71','r76dom','5c06568',4316],
   '--round78dom': ['r76dom','r78dom','9df4a61',4332],
   '--round78bdom': ['r78dom','r78bdom','9df4a61',4331],
-  '--round81dom': ['r78bdom','r81dom','ea68737',4331],
+  '--round81dom': ['r78bdom','r81dom','43b4adc',4331],
 };
 const checkpointArgs = Object.hasOwn(rounds, process.argv[2]) ? rounds[process.argv[2]] : null;
 const [from, to, gameCommit, expectedFunctions] = checkpointArgs || ['r33','r39','2ddc62e',4295];

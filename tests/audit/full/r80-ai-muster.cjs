@@ -97,8 +97,11 @@ async function run(launch) {
         enemy.fac='wei';
         enemy.squads[0].genName='张辽';
         Object.assign(hold[0], {_aiRole:'defend',_aiTarget:city.id});
-        G.units = [...hold, enemy];
-        fac._aiPlan.targets = [{cityId:'xuchang'}];
+        G.diplo['wei-wu'].status=G.diplo['wu-wei'].status='enemy';
+        const garrison = createUnit({fac:'wei',spawnCityId:'xuchang',squads:[
+          {genName:'曹仁',troops:2000,maxTroops:2000,type:'light',morale:80}]});
+        G.units = [...hold, enemy, garrison];
+        fac._aiPlan.targets = [{cityId:'xuchang'},{cityId:'jianye'}];
         const entry = (type, level, genName=null) => ({
           type, level, genName, troops:1000, maxTroops:1000, readyTurn:G.turn, billetTurn:G.turn,
         });
