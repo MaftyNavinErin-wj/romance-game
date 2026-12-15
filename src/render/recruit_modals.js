@@ -454,6 +454,19 @@ function rmSetTroops(slot,v,input){
 }
 function rmAdjTroops(slot,delta){const cur=slot==='main'?_rm.mainTroops:slot==='sub1'?_rm.sub1Troops:_rm.sub2Troops;rmSetTroops(slot,cur+delta);}
 
+// 征兵和屯田重编均按现役加整批新增分队检查。
+function _eliteSquadLimitError(types){
+  for(const t of new Set(types)){
+    const td = TROOP_TYPES[t];
+    if(td?.elite && td.maxSquads){
+      const cur = G.units.filter(u=>u.fac===G.playerFac).flatMap(u=>u.squads).filter(sq=>sq.type===t).length;
+      const adding = types.filter(x=>x===t).length;
+      if(cur + adding > td.maxSquads) return `${td.name}已达上限(${td.maxSquads}队)`;
+    }
+  }
+  return '';
+}
+
 function confirmRecruit(){
   if(!_rm.open)return;
   const formationError = _getRecruitFormationError();
@@ -467,14 +480,8 @@ function confirmRecruit(){
 
   // ★ v116: 特色兵种上限检查
   const _allTypes = [_rm.mainType, _rm.sub1Active?_rm.sub1Type:null, _rm.sub2Active?_rm.sub2Type:null].filter(Boolean);
-  for(const t of _allTypes){
-    const td = TROOP_TYPES[t];
-    if(td?.elite && td.maxSquads){
-      const cur = G.units.filter(u=>u.fac===G.playerFac).flatMap(u=>u.squads).filter(sq=>sq.type===t).length;
-      const adding = _allTypes.filter(x=>x===t).length;
-      if(cur + adding > td.maxSquads){showNotif(`${td.name}已达上限(${td.maxSquads}队)`,'warn');return;}
-    }
-  }
+  const quotaError = _eliteSquadLimitError(_allTypes);
+  if(quotaError){ showNotif(quotaError,'warn'); return; }
 
   // ★ D1: 征兵费buff（前将军/大将军）
   const _rcBuff = G.factions[G.playerFac]?._postBuffs?.recruitCost || 0;
@@ -747,8 +754,11 @@ function _renderRedeployModal(){
   const mainInfo=_rdpSlotInfo(_rdp.slots[0],pool);
   const mainOk=_rdp.slots[0].gen && mainInfo.troops>0;
   const squadLimit=getSquadMax(G.playerFac);
-  const overLimit=_rdp.slots.some((s,i)=>(i===0||s.active) && _rdpSlotInfo(s,pool).troops>squadLimit);
-  const canConfirm=mainOk && !overLimit;
+  const selected=_rdp.slots.filter((s,i)=>(i===0||s.active) && s.gen).map(s=>_rdpSlotInfo(s,pool));
+  const limitError=selected.some(info=>info.troops>squadLimit)
+    ? `单队不可超过${fmt(squadLimit)}人，请调整辅兵`
+    : _eliteSquadLimitError(selected.filter(info=>info.troops>0).map(info=>info.type));
+  const canConfirm=mainOk && !limitError;
 
   document.getElementById('genericModalBody').innerHTML=`
     <div style="padding:12px 14px">
@@ -756,11 +766,11 @@ function _renderRedeployModal(){
         ${city.name} · 先选将领，部曲自动绑定 · 总兵力${fmt(totalTroops)}
       </div>
       ${slotCard(0)}${slotCard(1)}${slotCard(2)}
-      ${overLimit?`<div style="color:#c03030;font-size:10px">单队不可超过${fmt(squadLimit)}人，请调整辅兵</div>`:''}
+      ${limitError?`<div style="color:#c03030;font-size:10px">${limitError}</div>`:''}
       ${editArea}
       <div style="display:flex;gap:8px;margin-top:10px">
         <button class="rm-btn cancel" onclick="closeModal()" style="flex:1">取消</button>
-        <button class="rm-btn confirm${canConfirm?'':' disabled'}" onclick="_confirmRedeploy()" ${overLimit?'disabled':''} style="flex:1">
+        <button class="rm-btn confirm${canConfirm?'':' disabled'}" onclick="_confirmRedeploy()" ${limitError?'disabled':''} style="flex:1">
           ⚔ 编组出征（2旬整备）
         </button>
       </div>
@@ -838,6 +848,9 @@ function _confirmRedeploy(){
     info.indices.forEach(idx=>removeIndices.push(idx));
   }
   if(!squads.length) return;
+
+  const quotaError=_eliteSquadLimitError(squads.map(sq=>sq.type));
+  if(quotaError){ showNotif(quotaError,'warn'); return; }
 
   const totalT=squads.reduce((s,sq)=>s+sq.troops,0);
   const uniqueRemove=[...new Set(removeIndices)].sort((a,b)=>b-a);
