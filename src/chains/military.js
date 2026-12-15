@@ -6213,9 +6213,10 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
       const cityDef = CITY_MAP[city.id];
       if(cityDef){ u.hq = cityDef.q; u.hr = cityDef.r; }
     });
-    // 未参战的同势力围军就地解除围城，保留对其他城市的命令。
+    // 城池易手后，只有仍敌对的第三方可以继续围城。
     for(const u of G.units){
-      if(u.fac !== atkFac || u.status !== 'siege' || u.siegeTarget !== city.id) continue;
+      if(u.status !== 'siege' || u.siegeTarget !== city.id) continue;
+      if(u.fac !== atkFac && isHostile(u.fac, atkFac)) continue;
       u.status = G.cities[getUnitNodeId(u)]?.fac === u.fac ? 'garrison' : 'halt';
       clearSiegeProgress(u);
       if(u._aiRole === 'attack' && u._aiTarget === city.id){
