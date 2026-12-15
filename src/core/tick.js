@@ -446,6 +446,10 @@ async function nextTurn(){
   G._migratedThisTurn = false; // ★ v166: 重置迁民冷却
   _cleanTradeAgreements();   // ★ v165: 清理失效通商协定
   processFacEconomy();       // 非粮食资源
+  // 到期旬最后一笔粮金已入账，后续操作和预报应使用下一旬的有效加成。
+  for(const d of G.courtDecrees || []){
+    if(d.expiresAt === G.turn && (d.buffKey === 'goldProd' || d.buffKey === 'foodProd')) refreshPostBuffs(d.fid);
+  }
   processBuildQueues();
   processTransfers();
   rollEventsV2();            // ★ v130: 新事件系统
