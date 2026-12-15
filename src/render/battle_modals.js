@@ -1247,15 +1247,19 @@ function selectDuelChallenger(name){
 }
 
 async function confirmBattle(fight){
+  if(_currentBattleConfirm?._resolving) return;
   if(_dismissExpiredBattle()) return;
   if(!fight && !G._pendingRetreatResult?.canRetreat) return;
   document.getElementById('battleConfirmModal').style.display='none';
   if(!_currentBattleConfirm) return;
   const { playerSide, enemySide, nodeLabel, _aiPreDuel: aiPreDuel, playerIsAttacker: pIsAtk, siegeInterdict } = _currentBattleConfirm;
   const contact = _currentBattleConfirm.namedBattle || _currentBattleConfirm.fieldContact;
-  _currentBattleConfirm = null;
 
   if(fight){
+    // 叫阵先改士气、后播前奏。保留待确认锁直到可以同步结算整场。
+    const confirmation = _currentBattleConfirm;
+    const gameEpoch = _claudeAIGameEpoch;
+    confirmation._resolving = true;
     // ── AI 先叫阵处理（在玩家自己叫阵之前）──
     let activeDuel = null;
     if (aiPreDuel) {
@@ -1355,6 +1359,8 @@ async function confirmBattle(fight){
         }
       } catch(e){ console.error('[DuelPrelude] trigger failed:', e); }
     }
+    if(gameEpoch !== _claudeAIGameEpoch || _currentBattleConfirm !== confirmation) return;
+    _currentBattleConfirm = null;
     // ★ v173: 记录 push 前的战报数，用于找出本次新增的战报
     const _brLenBefore = _battleReports.length;
     _withSortieDefensePenalty(siegeInterdict ? enemySide : null, () =>
@@ -1369,6 +1375,7 @@ async function confirmBattle(fight){
         await _playBattleCollisionAnim(trueAtk, trueDef, _latestReport, _battlePosSnap);
       }
     }
+    if(gameEpoch !== _claudeAIGameEpoch) return;
     // 出城迎击结算后：如围城方败退，自动清除其siege状态
     if(_currentBattleConfirm === null){ // already cleared
       playerSide.concat(enemySide).forEach(u => {
@@ -1378,6 +1385,7 @@ async function confirmBattle(fight){
       });
     }
   } else {
+    _currentBattleConfirm = null;
     _duelChallenger = null;
     const rr = G._pendingRetreatResult?.retreatResult || 'partial';
     // ★ v133: 标记围城方（doRetreat会清除siege状态，需要提前记录）
