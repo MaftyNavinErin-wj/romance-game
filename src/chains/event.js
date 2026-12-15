@@ -450,8 +450,14 @@ function _isQueuedEventStillValid(evt, active = false){
   if(ctx.city && (!G.cities[ctx.city.id] || G.cities[ctx.city.id].fac !== G.playerFac)) return false;
   if(ctx.cityId){
     const city = G.cities[ctx.cityId];
-    // 鲁莽闹事处理己方城市，水淹围城仍可指向敌城。
+    // 水淹围城可能在等候前一事件时失去原目标。旧档没有 targetFac，仍复核当前围城。
     if(!city || (evt.def.id === 'reckless_trouble' && city.fac !== G.playerFac)) return false;
+    if(evt.def.id === 'flood_siege'){
+      const army = G.units.find(u => u.id === ctx.unitId);
+      if(!army || army.fac !== G.playerFac || army.status !== 'siege' || army.siegeTarget !== city.id ||
+         city.fac === army.fac || (ctx.targetFac != null && city.fac !== ctx.targetFac) ||
+         (ctx.wasHostile && !isHostile(army.fac, city.fac))) return false;
+    }
   }
   // An open starvation prompt still offers “不必”. Its choices re-check both units.
   if(active && evt.def.id === 'enemy_starving') return true;

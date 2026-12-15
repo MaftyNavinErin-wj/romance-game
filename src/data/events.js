@@ -2317,7 +2317,10 @@ const EVENT_DEFS = [
         // 历史城市（下邳/襄阳）加成概率
         const hist = (u.siegeTarget === 'xiapi' || u.siegeTarget === 'xiangyang');
         const prob = hist ? 0.35 : 0.20;
-        if(Math.random() < prob) return {cityId: u.siegeTarget, unitId: u.id, hist};
+        if(Math.random() < prob){
+          const targetFac = G.cities[u.siegeTarget]?.fac;
+          return {cityId: u.siegeTarget, unitId: u.id, hist, targetFac, wasHostile: isHostile(fid, targetFac)};
+        }
       }
       return false;
     },
