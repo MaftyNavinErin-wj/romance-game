@@ -703,7 +703,7 @@ function _applySiegeAftermath(cityId, atkFac, choiceId){
   // 金钱收益（基于城市实际旬产金）
   if(opt.goldMult > 0){
     const prod = getCityProd(city);
-    const loot = Math.floor((prod?.gold || 50) * opt.goldMult * 12);
+    const loot = Math.floor((prod?.gold ?? 50) * opt.goldMult * 12);
     G.factions[atkFac].res.gold += loot;
     if(atkFac === G.playerFac) log(`💰 ${city.name}${opt.label}获金${loot}`, 'event');
   }
