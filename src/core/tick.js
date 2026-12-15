@@ -115,35 +115,32 @@ function runRebelAI(){
 
     // ★ v102 Bug6修复：叛军围城处理——围≥2旬后自动攻城（暴民不做胜率评估）
     if(unit.status === 'siege' && unit.siegeTarget){
-      // processSiegeDecay 已在每旬末统一累计，决策只读已完成的围城旬数。
-      if(unit._siegeTurnCount >= 2){
-        const city = G.cities[unit.siegeTarget];
-        if(city && city.fac !== 'rebel' && isHostile('rebel', city.fac)){
-          const attackers = [unit];
-          const defenders = G.units.filter(u =>
-            u.fac === city.fac && getUnitNodeId(u) === city.id && getUnitTroops(u) > 0
-          );
-          const nodeLabel = city.name;
-          // ★ v175: 战前位置快照
-          const _siegePosSnap = {};
-          [...attackers, ...defenders].forEach(u => { _siegePosSnap[u.id] = { hq: u.hq, hr: u.hr, troops: getUnitTroops(u) }; });
-          const siegeReport = resolveSiegeBattle(attackers, defenders, city, nodeLabel);
-          if(siegeReport){
-            // 败退残部可能仍与守军相邻，不能在本旬移动后的接触检查里再次发起战斗。
-            _aiBattleProcessedThisTurn.add(unit.id);
-            siegeReport.playerWasAttacker = false;
-            _battleReports.push(siegeReport);
-            _pendingBattleAnimations.push({
-              kind: 'siege', report: siegeReport,
-              attackers, defenders, posSnap: _siegePosSnap, city,
-            });
-            log('🔥 叛军攻打' + nodeLabel + '！' + (siegeReport.atkWins ? '城池沦陷！' : '被守军击退'), 'battle');
-          }
-        } else {
-          // 目标城已是叛军或不再敌对，解除围城
-          unit.status = 'halt';
-          unit.siegeTarget = null;
-          unit._siegeTurnCount = 0;
+      // 大乱可能先于攻城期限发生，城已易手时立即解除围城。
+      const city = G.cities[unit.siegeTarget];
+      if(!city || city.fac === 'rebel' || !isHostile('rebel', city.fac)){
+        unit.status = 'halt';
+        clearSiegeProgress(unit);
+        unit.movePath = [];
+      } else if(unit._siegeTurnCount >= 2){ // processSiegeDecay 在每旬末统一累计
+        const attackers = [unit];
+        const defenders = G.units.filter(u =>
+          u.fac === city.fac && getUnitNodeId(u) === city.id && getUnitTroops(u) > 0
+        );
+        const nodeLabel = city.name;
+        // ★ v175: 战前位置快照
+        const _siegePosSnap = {};
+        [...attackers, ...defenders].forEach(u => { _siegePosSnap[u.id] = { hq: u.hq, hr: u.hr, troops: getUnitTroops(u) }; });
+        const siegeReport = resolveSiegeBattle(attackers, defenders, city, nodeLabel);
+        if(siegeReport){
+          // 败退残部可能仍与守军相邻，不能在本旬移动后的接触检查里再次发起战斗。
+          _aiBattleProcessedThisTurn.add(unit.id);
+          siegeReport.playerWasAttacker = false;
+          _battleReports.push(siegeReport);
+          _pendingBattleAnimations.push({
+            kind: 'siege', report: siegeReport,
+            attackers, defenders, posSnap: _siegePosSnap, city,
+          });
+          log('🔥 叛军攻打' + nodeLabel + '！' + (siegeReport.atkWins ? '城池沦陷！' : '被守军击退'), 'battle');
         }
       }
       return; // siege状态下不走下面的行军逻辑
