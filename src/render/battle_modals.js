@@ -761,6 +761,7 @@ function _showSiegeDefendConfirm(playerDefenders, enemyAttackers, city, nodeLabe
   }
   const retBtn = document.getElementById('bcBtnRetreat');
   if(retBtn){
+    retBtn.disabled = false; // 前一场野战可能禁止撤退，出城使用同一个按钮。
     retBtn.textContent = '⚔ 出城迎战';
     retBtn.style.cssText = 'padding:10px 18px;font-size:11px;color:#c03030;background:rgba(192,48,48,.08);border:1px solid rgba(192,48,48,.25);border-radius:5px;cursor:pointer';
     retBtn.onclick = function(){ confirmSiegeDefend('sortie'); };
