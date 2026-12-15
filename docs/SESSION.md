@@ -8,7 +8,7 @@
 
 ## 在做什么
 
-最新本地签收 `debug/all@4d47a26`，[R122](memory/2026-12-15-r122-browser.md) 在 `audit/r77`（游戏 `a8a1dd4`）核对真实 Chrome 批次 batch-hlemab，21 组均打开，因驱动漏供 CSS 与地图未签收，13 条沿岸记录符合预期，`52e04a4` 修复离线资源路由，115 条请求重放通过，待 Run-Romance-Browser.cmd 复跑，原有例外及裁决项保留。
+最新本地签收 `debug/all@4d47a26`，[R123](memory/2026-12-16-r123-browser.md) 在 `audit/r77`（游戏 `a8a1dd4`，驱动 `52e04a4`）签收 Chrome 批次 batch-zA3E7F，21/21 通过，含 R76 遗留 4 组，13 条沿岸组合和 8 对单击双击复核一致，原有例外及七项裁决保留。
 
 ## 已定（制作人认可，可作为实现依据）
 
