@@ -1402,6 +1402,7 @@ async function confirmBattle(fight){
         const siegeCity = u._lastSiegeTarget ? G.cities[u._lastSiegeTarget] : null;
         const cityDef = siegeCity ? CITY_MAP[u._lastSiegeTarget] : null;
         delete u._lastSiegeTarget;
+        clearSiegeProgress(u);
         if(cityDef){
           let pushAttempts = 0;
           while(pushAttempts < 6 && hexDist(u.hq, u.hr, cityDef.q, cityDef.r) < 4){
