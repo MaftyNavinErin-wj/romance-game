@@ -2738,13 +2738,15 @@ function aiDoRecruit(fid){
 
   // ── Step 4: 选兵种组合（适性×混编乘数 最优化）──
   // ★ v116: 动态兵种列表——含势力可用的特色兵种
+  const eliteRoom = new Map();
   const combatTypes = Object.entries(TROOP_TYPES)
     .filter(([tid, td]) => tid !== 'siege' && (!td.elite || td.homeCity === city.id))
     .filter(([tid, td]) => {
       if (!td.elite) return true;
       // 特色兵种上限检查（单势力maxSquads）
       const cur = G.units.filter(u => u.fac === fid).flatMap(u => u.squads).filter(sq => sq.type === tid).length;
-      return cur < (td.maxSquads || 3);
+      eliteRoom.set(tid, (td.maxSquads || 3) - cur);
+      return eliteRoom.get(tid) > 0;
     })
     .map(([tid]) => tid);
   const gradeScore = {'S':1.20,'A':1.10,'B':1.00,'C':0.88};
@@ -2757,14 +2759,21 @@ function aiDoRecruit(fid){
   };
 
   // 获取每将适性≥B的候选兵种（至少保留最高适性那个）
+  const roomFor = type => eliteRoom.get(type) ?? Infinity;
+  const gens = [mainGen, secondGen, thirdGen].filter(Boolean);
   const getCandidates = (gen) => {
     if(!gen) return ['light'];
     const scored = combatTypes.map(t=>({t, s:getAptMult(gen,t)})).sort((a,b)=>b.s-a.s);
     const candidates = scored.filter(x=>x.s>=1.0).map(x=>x.t);
+    // 只适合一种限额兵种时，同时保留最适合的普通兵种，避免因名额不足而整单失败。
+    if(candidates.length === 1 && roomFor(candidates[0]) < gens.length){
+      for(const {t} of scored){
+        if(!eliteRoom.has(t)){ candidates.push(t); break; }
+      }
+    }
     return candidates.length ? candidates : [scored[0].t];
   };
 
-  const gens = [mainGen, secondGen, thirdGen].filter(Boolean);
   const candidatesByGen = gens.map(getCandidates);
 
   let bestScore = -1, bestTypes = null;
@@ -2775,6 +2784,7 @@ function aiDoRecruit(fid){
       if(score > bestScore){ bestScore=score; bestTypes=[t0]; }
     } else if(gens.length === 2){
       for(const t1 of candidatesByGen[1]){
+        if(t0 === t1 && roomFor(t1) < 2) continue;
         const comboMult = getMixedComboMult([t0,t1]);
         const aptScore = getAptMult(gens[0],t0) * getAptMult(gens[1],t1);
         const score = aptScore * comboMult;
@@ -2782,7 +2792,9 @@ function aiDoRecruit(fid){
       }
     } else {
       for(const t1 of candidatesByGen[1]){
+        if(t0 === t1 && roomFor(t1) < 2) continue;
         for(const t2 of candidatesByGen[2]){
+          if(1 + Number(t0 === t2) + Number(t1 === t2) > roomFor(t2)) continue;
           const comboMult = getMixedComboMult([t0,t1,t2]);
           const aptScore = getAptMult(gens[0],t0) * getAptMult(gens[1],t1) * getAptMult(gens[2],t2);
           const score = aptScore * comboMult;
