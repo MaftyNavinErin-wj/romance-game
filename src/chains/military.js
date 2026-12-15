@@ -2416,7 +2416,7 @@ function aiDoExpand(fid){
       // ★ v136: 征兵惩罚大幅加重——质量×100，民心×120
       const rcRatio = expandAmt / atCity.pop;
       atCity.popQuality = calcRecruitPopQuality(atCity, rcRatio);
-      atCity.morale = Math.max(0, (atCity.morale||50) - rcRatio * 120);
+      atCity.morale = Math.max(0, (atCity.morale??50) - rcRatio * 120);
 
       // 等级加权（★ v121fix: 基于部队总兵力而非单分队）
       // ★ v116: 特色兵种扩编eliteLevel
@@ -2526,7 +2526,7 @@ function aiDoAddSquad(fid){
     // ★ v136: 征兵惩罚大幅加重——质量×100，民心×120
     const rcRatio = amt / atCity.pop;
     atCity.popQuality = calcRecruitPopQuality(atCity, rcRatio);
-    atCity.morale = Math.max(0, (atCity.morale||50) - rcRatio * 120);
+    atCity.morale = Math.max(0, (atCity.morale??50) - rcRatio * 120);
 
     // 等级加权（基于部队总兵力）
     const _eliteLv = TROOP_TYPES[bestType]?.eliteLevel || 0;
@@ -2833,7 +2833,7 @@ function aiDoRecruit(fid){
   // ★ v136: 征兵惩罚大幅加重——质量×100，民心×120（AI同等适用）
   const _aiRcRatio = totalNew / city.pop;
   city.popQuality = calcRecruitPopQuality(city, _aiRcRatio);
-  city.morale     = Math.max(0,  (city.morale||50)     - _aiRcRatio * 120);
+  city.morale     = Math.max(0,  (city.morale??50)     - _aiRcRatio * 120);
 
   // ★ v114: AI征兵——当旬立即集结第一批兵
   const aiMRate = getMusterRate(city.id);

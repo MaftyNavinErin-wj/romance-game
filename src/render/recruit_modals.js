@@ -511,7 +511,7 @@ function confirmRecruit(){
   // ★ v136: 征兵惩罚大幅加重——质量×100，民心×120（★ v167fix: 只算新征兵，billet不扣人口）
   const _rcRatio = _cfNewTroops / city.pop;
   city.popQuality = calcRecruitPopQuality(city, _rcRatio);
-  city.morale     = Math.max(0,  (city.morale||50)     - _rcRatio * 120);
+  city.morale     = Math.max(0,  (city.morale??50)     - _rcRatio * 120);
   // ★ v108: 记录本旬征兵惩罚值，供弹窗显示（v136: 取较大值显示）
   city._lastRecruitPenalty = _rcRatio * 120;
   city._lastRecruitTurn = G.turn;
@@ -1067,7 +1067,7 @@ function confirmExpand(){
     // ★ v164fix: 惩罚系数与征兵/AI扩编统一（旧：×30/×30，修正：×100/×120）
     const rcRatio=amt/atCity.pop;
     atCity.popQuality=popQuality;
-    atCity.morale=Math.max(0,(atCity.morale||50)-rcRatio*120);
+    atCity.morale=Math.max(0,(atCity.morale??50)-rcRatio*120);
   }
 
   unit.level=newLevel;
@@ -1338,7 +1338,7 @@ function confirmAddSquad() {
   // ★ v136: 征兵惩罚大幅加重——质量×100，民心×120
   const rcRatio = amt / atCity.pop;
   atCity.popQuality = calcRecruitPopQuality(atCity, rcRatio);
-  atCity.morale = Math.max(0, (atCity.morale||50) - rcRatio * 120);
+  atCity.morale = Math.max(0, (atCity.morale??50) - rcRatio * 120);
 
   // 等级加权
   const _eliteLv = td?.eliteLevel || 0;
