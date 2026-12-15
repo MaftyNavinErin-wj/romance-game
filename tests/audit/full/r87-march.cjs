@@ -167,8 +167,91 @@ const saveDuringMarch = battleCase('r87-march-save', async page => {
   console.log(JSON.stringify({phase: 'mid-save', origin, trace, first, settled, direct}));
 });
 
+const staleMarch = battleCase('r87-march-old-finally', async page => {
+  const id = await stage(page);
+  await save(page, 1);
+  const restoredBase = await read(page, id);
+  await marchTo(page, id, 'xuzhou', 0);
+  await load(page, 1);
+  assert.deepEqual(stable(await read(page, id)), stable(restoredBase));
+  await marchTo(page, id, 'xuzhou', 1);
+  const newFirst = await read(page, id);
+  assert.deepEqual([newFirst.march, newFirst.disabled], [true, true]);
+  await release(page, 0);
+  const afterOld = await read(page, id);
+  assert.deepEqual(stable(afterOld), stable(newFirst));
+  assert.deepEqual(afterOld, newFirst);
+  const overlaps = await traces(page);
+  assert.deepEqual([overlaps[0].actorIsCurrent, overlaps[0].exitEpoch, overlaps[1].done],
+    [false, newFirst.epoch, false]);
+
+  assert.deepEqual(overlaps[0].actor.slice(0, 2), overlaps[0].walk[0]);
+  await page.evaluate(() => nextTurn());
+  assert.deepEqual(await read(page, id), newFirst);
+  await release(page, 1);
+  const resumed = await read(page, id);
+  assert.deepEqual([resumed.turn, resumed.pos, resumed.path, resumed.march, resumed.disabled],
+    [newFirst.turn, [58, 24], overlaps[1].rest, false, false]);
+  await advance(page);
+  assert.deepEqual((await read(page, id)).pos, [62, 24]);
+  console.log(JSON.stringify({phase: 'old-march-isolated', newFirst, afterOld, overlaps, resumed}));
+});
+
+const staleAmbush = battleCase('r87-march-old-ambush', async page => {
+  const id = await stage(page);
+  const foe = await page.evaluate(id => {
+    const {army} = battleFixture;
+    const unit = G.units.find(u => u.id === id);
+    const dest = CITY_MAP.xuzhou;
+    const path = hexAstar(unit.hq, unit.hr, dest.q, dest.r, 'heavy', 'wei').path.slice(1);
+    const first = path[0];
+    const tile = path.slice(1, 4).flatMap(p => hexNeighbors(p.col, p.row)).find(({col, row}) =>
+      !HEX_CITY[hkey(col, row)] && !isWaterHex(col, row) && getHexMoveCost(col, row, 'heavy') < 999 &&
+      !path.some(p => p.col === col && p.row === row) && hexDist(first.col, first.row, col, row) > 1);
+    if (!tile) throw Error('fixture needs a land ambush beyond the first step');
+    const foe = army('shu', '马谡', 3400, {pos: tile, status: 'ambush'});
+    G.units.push(foe);
+    G.diplo['wei-shu'].status = G.diplo['shu-wei'].status = 'enemy';
+    _playAmbushBattleAnim = async () => {};
+    updateFog('wei');
+    renderAll();
+    return foe.id;
+  }, id);
+  const reportDone = '#battleModal button[onclick="closeBattleModal()"]';
+  await save(page, 1);
+  await marchTo(page, id, 'xuzhou');
+  await load(page, 1);
+  const before = await read(page, id);
+  const enemyBefore = await read(page, foe);
+  await release(page, 0);
+  assert.deepEqual(await read(page, id), before);
+  assert.deepEqual(await read(page, foe), enemyBefore);
+  assert.deepEqual(await page.evaluate(() => [_battleReports.length, !!_currentBattleReport]), [0, false]);
+  await marchTo(page, id, 'xuzhou', 1);
+  await release(page, 1);
+  await page.locator(reportDone).waitFor();
+  const report = await page.evaluate(() => {
+    const r = _currentBattleReport;
+    return {type: r.type, ambushLost: r.ambushLost, victimLost: r.victimLost};
+  });
+  const after = await read(page, id);
+  const enemyAfter = await read(page, foe);
+  assert.equal(report.type, 'ambush');
+  assert.ok(report.ambushLost > 0 && report.victimLost > 0);
+  assert.equal(after.troops, before.troops - report.victimLost);
+  assert.equal(enemyAfter.troops, enemyBefore.troops - report.ambushLost);
+  assert.equal(enemyAfter.status, 'halt');
+
+  const old = (await traces(page))[0];
+  assert.equal(old.actorIsCurrent, false);
+  await page.locator(reportDone).click();
+  const rewarded = await page.evaluate(id => G.units.find(u => u.id === id).exp, id);
+  assert.ok(rewarded > 0);
+  console.log(JSON.stringify({phase: 'only-new-march-triggers-ambush', before, after,
+    enemyBefore, enemyAfter, report, old, rewarded}));
+});
 async function run(launch) {
-  await saveDuringMarch(launch);
+  for (const audit of [saveDuringMarch, staleMarch, staleAmbush]) await audit(launch);
 }
 
 module.exports = {run};

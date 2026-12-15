@@ -1184,6 +1184,7 @@ let _ffTurns = 5; // 快进旬数，持久化用户选择
 // ★ v99: 即时行军核心——逐格动画 + 迷雾揭开 + 战斗检测
 async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attackIntent, targetUnitId = null){
   if(_marchAnimating) return;
+  const gameEpoch = _claudeAIGameEpoch;
   _marchAnimating = true;
   const btn = document.getElementById('btnTurn');
   if(btn) btn.disabled = true;
@@ -1393,11 +1394,14 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
 
     // 每格动画间隔
     await sleep(140);
+    if(gameEpoch !== _claudeAIGameEpoch) return;
 
     // ★ v138: 水陆转换后中断本旬移动
     if(_imCurWater !== _imNextWater) { interrupted = true; break; }
   }
 
+  // 入城或中伏也有异步等待。切局后不再处理旧路线和接敌。
+  if(gameEpoch !== _claudeAIGameEpoch) return;
   finishFriendlyPassage(unit, passage);
   // ── 移动结束后的状态处理 ──
   // 如果完整走完walkPath，用预计算值；如果中断，_apRemaining已在逐步扣减中保持正确
@@ -1425,8 +1429,10 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
   renderAll();
 
   } finally { // ★ 确保动画锁释放
-    _marchAnimating = false;
-    if(btn) btn.disabled = false;
+    if(gameEpoch === _claudeAIGameEpoch){
+      _marchAnimating = false;
+      if(btn) btn.disabled = false;
+    }
   }
 
   // ★ v99: 战斗检测——只在玩家主动攻击（点击敌军）时触发
