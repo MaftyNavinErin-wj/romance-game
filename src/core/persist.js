@@ -193,7 +193,8 @@ function _deserializeG(jsonStr){
       else delete unit._extraRations;
     }
     const maxId = G.units.reduce((mx, u) => {
-      const n = typeof u.id === 'string' ? parseInt(u.id.replace(/\D/g, ''), 10) : (u.id || 0);
+      // 仅普通部队 uN 和旧档数字占用序号。叛军 ID 末尾的数字是起义旬数。
+      const n = Number(/^u?(\d+)$/.exec(u.id)?.[1]);
       return Number.isFinite(n) && n > mx ? n : mx;
     }, 0);
     if(_unitIdCounter <= maxId) _unitIdCounter = maxId + 1;
