@@ -11,8 +11,8 @@ const {inspect,checkSave}=require('../tests/stress');
 const read=f=>fs.readFileSync(f,'utf8').replaceAll('\r\n','\n');
 // Use the checkpoint belonging to the game source under test. Arg 5 is an optional smoke file.
 const round=process.argv[6]||'r117';
-assert(['r110','r117'].includes(round));
-const dir='docs/memory/2026-12-15-'+round;
+assert(['r110','r117','r124'].includes(round));
+const dir='docs/memory/'+(round==='r124'?'2026-12-16-':'2026-12-15-')+round;
 const rows=read(dir+'-core-risks.tsv').trimEnd().split('\n').slice(1).map(s=>s.split('\t'));
 const record=JSON.parse(read(dir+'dom-coverage.json'));
 const hashes=new Map(record.inputs);
