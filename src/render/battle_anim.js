@@ -2644,4 +2644,5 @@ async function _siegeArrivalChoice(choice, modal){
   if(_checkSiegeArrival()) return;
   if(_pendingBattleConfirms.length) setTimeout(_showNextBattleConfirm, 300);
   else if(_battleReports.length) setTimeout(showNextBattleReport, 300);
+  else _checkPendingCourtAfterPopup();
 }

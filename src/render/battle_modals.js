@@ -271,6 +271,7 @@ async function confirmAmbush(){
     renderAll();
     if(_pendingBattleConfirms.length && !_fastForward) setTimeout(_showNextBattleConfirm, 400);
     else if(_battleReports.length && !_fastForward) setTimeout(showNextBattleReport, 300);
+    else _checkPendingCourtAfterPopup();
     return;
   }
 
@@ -303,6 +304,7 @@ async function confirmAmbush(){
   renderAll();
   if(_pendingBattleConfirms.length && !_fastForward) setTimeout(_showNextBattleConfirm, 400);
   else if(_battleReports.length && !_fastForward) setTimeout(showNextBattleReport, 300);
+  else _checkPendingCourtAfterPopup();
 }
 
 /** v83: 放弃伏击——悄然撤离，有被发现的风险 */
@@ -373,6 +375,7 @@ function confirmAmbushAbort(){
   renderAll();
   if(_pendingBattleConfirms.length && !_fastForward) setTimeout(_showNextBattleConfirm, 400);
   else if(_battleReports.length && !_fastForward) setTimeout(showNextBattleReport, 300);
+  else _checkPendingCourtAfterPopup();
 }
 
 /** v83: 撤退2格——向远离敌方的方向移动2步 */
@@ -512,6 +515,7 @@ function _dismissExpiredBattle(){
   showNotif('当前无法与该敌军交战', 'warn');
   if(_pendingBattleConfirms.length) _showNextBattleConfirm();
   else if(_battleReports.length) showNextBattleReport();
+  else _checkPendingCourtAfterPopup();
   return true;
 }
 
@@ -587,6 +591,7 @@ async function confirmCampBattle(mode){
   renderAll();
   if(_pendingBattleConfirms.length && !_fastForward) setTimeout(_showNextBattleConfirm, 400);
   else if(_battleReports.length && !_fastForward) setTimeout(showNextBattleReport, 300);
+  else _checkPendingCourtAfterPopup();
 }
 
 function _showSiegeBattleConfirm(attackers, defenders, city, nodeLabel, leader = attackers[0]){
@@ -847,6 +852,7 @@ async function confirmSiegeDefend(choice){
 
   if(_pendingBattleConfirms.length && !_fastForward) setTimeout(_showNextBattleConfirm, 400);
   else if(_battleReports.length && !_fastForward) setTimeout(showNextBattleReport, 300);
+  else _checkPendingCourtAfterPopup();
   renderAll();
 }
 
@@ -950,6 +956,7 @@ async function confirmSiegeBattle(fight){
   renderAll();
   if(_pendingBattleConfirms.length && !_fastForward) setTimeout(_showNextBattleConfirm, 400);
   else if(_battleReports.length && !_fastForward) setTimeout(showNextBattleReport, 300);
+  else _checkPendingCourtAfterPopup();
 }
 
 function _showNextBattleConfirm(){
@@ -986,6 +993,7 @@ function _showNextBattleConfirm(){
   if(!refreshBattleConfirm(next)){
     if(_pendingBattleConfirms.length) _showNextBattleConfirm();
     else if(_battleReports.length) showNextBattleReport();
+    else _checkPendingCourtAfterPopup();
     return;
   }
   _currentBattleConfirm = next;
@@ -1418,6 +1426,7 @@ async function confirmBattle(fight){
   renderAll();
   if(_pendingBattleConfirms.length && !_fastForward) setTimeout(_showNextBattleConfirm, 400);
   else if(_battleReports.length && !_fastForward) setTimeout(showNextBattleReport, 300);
+  else _checkPendingCourtAfterPopup();
 }
 
 // 军事链 MIL7.d (_resolveBattleEngagement,L18420-L18629) 已抽离到 src/chains/military.js

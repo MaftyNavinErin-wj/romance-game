@@ -724,38 +724,12 @@ async function nextTurn(){
     try{ _showNextBattleConfirm(); }catch(e){ console.error('弹窗链异常:battleConfirm',e); }
   }
   else if(_battleReports.length) setTimeout(()=>{ try{showNextBattleReport();}catch(e){console.error('弹窗链异常:battleReport',e);} }, 300);
-  // AI向玩家求和弹窗（战报之后处理）
-  let _hasPopupQueued = false; // ★ I3: 追踪是否有前序弹窗排队
-  if(_pendingPeaceOffer && !_pendingBattleConfirms.length && !_battleReports.length){
-    const offer = _pendingPeaceOffer;
-    _pendingPeaceOffer = null;
-    _activePeaceOffer = offer;
-    setTimeout(() => {
-      if(_activePeaceOffer !== offer) return;
-      try { showDiploSueForPeace(offer); }
-      catch(e) { console.error('弹窗链异常:peace', e); }
-    }, 500);
-    _hasPopupQueued = true;
-  }
-  // AI附庸弹窗
-  if(_pendingVassalOffer && !_pendingBattleConfirms.length && !_battleReports.length && !_hasPopupQueued){
-    const offer = _pendingVassalOffer;
-    _pendingVassalOffer = null;
-    _activeVassalOffer = offer;
-    setTimeout(() => {
-      if(_activeVassalOffer !== offer) return;
-      try { showDiploVassal(offer); }
-      catch(e) { console.error('弹窗链异常:vassal', e); }
-    }, 600);
-    _hasPopupQueued = true;
-  }
-  // ★ I3: 朝议弹窗（仅在无其他弹窗时直接弹出；有前序弹窗则由链式回调触发）
-  if(window._pendingCourtCouncil && !_pendingBattleConfirms.length && !_battleReports.length && !_hasPopupQueued){
+  // 战前确认出队后仍是活动项。战斗结束时由同一入口继续处理外交与朝议。
+  if(_pendingPeaceOffer || _pendingVassalOffer || window._pendingCourtCouncil){
     _checkPendingCourtAfterPopup(700);
-    _hasPopupQueued = true;
+    return;
   }
-  // ★ v164: 通使情报弹窗（使者上旬派出，本旬归来报告）
-  if(_hasPopupQueued || _pendingPeaceOffer || _pendingVassalOffer || window._pendingCourtCouncil) return;
+  // 通使沿用每旬只排一份、遇外交或朝议顺延的规则。
   const index = G._pendingEnvoyIntel?.findIndex(report => report.turn < G.turn);
   if(index >= 0){
     const {targetFid} = G._pendingEnvoyIntel[index];
