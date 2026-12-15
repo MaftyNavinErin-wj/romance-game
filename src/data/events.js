@@ -896,13 +896,7 @@ const EVENT_DEFS = [
         const ma=GEN_MAP[a.name], mb=GEN_MAP[b.name];
         return (mb.com+mb.war) - (ma.com+ma.war);
       });
-      const allCands = gens.map(g=>g.name);
-      // 检查是否匹配五虎或五子
-      const WUHU = ['关羽','张飞','赵云','马超','黄忠'];
-      const WUZI = ['张辽','乐进','于禁','张郃','徐晃'];
-      const isWuhu = fid==='shu' && WUHU.every(n=>allCands.includes(n));
-      const isWuzi = fid==='wei' && WUZI.every(n=>allCands.includes(n));
-      return {allCands, isWuhu, isWuzi};
+      return ceremonyCandidates(fid, gens.map(g=>g.name));
     },
     narrative(ctx){
       if(ctx.isWuhu) return `麾下猛将云集，群臣进言——"关、张、赵、马、黄皆万人敌，宜册封五虎上将，以彰武德。"请主公钦点五人受封。`;

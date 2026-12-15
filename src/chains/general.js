@@ -2434,6 +2434,15 @@ function resolvePrisoners(prisonerNames, capturerFid, isPlayer){
 // ── GEN15 _applyCeremony 归位 (from src/render/ceremonies.js L28-L45) ──
 // ════════════════════════════════════════════════════════════════════
 
+// 只复核原名单，不让后来入仕的武将插队。队列、读档和末次勾选共用。
+function ceremonyCandidates(fid, names){
+  const serving = new Set((G.generals[fid] || []).filter(g => g.role !== 'ruler').map(g => g.name));
+  const allCands = [...new Set(Array.isArray(names) ? names : [])].filter(name => serving.has(name));
+  const isWuhu = fid === 'shu' && ['关羽','张飞','赵云','马超','黄忠'].every(n=>allCands.includes(n));
+  const isWuzi = fid === 'wei' && ['张辽','乐进','于禁','张郃','徐晃'].every(n=>allCands.includes(n));
+  return {allCands, isWuhu, isWuzi};
+}
+
 // ★ v131: D1拜将大典——多选面板
 // closes phase-2 carry-over: _applyCeremony moved from src/render/ceremonies.js → here at phase 3.12 (mechanism 归位)
 function _applyCeremony(picked, fid){

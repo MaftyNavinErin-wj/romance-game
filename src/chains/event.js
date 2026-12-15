@@ -473,6 +473,11 @@ function _isQueuedEventStillValid(evt, active = false){
     if(!live || getUnitTroops(live) <= 0) return false;
   }
   const names = [ctx.genName, ctx.complainerName, ctx.genA, ctx.genB].filter(Boolean);
+  if(evt.def.id === 'general_ceremony'){
+    if(G._eventFired?.general_ceremony) return false;
+    Object.assign(ctx, ceremonyCandidates(G.playerFac, ctx.allCands));
+    if(ctx.allCands.length < 5) return false;
+  }
   // 士族逼宫请封者可在本旬后续忠诚结算时下野。
   if(evt.def.id === 'gentry_pressure'){
     if(!Array.isArray(ctx.noOfficeGens) || ctx.noOfficeGens.length !== 3) return false;
