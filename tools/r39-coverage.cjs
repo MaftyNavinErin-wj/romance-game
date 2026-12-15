@@ -42,11 +42,12 @@ const rounds = {
   '--round110dom': ['r109dom','r110dom','589f76e',4337],
   '--round116dom': ['r110dom','r116dom','07ce86d',4337],
   '--round117dom': ['r116dom','r117dom','07ce86d',4337],
+  '--round124dom': ['r117dom','r124dom','a8a1dd4',4337],
 };
 const checkpointArgs = Object.hasOwn(rounds, process.argv[2]) ? rounds[process.argv[2]] : null;
 const [from, to, gameCommit, expectedFunctions] = checkpointArgs || ['r33','r39','2ddc62e',4295];
 const [oldRoot, prefix, ...runs] = process.argv.slice(checkpointArgs ? 3 : 2);
-const checkpointPath = round => 'docs/memory/' + (['r53','r56','r56b','r57','r64','r71','r72','r76','r76dom','r78dom','r78bdom','r81dom','r82dom','r88dom','r89dom','r96dom','r105dom','r108dom','r109dom','r110dom','r116dom','r117dom'].includes(round) ? '2026-12-15-' : '2026-12-14-') + round;
+const checkpointPath = round => round==='r124dom' ? 'docs/memory/2026-12-16-r124dom' : 'docs/memory/' + (['r53','r56','r56b','r57','r64','r71','r72','r76','r76dom','r78dom','r78bdom','r81dom','r82dom','r88dom','r89dom','r96dom','r105dom','r108dom','r109dom','r110dom','r116dom','r117dom'].includes(round) ? '2026-12-15-' : '2026-12-14-') + round;
 const domRound = to.endsWith('dom') ? to.slice(0,-3) : null;
 const base = checkpointPath(from);
 const current = checkpointPath(to);
@@ -64,9 +65,14 @@ function verifySource(root,revision){
   const args=['-c','safe.directory='+path.resolve(root).replaceAll('\\','/'),'-C',root];
   git('git',[...args,'diff','--quiet',revision,'--',...paths]);
 }
-verifySource(oldRoot,prior.commit);
+// Read a pinned prior source tree directly from Git when no checkout is available.
+const priorFromGit = oldRoot === 'git:'+prior.commit;
+if (!priorFromGit) verifySource(oldRoot,prior.commit);
 verifySource('.',gameCommit);
-const input = (dir,file) => read(path.join(dir,file));
+const input = (dir,file) => priorFromGit && dir===oldRoot
+  ? git('git',['-c','safe.directory='+process.cwd().replaceAll('\\','/'),'show',prior.commit+':'+file],
+      {encoding:'utf8',maxBuffer:16*1024*1024}).replace(/\r\n/g,'\n')
+  : read(path.join(dir,file));
 function inventory(root) {
   const dom = new JSDOM(input(root,entry), {includeNodeLocations:true});
   const points = [], inputs = [], sections = new Map(), functions = new Map();
@@ -214,6 +220,29 @@ for(const dir of runs) {
   assert.deepEqual(summarize(now,batch).summary,report.summary);
   for(let j=0;j<batch.length;j++) fresh[j]|=batch[j];
 }
+// A supplemental test outside the audit catalog contributes only its two scripts.
+let extra;
+if(to==='r124dom' && runs.length) {
+  const probe='tools/r124-reports.cjs';
+  const digest=sha(read(probe));
+  const dir=fs.mkdtempSync(path.resolve('tests/artifacts/accept124/reports-'));
+  git(process.execPath,['--permission','--allow-fs-read=.','--allow-fs-read=../../node_modules',
+    '--allow-fs-write='+dir,'--allow-inspector','--expose-internals',probe,dir,fingerprint],{stdio:'inherit'});
+  assert.equal(sha(read(probe)),digest);
+  assert.equal(versionFingerprint(),fingerprint);
+  const {files,points,hits,entered:observed,whiteBox}=JSON.parse(read(path.join(dir,'extra.json')));
+  assert.deepEqual(files,['src/chains/military.js','src/render/battle_modals.js']);
+  assert.equal(points.length,hits.length);
+  for(const file of files) {
+    const indexes=now.points.flatMap((p,i)=>p.file===file?[i]:[]);
+    const sampled=points.flatMap((p,i)=>p.file===file?[i]:[]);
+    assert.deepEqual(sampled.map(i=>points[i]),indexes.map(i=>now.points[i]));
+    indexes.forEach((i,j)=>{fresh[i]|=hits[sampled[j]];});
+  }
+  assert(!entered.has(whiteBox) && observed.includes(whiteBox));
+  extra={probe,digest,whiteBox,additional:observed.filter(k=>!entered.has(k))};
+  for(const k of observed){assert(now.functions.has(k));entered.add(k);}
+}
 // Account for every previous core miss, separately from the new denominator.
 const byKey = new Map(now.keys.map((key,i)=>[key,i]));
 const reviews = new Map(read(checkpointArgs ? base+'-remaining.tsv' : 'docs/memory/2026-12-14-r34-review.tsv').trimEnd().split('\n').slice(1).map(line=>{
@@ -243,11 +272,11 @@ const {summary,core:coreStats,missing} = summarize(now,combined);
 // Record it separately. It cannot contribute decisions or satisfy any catalog label.
 function measureDuelOrder() {
   const fixture = 'tools/r64-duel-order.cjs', file = 'src/render/battle_modals.js';
-  const offline = to==='r81dom';
+  const offline = to==='r81dom' || to==='r124dom';
   const probe = offline ? 'tools/r81-duel-order.cjs' : fixture;
   const hashProbe = () => offline ? sha([probe,fixture,'tools/local-dom.cjs'].map(read).join('\0')) : sha(read(probe));
   const digest = hashProbe();
-  const dir = fs.mkdtempSync(path.resolve(offline ? 'tests/artifacts/accept81/duel-' : prefix + '-duel-'));
+  const dir = fs.mkdtempSync(path.resolve(offline ? 'tests/artifacts/accept'+domRound.slice(1)+'/duel-' : prefix + '-duel-'));
   const args = offline ? ['--permission','--allow-fs-read=.','--allow-fs-read=../../node_modules',
     '--allow-fs-write='+dir,'--allow-inspector',probe,dir] : ['-r','./tests/browser-source-coverage.cjs',probe];
   require('node:child_process').execFileSync(process.execPath, args, {
@@ -283,7 +312,7 @@ function measureDuelOrder() {
   }
   return {probe,digest,additional};
 }
-const duelOrder = (to==='r64' || to==='r81dom') && runs.length ? measureDuelOrder() : null;
+const duelOrder = ['r64','r81dom','r124dom'].includes(to) && runs.length ? measureDuelOrder() : null;
 const count = inline => {
   const rows = [...now.functions.values()].filter(f=>f.inline===inline);
   return {total:rows.length,fresh:rows.filter(f=>entered.has(f.key)).length,
@@ -292,6 +321,7 @@ const count = inline => {
 const direct = summarize(now,fresh);
 const evidence = {review, fresh:direct.summary, freshCore:direct.core, flow:flow.size,v8:v8.size, external:count(false),inline:count(true)};
 if(duelOrder) evidence.duelOrder = duelOrder;
+if(extra) evidence.extra = extra;
 if(domRound) {
   evidence.environment='local-dom';
   evidence.driver=require('./r76-local-coverage.cjs').driverHash(domRound);

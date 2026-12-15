@@ -8,7 +8,7 @@ const { createHash } = require('node:crypto');
 const { instrument, bootstrap } = require('../tests/flow-instrument.cjs');
 const { readEntryScripts, report, versionFingerprint, options, selectCases } = require('../tests/measure-source-coverage.cjs');
 const root = path.resolve(__dirname,'..');
-const manifestFor = round => 'docs/memory/2026-12-15-'+round+'dom-cases.txt';
+const manifestFor = round => 'docs/memory/'+(round==='r124'?'2026-12-16-':'2026-12-15-')+round+'dom-cases.txt';
 const rel = file => path.relative(root,file).split(path.sep).join('/');
 function driverHash(round='r76'){
   const manifest=manifestFor(round);
@@ -20,7 +20,7 @@ function driverHash(round='r76'){
 module.exports = {driverHash};
 
 async function run(){
-  const round=({'--round78':'r78','--round78b':'r78b','--round81':'r81','--round82':'r82','--round88':'r88','--round89':'r89','--round96':'r96','--round105':'r105','--round108':'r108','--round109':'r109','--round110':'r110','--round116':'r116','--round117':'r117'})[process.argv[2]] || 'r76';
+  const round=({'--round78':'r78','--round78b':'r78b','--round81':'r81','--round82':'r82','--round88':'r88','--round89':'r89','--round96':'r96','--round105':'r105','--round108':'r108','--round109':'r109','--round110':'r110','--round116':'r116','--round117':'r117','--round124':'r124'})[process.argv[2]] || 'r76';
   const manifest=manifestFor(round);
   assert(process.permission && !process.permission.has('child') && !process.permission.has('fs.write','src'));
   require('node:net').Socket.prototype.connect=()=>{throw Error('Offline capture');};
