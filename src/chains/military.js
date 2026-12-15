@@ -5470,7 +5470,7 @@ function fuzzyEstimateWinRate(sideA, sideB, fid) {
  * partial = 部分脱离（退1格，追击损失）
  * failed = 脱离失败（强制交战，士气debuff）
  */
-function calcRetreatResult(fleeSide, chaseSide){
+function calcRetreatResult(fleeSide, chaseSide, lead = fleeSide[0]){
   // 叛军永不撤退
   if(fleeSide.some(u => u.fac === 'rebel')) return {canRetreat:false, retreatResult:null};
   // 本旬已撤退过 → 不可再撤
@@ -5484,7 +5484,8 @@ function calcRetreatResult(fleeSide, chaseSide){
   if(winRate >= _retreatThreshold) return {canRetreat:false, retreatResult:null};
 
   // 机动力对比
-  const battleTerrain = getTerrainAt(fleeSide[0]?.hq ?? 0, fleeSide[0]?.hr ?? 0);
+  // 撤退方有明确接战部队时，不能用排在前面的援军所在地形。
+  const battleTerrain = getTerrainAt(lead?.hq ?? 0, lead?.hr ?? 0);
   const restrictedTerrain = battleTerrain === 'mountain' || battleTerrain === 'swamp' ||
     battleTerrain === 'water' || battleTerrain === 'river' || battleTerrain === 'deep_water' || battleTerrain === 'coastal_water';
 
@@ -7076,7 +7077,7 @@ function _resolveBattleEngagement(attackers, defenders, nodeLabel, activeDuel, n
   }
   // 共同抗敌加成：攻方打击了第三方的共同敌人，双方友好度+1
   applyCommonEnemyDiploBonus(atkFac0, defFac, 1);
-  const defRetResult = calcRetreatResult(defenders, attackers);
+  const defRetResult = calcRetreatResult(defenders, attackers, namedBattle?.target);
   const defRetreated = defRetResult.canRetreat && defenders.every(u=>u.fac!==G.playerFac);
 
   // 推断交战地形（取攻方当前位置）

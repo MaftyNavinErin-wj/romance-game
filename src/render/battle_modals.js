@@ -1172,7 +1172,7 @@ function _showNextBattleConfirm(){
   }
 
   const { retResult, wr } = _withSortieDefensePenalty(besiegers, () => ({
-    retResult: calcRetreatResult(playerSide, enemySide),
+    retResult: calcRetreatResult(playerSide, enemySide, playerIsAttacker === false ? contact?.target : contact?.attacker),
     wr: fuzzyEstimateWinRate(playerSide, enemySide, G.playerFac),
   }));
   const canRet = retResult.canRetreat;
