@@ -1570,6 +1570,10 @@ async function _getSaveSlots(){
 }
 
 async function saveToSlot(slotIdx){
+  if(_marchAnimating){
+    showNotif('请在行军结束后再存档', 'error');
+    return false;
+  }
   // 已弹出的战前确认已出队，读档会清除它。
   if(_currentBattleConfirm){
     showNotif('请先完成战前确认再存档', 'error');
