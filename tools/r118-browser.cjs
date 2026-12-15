@@ -1,8 +1,8 @@
 'use strict';
 // node tools/r118-browser.cjs --plan | --run
 // Single test: node -r ./tools/r118-browser.cjs tests/audit/full/r42-siege-coastal.cjs
-// Per-test ephemeral headless Chrome. Only the entry page and its script list
-// can be served. No HTTP server, existing profile, debugging port or remote assets.
+// Serve only game entry assets in ephemeral headless Chrome.
+// No HTTP server, existing profile, debugging port or remote assets.
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -17,11 +17,26 @@ for (const [,src] of html.matchAll(/<script src="(src\/[\w/-]+\.js)"/g)) {
   files.set('/'+src,fs.readFileSync(path.join(root,src),'utf8'));
 }
 assert.equal(files.size - 1, (html.match(/<script src=/g)||[]).length);
+const scriptCount = files.size-1;
+const types = {'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8',
+  '.css':'text/css; charset=utf-8','.png':'image/png'};
+const styles = [...html.matchAll(/<link\b[^>]*href="(src\/[\w/-]+\.css)"/g)].map(m=>m[1]);
+const maps = [...files.get('/src/render/render_cache.js').matchAll(
+  /const MAP_\w+_ASSET\s*=\s*'(assets\/maps\/[\w-]+\.png)'/g)].map(m=>m[1]);
+assert.ok(styles.includes('src/dev/debug.css') && maps.length===2, 'Check game asset declarations');
+for(const file of [...styles,...maps]){
+  const body=fs.readFileSync(path.join(root,file));
+  assert.ok(body.length,file);
+  if(file.endsWith('.png'))assert.equal(body.subarray(0,8).toString('hex'),'89504e470d0a1a0a',file);
+  files.set('/'+file,body);
+}
 require('node:net').Socket.prototype.connect = () => { throw Error('No network in offline tests'); };
 
 visual.launchGame = async function launchGame(name, configure) {
   assert.match(name,/^[\w.-]+$/);
-  const artifactDir = path.join(root,'tests/artifacts/accept118',name);
+  const batchName=process.env.ROMANCE_TEST_BATCH||'';
+  assert.match(batchName,/^(?:batch-[\w-]+)?$/);
+  const artifactDir = path.join(root,'tests/artifacts/accept118',batchName,name);
   fs.mkdirSync(artifactDir,{recursive:true});
   const browser = await chromium.launch({
     executablePath: visual.findChromeExecutable(), headless:true, chromiumSandbox:true,
@@ -77,7 +92,11 @@ visual.launchGame = async function launchGame(name, configure) {
           await tab.screenshot({path:path.join(artifactDir,'end-'+process.pid+'-'+(++shot)+'.png'),timeout:5000});
         }
       } finally { await close(...args); }
-      if(name!=='r12-map-animation')consoleCollector.assertClean();
+      // A teardown exception would hide an earlier assertion in a test's finally.
+      if(name!=='r12-map-animation' && issues.length){
+        console.error(issues.join('\n'));
+        process.exitCode=1;
+      }
     };
     return {browser,context,page,artifactDir,consoleCollector};
   } catch(e) {
@@ -89,8 +108,7 @@ visual.launchGame = async function launchGame(name, configure) {
 let shot = 0;
 function localResponse(url){
   if(url.origin===origin && files.has(url.pathname)){
-    return {body:files.get(url.pathname),
-      contentType:url.pathname===entry?'text/html; charset=utf-8':'application/javascript; charset=utf-8'};
+    return {body:files.get(url.pathname),contentType:types[path.posix.extname(url.pathname)]};
   }
   if(url.origin==='https://fonts.googleapis.com')return {contentType:'text/css',body:''};
   if(url.origin===origin && url.pathname==='/favicon.ico')return {status:204};
@@ -105,9 +123,14 @@ const exportsOnly = ['r104-aftermath','r105-queue','r106-shore','r107-blocked',
 function batch(mode){
   assert.ok(['--run','--plan'].includes(mode),'Expected --plan or --run');
   for(const [pathname,body] of files){
-    assert.equal(localResponse(new URL(origin+pathname)).body,body);
+    const response=localResponse(new URL(origin+pathname));
+    assert.equal(response.body,body);
+    assert.ok(response.contentType,pathname);
+    assert.equal(localResponse(new URL('https://other.invalid'+pathname)),null);
   }
-  assert.equal(localResponse(new URL('https://other.invalid'+entry)),null);
+  assert.equal(localResponse(new URL(origin+'/assets/maps/unknown.png')),null);
+  assert.equal(localResponse(new URL(origin+'/src/dev/debug.css')).contentType,'text/css; charset=utf-8');
+  for(const map of maps)assert.equal(localResponse(new URL(origin+'/'+map)).contentType,'image/png');
   assert.equal(localResponse(new URL(origin+'/docs/PLAN.md')),null);
   assert.equal(localResponse(new URL('https://fonts.googleapis.com/css2')).body,'');
   const list=[...layout,...interaction,...exportsOnly];
@@ -119,7 +142,7 @@ function batch(mode){
     console.log(exportsOnly.includes(name)?'export':'cli',file);
     return {name,file};
   });
-  console.log('PLAN',entries.length,'suites,',files.size-1,'local scripts');
+  console.log('PLAN',entries.length,'suites,',scriptCount,'scripts,',styles.length,'stylesheet,',maps.length,'maps');
   if(mode==='--plan')return;
   const dir=path.join(root,'tests/artifacts/accept118');
   fs.mkdirSync(dir,{recursive:true});
@@ -131,7 +154,8 @@ function batch(mode){
       ['-e',"require('"+file+"').run(require('./tests/visual_common').launchGame).catch(e=>{console.error(e);process.exitCode=1})"]:
       [file];
     const result=require('node:child_process').spawnSync(process.execPath,['-r',__filename,...args],
-      {cwd:root,windowsHide:true,encoding:'utf8',timeout:360000,maxBuffer:8*1024*1024});
+      {cwd:root,windowsHide:true,encoding:'utf8',timeout:360000,maxBuffer:8*1024*1024,
+        env:{...process.env,ROMANCE_TEST_BATCH:path.basename(out)}});
     const log=[result.stdout,result.stderr,result.error].filter(Boolean).join('\n');
     fs.writeFileSync(path.join(out,name+'.log'),log);
     const opened=/^OFFLINE /m.test(result.stdout||'');
