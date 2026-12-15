@@ -1214,7 +1214,7 @@ const EVENT_DEFS = [
         if(!terr || terr.fac===fid || !isHostile(fid, terr.fac)) continue;
         // 6格内有断粮敌方部队
         const starvingEnemy = G.units.find(eu=>{
-          if(eu.fac===fid || getUnitTroops(eu)<=0) return false;
+          if(eu.fac===fid || getUnitTroops(eu)<=0 || isEnemyAmbushHidden(eu)) return false;
           if(!isHostile(fid, eu.fac)) return false;
           if((eu._noSupplyTurns||0) < 1) return false;
           if(fog && (fog[hkey(eu.hq??0, eu.hr??0)]??0) < FOG_VISIBLE) return false;

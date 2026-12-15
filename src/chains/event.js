@@ -460,13 +460,16 @@ function _isQueuedEventStillValid(evt, active = false){
          (ctx.wasHostile && !isHostile(army.fac, city.fac))) return false;
     }
   }
-  // An open starvation prompt still offers “不必”. Its choices re-check both units.
-  if(active && evt.def.id === 'enemy_starving') return true;
+  // 已弹出的断粮事件在目标消失时仍可选“不必”，转入埋伏则和诱敌事件一样失效。
+  const starving = evt.def.id === 'enemy_starving';
   const unitRefs = [ctx.unit, ctx.enemyUnit].filter(Boolean);
   for(const unit of unitRefs){
     const live = G.units.find(u => u === unit || (unit.id != null && u.id === unit.id));
-    if(!live || getUnitTroops(live) <= 0) return false;
-    if(evt.def.id==='lure_ambush' && unit===ctx.enemyUnit && isEnemyAmbushHidden(live)) return false;
+    if(!live || getUnitTroops(live) <= 0){
+      if(active && starving) continue;
+      return false;
+    }
+    if((starving || evt.def.id==='lure_ambush') && unit===ctx.enemyUnit && isEnemyAmbushHidden(live)) return false;
   }
   const unitIds = [ctx.unitId, ctx.enemyUnitId].filter(id => id != null);
   for(const unitId of unitIds){
