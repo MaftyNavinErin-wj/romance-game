@@ -12,7 +12,8 @@ const manifest = 'docs/memory/2026-12-15-r76dom-cases.txt';
 const rel = file => path.relative(root,file).split(path.sep).join('/');
 function driverHash(){
   const hash = createHash('sha256');
-  for (const file of [__filename,require.resolve('./local-dom.cjs'),manifest]) hash.update(fs.readFileSync(file));
+  for (const file of [__filename,require.resolve('./local-dom.cjs'),manifest,'docs/memory/2026-12-15-r75-cases.txt'])
+    hash.update(fs.readFileSync(file));
   return hash.digest('hex');
 }
 module.exports = {driverHash};

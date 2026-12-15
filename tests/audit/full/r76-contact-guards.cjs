@@ -29,6 +29,14 @@ const run=battleCase('r76-contact-guards',async page=>{
     _playSiegeBattleAnim=async()=>{};
     showNextBattleReport=()=>{};
     if(!aiInitiateBattle(attacker,guard)||!_currentBattleConfirm?.siegeBattle)throw Error('no siege');
+    const hover=['bcBtnFight','bcBtnRetreat'].map(id=>{
+      const button=document.getElementById(id);
+      const background=button.style.background;
+      button.dispatchEvent(new MouseEvent('mouseover'));
+      const highlight=button.style.background;
+      button.dispatchEvent(new MouseEvent('mouseout'));
+      return [highlight!==background,button.style.background===background];
+    });
     await confirmSiegeDefend('defend');
     const state=()=>[_battleReports.map(r=>r.type),guard.squads[0].troops,attacker.squads[0].troops,
       city.fac,city.garrison,!!_currentBattleConfirm,_pendingBattleConfirms.length];
@@ -36,9 +44,23 @@ const run=battleCase('r76-contact-guards',async page=>{
     // Synthetic stale clicks on the two reset handlers while the modal is hidden.
     document.getElementById('bcBtnFight').click();
     document.getElementById('bcBtnRetreat').click();
-    return {loss,before,after:state()};
+    const after=state();
+    const ceremony=EVENT_DEFS.find(e=>e.id==='general_ceremony');
+    roll(.01);
+    const context={...ceremony.condition('wei'),fid:'wei'};
+    const choices=ceremony.choices(context);
+    const merits=()=>context.allCands.map(n=>G.genMerit[n]);
+    const initial=merits();
+    const auto=ceremony.aiChoose(context);
+    choices[1].effect();
+    return {loss,hover,before,after,auto,initial,deferred:merits(),last:G.logs[0].msg};
   });
   const {loss,before,after}=result;
+  assert.deepEqual(result.hover,[[true,true],[true,true]]);
+  assert.equal(result.auto,0);
+  assert.ok(result.initial.length>=5);
+  assert.deepEqual(result.initial,result.deferred);
+  assert.match(result.last,/暂缓册封/);
   assert.deepEqual(loss.pos,loss.home);
   assert.deepEqual(loss.pursuer,loss.start);
   // 1000 x 6% x 2 x 1.5 x 1.3 = 234. 140.634 and 93.366 round to 141 and 93.
