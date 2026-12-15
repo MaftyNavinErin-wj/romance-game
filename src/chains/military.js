@@ -1263,6 +1263,7 @@ function aiDefendResponse(fid) {
       u.fac === fid &&
       u._aiRole === 'defend' &&
       u._aiTarget === threat.cityId &&
+      !threat.currentDefenders.includes(u) && // 到达城旁后已经计入守军
       getUnitTroops(u) > 0
     );
     const allDefenders = [...threat.currentDefenders, ...incomingDefenders];
