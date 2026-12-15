@@ -151,7 +151,18 @@ async function run(launch) {
         processMuster();
         const replay = read();
         const reloaded = finish();
-        return { recruited, first, wounded, second, settled, replay, reloaded, rate: getMusterRate(city.id), battle, gold, goldSpent: gold - G.factions[fid].res.gold };
+        // Replay the last paid batches under player control to verify the completion notice.
+        _deserializeG(saved);
+        const previous = G.playerFac;
+        G.playerFac = fid;
+        defender = G.units.find(u => u.id === id);
+        processMobilizing();
+        processMuster();
+        const player = finish();
+        const notice = G.logs.find(l => l.msg.includes('孟获部集结完毕'))?.msg;
+        G.playerFac = previous;
+        return { recruited, first, wounded, second, settled, replay, reloaded, player, notice,
+          rate: getMusterRate(city.id), battle, gold, goldSpent: gold - G.factions[fid].res.gold };
       }
       return {
         expansion: { largest: expand(3500), exact: expand(500), tooLittle: expand(499),
@@ -228,6 +239,8 @@ async function run(launch) {
         assert.deepEqual(sample.settled, [[5000-losses[0], null, null], [4000-losses[1], null, null]]);
         assert.deepEqual(sample.replay, sample.second);
         assert.deepEqual(sample.reloaded, sample.settled);
+        assert.deepEqual(sample.player, sample.settled);
+        assert.equal(sample.notice, sample.battle ? '🔔 孟获部集结完毕' : '🔔 孟获部集结完毕，满编可战');
       }
       const additions = control.second.map(([troops], i) => troops - control.first[i][0]);
       checks.push({

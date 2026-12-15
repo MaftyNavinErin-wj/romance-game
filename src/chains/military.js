@@ -4050,7 +4050,8 @@ function processMuster() {
       const allDone = unit.squads.every(sq => !sq._musterTarget || (sq._mustered || 0) >= sq._musterTarget);
       if (allDone) {
         const name = unit.squads[0]?.genName || '?';
-        log(`🔔 ${name}部集结完毕`, 'event');
+        const full = unit.squads.every(sq => sq.troops >= sq.maxTroops);
+        log(`🔔 ${name}部集结完毕${full ? '，满编可战' : ''}`, 'event');
         showNotif(`${name}部集结完毕！`, 'info');
         // 清理所有集结标记
         unit.squads.forEach(sq => { sq._musterTarget = null; sq._mustered = null; });
