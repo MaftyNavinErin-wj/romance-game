@@ -374,7 +374,8 @@ function applyBattleExp(report){
   // ★ v149fix B01: 按参战ID精确筛选；若无ID字段（旧存档兼容）降级为全势力
   const getUnits = (fac, ids) => {
     if(!fac) return [];
-    if(ids && ids.length > 0){
+    // 空城战报明确记录无人参战。只有缺少名单的旧战报才按势力回退。
+    if(Array.isArray(ids)){
       const idSet = new Set(ids);
       return G.units.filter(u => idSet.has(u.id) && getUnitTroops(u) > 0);
     }
