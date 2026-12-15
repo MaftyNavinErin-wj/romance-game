@@ -24,11 +24,12 @@ const rounds = {
   '--round56': ['r53','r56','e65d1d7',4316],
   '--round56b': ['r56','r56b','e1ffd7c',4317],
   '--round57': ['r56b','r57','e1ffd7c',4316],
+  '--round64': ['r57','r64','5218c25',4316],
 };
 const checkpointArgs = Object.hasOwn(rounds, process.argv[2]) ? rounds[process.argv[2]] : null;
 const [from, to, gameCommit, expectedFunctions] = checkpointArgs || ['r33','r39','2ddc62e',4295];
 const [oldRoot, prefix, ...runs] = process.argv.slice(checkpointArgs ? 3 : 2);
-const checkpointPath = round => 'docs/memory/' + (['r53','r56','r56b','r57'].includes(round) ? '2026-12-15-' : '2026-12-14-') + round;
+const checkpointPath = round => 'docs/memory/' + (['r53','r56','r56b','r57','r64'].includes(round) ? '2026-12-15-' : '2026-12-14-') + round;
 const base = checkpointPath(from);
 const current = checkpointPath(to);
 const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
@@ -202,6 +203,47 @@ priorInv.points.forEach((p,i)=>{
 assert.equal(ledger.length,1+prior.core.total-prior.core.hit);
 const combined = inherited.map((value,i)=>value|fresh[i]);
 const {summary,core:coreStats,missing} = summarize(now,combined);
+// This standalone browser probe lives in tools/, outside the tests/ case catalog.
+// Run it here so its own digest and the source fingerprint bind to the actual V8 capture.
+// Record it separately. It cannot contribute decisions or satisfy any catalog label.
+function measureDuelOrder() {
+  const probe = 'tools/r64-duel-order.cjs', file = 'src/render/battle_modals.js';
+  const digest = sha(read(probe));
+  const dir = fs.mkdtempSync(path.resolve(prefix + '-duel-'));
+  require('node:child_process').execFileSync(process.execPath, ['-r', './tests/browser-source-coverage.cjs', probe], {
+    env: {...process.env, PR_COVERAGE_ROOT:process.cwd(), PR_COVERAGE_RAW:dir},
+    stdio: ['ignore', 'inherit', 'inherit']
+  });
+  assert.equal(sha(read(probe)),digest);
+  assert.equal(versionFingerprint(),fingerprint);
+  // V8 offsets include CRLF on Windows. Match both ends against the exact browser source.
+  const source = fs.readFileSync(file,'utf8');
+  const ranges = new Set();
+  for (const name of fs.readdirSync(dir).filter(n => /^browser-.*\.json$/.test(n))) {
+    for (const entry of JSON.parse(read(path.join(dir,name))).entries) {
+      if (entry.file !== file) continue;
+      assert.equal(entry.functions[0].ranges[0].endOffset,source.length);
+      for (const fn of entry.functions.slice(1)) {
+        const {startOffset,endOffset,count} = fn.ranges[0];
+        if (count > 0) ranges.add(startOffset+':'+endOffset);
+      }
+    }
+  }
+  const additional = [];
+  const rawOffset = offset => offset + (readSource.slice(0,offset).match(/\n/g)?.length || 0) * extra;
+  const readSource = read(file);
+  const extra = source.includes('\r\n') ? 1 : 0;
+  assert.equal(rawOffset(readSource.length),source.length);
+  for (const fn of now.functions.values()) {
+    if (!fn.key.startsWith(file+':') || entered.has(fn.key)) continue;
+    const start = rawOffset(fn.owner.start+fn.start), end = rawOffset(fn.owner.start+fn.end);
+    if (!ranges.has(start+':'+end)) continue;
+    additional.push(fn.key);
+    entered.add(fn.key);
+  }
+  return {probe,digest,additional};
+}
+const duelOrder = to==='r64' && runs.length ? measureDuelOrder() : null;
 const count = inline => {
   const rows = [...now.functions.values()].filter(f=>f.inline===inline);
   return {total:rows.length,fresh:rows.filter(f=>entered.has(f.key)).length,
@@ -209,6 +251,7 @@ const count = inline => {
 };
 const direct = summarize(now,fresh);
 const evidence = {review, fresh:direct.summary, freshCore:direct.core, flow:flow.size,v8:v8.size, external:count(false),inline:count(true)};
+if(duelOrder) evidence.duelOrder = duelOrder;
 const expected = read(current+'-cases.txt').trim().split('\n');
 assert.equal(new Set(expected).size,expected.length);
 assert(expected.length>0);
