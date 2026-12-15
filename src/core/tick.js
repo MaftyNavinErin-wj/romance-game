@@ -308,7 +308,8 @@ async function runAI(){
 function _hasUnresolvedPlayerDecision(){
   const ceremonyOpen = document.getElementById('ceremonyModal')?.style.display === 'flex';
   return !!G._pendingCeremony || ceremonyOpen || G._pendingPrisoners?.length > 0
-    || !!_currentBattleConfirm || _pendingBattleConfirms.length > 0;
+    || !!_currentBattleConfirm || _pendingBattleConfirms.length > 0
+    || !!_currentBattleReport || _battleReports.length > 0;
 }
 
 function _resetTurnOverlay(){
@@ -326,7 +327,7 @@ async function nextTurn(){
   // ★ v130: 事件弹窗阻塞
   if(G._pendingEvent){ showNotif('请先处理当前事件','warn'); return; }
   if(!_fastForward && _hasUnresolvedPlayerDecision()){
-    showNotif('请先完成册封、俘虏处置或战前确认','warn');
+    showNotif('请先完成册封、俘虏处置、战前确认或战报结算','warn');
     return;
   }
   if(_popEventQueue()) return;
@@ -752,7 +753,7 @@ async function nextTurn(){
 async function fastForwardTurns(n){
   const gameEpoch = _claudeAIGameEpoch;
   if(_hasUnresolvedPlayerDecision()){
-    showNotif('请先完成册封、俘虏处置或战前确认','warn');
+    showNotif('请先完成册封、俘虏处置、战前确认或战报结算','warn');
     return;
   }
   const startTurn = G.turn;

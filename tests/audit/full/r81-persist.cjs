@@ -278,8 +278,74 @@ async function fastForward(page) {
   console.log(JSON.stringify({phase: 'fast-forward', from: start.turn, to: stop.turn, effects, pending: stop.pending}));
 }
 
+async function reproTurnGap(page) {
+  await stage(page, {captures: false, event: false});
+  const turnButton = page.locator('#btnTurn');
+  await turn(page);
+  const before = await snapshot(page);
+  assert.equal(await page.locator(reportDone).isVisible(), false);
+  assert.deepEqual(before.pending, {
+    active: null, reports: ['shangyong', 'hanzhong'], cities: [], people: [], event: null,
+  });
+  await turnButton.click();
+  const after = await snapshot(page);
+  assert.equal(after.turn, before.turn);
+  assert.deepEqual(after.pending, before.pending);
+  assert.deepEqual(after.units, before.units);
+  await page.waitForFunction(() => !document.getElementById('btnTurn').disabled);
+  console.log(JSON.stringify({phase: 'turn-gap', before: before.turn, after: after.turn, reports: after.pending.reports}));
+}
+async function reproFastForwardGap(page) {
+  await stage(page, {captures: false, event: false});
+  await page.locator(`[onclick="switchTab('stats')"]`).click();
+  await page.evaluate(() => {
+    const run = runAI;
+    const handleCity = _applySiegeAftermath;
+    window.accept81Pacified = [];
+    let delayOnce = true;
+    runAI = async () => {
+      await run();
+      // Model an asynchronous AI turn that outlasts the previously scheduled report.
+      if (_fastForward && delayOnce) {
+        delayOnce = false;
+        await new Promise(resolve => setTimeout(resolve, 420));
+      }
+    };
+    _applySiegeAftermath = (id, fac, choice) => {
+      window.accept81Pacified.push([G.turn, id, fac, choice]);
+      return handleCity(id, fac, choice);
+    };
+  });
+  await turn(page);
+  const before = await snapshot(page);
+  assert.equal(await page.locator(reportDone).isVisible(), false);
+  assert.deepEqual(before.pending.reports, ['shangyong', 'hanzhong']);
+  await page.locator('#btnFastForward').click();
+  await page.waitForFunction(() => !_fastForward);
+  const after = await snapshot(page);
+  assert.deepEqual(after, before);
+  for (let i=0; i<2; i++) {
+    await page.locator(reportDone).waitFor();
+    await page.locator('#btnFastForward').click();
+    assert.equal((await snapshot(page)).turn, before.turn);
+    await page.locator(reportDone).click();
+    if (i === 0) await page.locator('#btnFastForward').click();
+  }
+  for (const id of ['shangyong', 'hanzhong']) await page.locator(cityChoice(id)).click();
+  const settled = await snapshot(page);
+  assert.equal(settled.turn, before.turn);
+  assert.deepEqual(settled.units.map(unit => [unit.level, unit.exp, unit.command]), [[2, 2, 2], [2, 2, 2]]);
+  const pacified = await page.evaluate(() => window.accept81Pacified);
+  assert.deepEqual(pacified, ['shangyong', 'hanzhong'].map(id => [before.turn,id,'wei','pacify']));
+  await page.locator('#btnFastForward').click();
+  await page.waitForFunction(() => !_fastForward);
+  assert.equal((await snapshot(page)).turn, before.turn + 5);
+  assert.deepEqual(await page.evaluate(() => window.accept81Pacified), pacified);
+  console.log(JSON.stringify({phase: 'fast-forward-gap', from: before.turn, to: after.turn,
+    rewarded: settled.units.map(unit => unit.command), pacified}));
+}
 async function run(launch) {
-  for (const [name, test] of [['positive', positive], ['return-title', reproTitle], ['fast-forward', fastForward]]) {
+  for (const [name, test] of [['positive', positive], ['return-title', reproTitle], ['fast-forward', fastForward], ['turn-gap', reproTurnGap], ['fast-forward-gap', reproFastForwardGap]]) {
     const {browser, page, consoleCollector} = await launch('r81-persist-' + name);
     try {
       await test(page);
