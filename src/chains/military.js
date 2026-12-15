@@ -5699,6 +5699,12 @@ function doRetreat(units, chasers, retreatResult, { advance = true } = {}){
       u.squads.forEach(sq => { sq.morale = Math.max(10, (sq.morale||80) - 8); });
       const genName = u.squads[0]?.genName || '?';
       log(`🏃 ${genName}部撤退被追击，损失${loss}人`, 'battle');
+      // 追击至少损失一人，可能消灭战斗结算时仍有兵的部队。
+      if(totalTroops > 0 && loss === totalTroops){
+        G.units = G.units.filter(x => x.id !== u.id);
+        if(G.selUnitId === u.id) G.selUnitId = null;
+        log(`💀 ${genName}部追击中全军覆没`, 'battle');
+      }
     }
 
     // 记录第一个撤退者的原位置（供胜方前进用）
@@ -7099,7 +7105,7 @@ function _resolveBattleEngagement(attackers, defenders, nodeLabel, activeDuel, n
     report = {
       type:'retreat', atkFac:attackers[0].fac, defFac,
       atkNames: attackers.map(u=>u.squads[0]?.genName+'部').join('、'),
-      defNames: defenders.map(u=>u.squads[0]?.genName+'部').join('、'),
+      defNames: defenders.filter(u => getUnitTroops(u) > 0).map(u=>u.squads[0]?.genName+'部').join('、'),
       node: nodeLabel,
       activeDuel: activeDuel||null,
       retreatResult: defRetResult.retreatResult,
@@ -7167,8 +7173,8 @@ function _resolveBattleEngagement(attackers, defenders, nodeLabel, activeDuel, n
   // ★ v99: 撤退（没打起来）不弹战报弹窗，只写日志+小传
   if(report.type === 'retreat'){
     const retreatDesc = report.retreatResult === 'partial' ? '且战且退，遭敌追击' : '从容撤退，保全部众';
-    log(`🏃 ${report.defNames}成功撤退，避开${report.atkNames}`, 'battle');
-    defenders.forEach(u=>u.squads.forEach(sq=>{
+    if(report.defNames) log(`🏃 ${report.defNames}成功撤退，避开${report.atkNames}`, 'battle');
+    defenders.filter(u => getUnitTroops(u) > 0).forEach(u=>u.squads.forEach(sq=>{
       addGenChronicle(sq.genName,`与${attackers[0]?.squads[0]?.genName||'敌军'}战于${report.node}，审时度势，${retreatDesc}。`);
     }));
   } else {

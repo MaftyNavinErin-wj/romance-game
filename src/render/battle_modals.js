@@ -1430,7 +1430,8 @@ async function confirmBattle(fight){
       unit.movePath = [cityId];
     }
     const lossNote = rr === 'partial' ? '（遭追击）' : '';
-    log(`🏃 我方${playerSide.map(u=>u.squads[0]?.genName+'部').join('、')}撤退${lossNote}`, 'battle');
+    const escaped = playerSide.filter(u => getUnitTroops(u) > 0);
+    if(escaped.length) log(`🏃 我方${escaped.map(u=>u.squads[0]?.genName+'部').join('、')}撤退${lossNote}`, 'battle');
   }
   renderAll();
   if(_pendingBattleConfirms.length && !_fastForward) setTimeout(_showNextBattleConfirm, 400);

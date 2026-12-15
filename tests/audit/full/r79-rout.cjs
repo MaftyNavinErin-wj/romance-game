@@ -48,6 +48,7 @@ const run = battleCase('r79-rout', async page => {
 
     const rows = [];
     for (const [mode, troops, flankFirst, flankTroops = 600] of [
+      ['player-retreat', 1, false],
       ['player-retreat', 2, false],
       ['player-retreat', 1200, false],
       ['player-retreat', 1200, null],
@@ -57,7 +58,9 @@ const run = battleCase('r79-rout', async page => {
       ['player-fight', 5000, false],
       ['player-fight', 5000, null],
       ['player-fight', 5000, true],
+      ['player-fight', 1, true, 6500],
       ['player-fight', 4, true, 6500],
+      ['ai-retreat', 1, false],
       ['ai-retreat', 2, false],
       ['ai-retreat', 1200, null],
       ['ai-retreat', 1200, true],
@@ -91,6 +94,8 @@ const run = battleCase('r79-rout', async page => {
         await new Promise(resolve => setTimeout(resolve, 0));
       }
       const report = _battleReports[0] ?? _currentBattleReport;
+      // AI-only combat is drawn by the turn renderer after decisions finish.
+      if (mode === 'ai-retreat') renderAll();
       const after = describe(lead);
       const contact = unitsContact(relief, lead);
       const repeated = aiInitiateBattle(relief, lead);
@@ -110,7 +115,7 @@ const run = battleCase('r79-rout', async page => {
     }
     return rows;
   });
-  assert.equal(rows.length, 13);
+  assert.equal(rows.length, 16);
   assert.ok(rows.every(row => row.entered && !row.repeated));
   for (const row of rows) {
     const { mode, troops, after, report } = row;
@@ -120,6 +125,13 @@ const run = battleCase('r79-rout', async page => {
       assert.deepEqual([after.present, after.visible, report.annihilated], [false, false, true]);
       continue;
     }
+    if (troops === 1) {
+      assert.deepEqual([after.troops, after.present, after.visible], [0, false, false], JSON.stringify(row));
+      assert.ok(row.logs.some(l => /魏延.*全军覆没/.test(l.msg)));
+      assert.ok(!row.logs.some(l => /魏延.*成功撤退/.test(l.msg)));
+      continue;
+    }
+    if (troops === 4) assert.equal(after.troops, 2);
     assert.equal(after.present, true);
     assert.equal(after.retreated, true);
     assert.deepEqual(after.paths, [0, 0]);
