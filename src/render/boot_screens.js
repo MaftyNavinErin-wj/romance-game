@@ -100,6 +100,7 @@ function _exitGame(){
 function backToTitle(){
   _restoreClaudeAISaveState();
   G._activeEnvoyIntel = null;
+  G._pendingPrisoners = [];
   _resetTurnOverlay();
   clearMapInteraction();
   document.getElementById('foodAlerts')?.remove();

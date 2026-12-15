@@ -2002,6 +2002,11 @@ function playerDisposePrisoner(action, button){
     releaseGen(name, capturerFid);
   }
   renderAllLight();
-  if(G._pendingPrisoners && G._pendingPrisoners.length) setTimeout(showNextPrisonerModal, 300);
+  if(G._pendingPrisoners && G._pendingPrisoners.length){
+    const queue = G._pendingPrisoners;
+    setTimeout(() => {
+      if(G._pendingPrisoners === queue) showNextPrisonerModal();
+    }, 300);
+  }
   else _checkPendingCourtAfterPopup();
 }
