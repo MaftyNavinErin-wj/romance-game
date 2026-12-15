@@ -6778,7 +6778,7 @@ function checkAmbushTriggers(marchAmbushUnits){
     if(processed.has(pairKey)) return;
     processed.add(pairKey);
     const animation = triggerAmbush(ambusher, victim);
-    if(animation && !_fastForward) _pendingBattleAnimations.push(animation);
+      if(animation) _pendingBattleAnimations.push(animation);
   });
 
   if(_pendingBattleConfirms.length && !_fastForward) _showNextBattleConfirm();

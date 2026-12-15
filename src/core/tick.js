@@ -770,6 +770,8 @@ async function fastForwardTurns(n){
     await nextTurn();
     // A load or return to title has already reset the controls for another game.
     if(gameEpoch !== _claudeAIGameEpoch) return;
+    // 静态伏击等战斗已结算。快进期间逐旬清掉动画，不让它们留到恢复手动操作。
+    if(_pendingBattleAnimations.length) _drainPendingBattleAnimations();
     // 安全阀：单旬超10秒视为卡死，强制中断
     if(performance.now() - _tStart > 10000) {
       console.error(`❌ Turn ${G.turn} exceeded 10s, aborting fast-forward`);
