@@ -631,6 +631,7 @@ function _triggerGentryBetray(cityId, siegingFac){
 
   // 城市易手
   city.fac = siegingFac;
+  delete city._yibingBuff; // 献城不继承原主攻城获得的义兵优惠
   // ★ v132 F3/G3: 城市易手记录
   if(!G._cityChangeLog) G._cityChangeLog=[];
   G._cityChangeLog.push({turn:G.turn, cityId, from:oldFac, to:siegingFac});

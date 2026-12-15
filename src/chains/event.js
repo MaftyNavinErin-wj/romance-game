@@ -236,6 +236,7 @@ function _triggerMajorRebellion(city){
   const prevFac = city.fac;
   const cityDef = CITY_MAP[city.id]; // v109 fix: 原代码缺失此变量导致ReferenceError
   city.fac = 'rebel';
+  delete city._yibingBuff; // 城池大乱，原主的强宣称优惠失效
   // ★ v132 F3/G3: 城市易手记录
   if(!G._cityChangeLog) G._cityChangeLog=[];
   G._cityChangeLog.push({turn:G.turn, cityId:city.id, from:prevFac, to:'rebel'});
