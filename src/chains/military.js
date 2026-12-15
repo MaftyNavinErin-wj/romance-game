@@ -4748,6 +4748,7 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
       clearFireDebuff(defenders);
       return {
         type: 'camp', mode: 'raid', raidSuccess: true, raidBonus,
+        captureReports: battleReport.captureReports, deathReports: battleReport.deathReports,
         raidChancePct: Math.round(raidChance * 100),
         atkFac, defFac, atkNames, defNames, node: nodeLabel,
         atkWins: battleReport.atkWins,
@@ -4845,6 +4846,7 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
 
     return {
       type: 'camp', mode: 'assault', campEffects,
+      captureReports: battleReport.captureReports, deathReports: battleReport.deathReports,
       atkFac, defFac, atkNames, defNames, node: nodeLabel,
       atkWins: battleReport.atkWins,
       atkTroops: battleReport.atkTroops, defTroops: battleReport.defTroops,
