@@ -473,6 +473,12 @@ function _isQueuedEventStillValid(evt, active = false){
     if(!live || getUnitTroops(live) <= 0) return false;
   }
   const names = [ctx.genName, ctx.complainerName, ctx.genA, ctx.genB].filter(Boolean);
+  if(evt.def.id === 'gentry_offer' || evt.def.id === 'gentry_unrest'){
+    // 与读档恢复一致，候选人离职只撤销相应人选，其余选项仍可结算。
+    const candidates = ctx.localGentryGens || [];
+    ctx.localGentryGens = candidates.filter(g => hasFacGen(G.playerFac, g.name));
+    if(active && candidates.length !== ctx.localGentryGens.length) _showEventToPlayer(evt);
+  }
   if(evt.def.id === 'scholar_visit'){
     // 只保留原受邀者中的本势力现役武将。无人听讲时城市收益仍按选项结算。
     ctx.nearbyGens = (ctx.nearbyGens || []).filter(name => hasFacGen(G.playerFac, name));
