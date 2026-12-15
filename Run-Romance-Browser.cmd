@@ -11,12 +11,14 @@ if not defined NODE_EXE (
   if "%~1"=="" pause
   exit /b 1
 )
+set "SCOPE="
+if /i "%~2"=="--handoff" set "SCOPE=--handoff"
 if /i "%~1"=="--plan" (
-  "%NODE_EXE%" tools\r118-browser.cjs --plan
+  "%NODE_EXE%" tools\r118-browser.cjs --plan %SCOPE%
   exit /b
 )
 echo Running Project Romance offline browser tests. No personal browser profile is used.
-"%NODE_EXE%" tools\r118-browser.cjs --run
+"%NODE_EXE%" tools\r118-browser.cjs --run %SCOPE%
 set "RESULT=%ERRORLEVEL%"
 echo Results are in tests\artifacts\accept118 under the batch directory printed above.
 if "%~1"=="" pause

@@ -120,7 +120,13 @@ const interaction = ['r118-battle-input','r10-map-interaction','r13-map-orders',
   'r4-battles','r50-contact-queue','r77-ambush-queue'];
 const exportsOnly = ['r104-aftermath','r105-queue','r106-shore','r107-blocked',
   'r114-unit-sequence','r115-arrival','r117-disposition-load'];
-function batch(mode){
+// Additional handoff checks. Keep the original R123 suite list reproducible.
+const handoff=['r72-sortie-button','r72-shore','r72-billet','r72-last-guard','r72-elite-return',
+  'r73-city-event-ownership','r73-event-roster','r73-ceremony-validity','r73-scholar','r73-gentry-vacancy',
+  'r74-empty-defenders','r76-defense-awards','r76-contact-guards','r43-terrain-reinforcement',
+  'r119-raid-morale','r120-camp-pursuit'];
+function batch(mode,scope){
+  assert.ok(scope===undefined||scope==='--handoff');
   assert.ok(['--run','--plan'].includes(mode),'Expected --plan or --run');
   for(const [pathname,body] of files){
     const response=localResponse(new URL(origin+pathname));
@@ -133,13 +139,14 @@ function batch(mode){
   for(const map of maps)assert.equal(localResponse(new URL(origin+'/'+map)).contentType,'image/png');
   assert.equal(localResponse(new URL(origin+'/docs/PLAN.md')),null);
   assert.equal(localResponse(new URL('https://fonts.googleapis.com/css2')).body,'');
-  const list=[...layout,...interaction,...exportsOnly];
+  const list=scope==='--handoff'?handoff:[...layout,...interaction,...exportsOnly];
+  assert.equal(new Set(list).size,list.length);
   const entries=list.map(name=>{
     const file='./tests/audit/full/'+name+'.cjs';
     const src=fs.readFileSync(path.join(root,file),'utf8');
     new (require('node:vm').Script)(src,{filename:file});
-    if(exportsOnly.includes(name)) assert.equal(typeof require(path.join(root,file)).run,'function');
-    console.log(exportsOnly.includes(name)?'export':'cli',file);
+    if(scope==='--handoff'||exportsOnly.includes(name)) assert.equal(typeof require(path.join(root,file)).run,'function');
+    console.log(scope==='--handoff'||exportsOnly.includes(name)?'export':'cli',file);
     return {name,file};
   });
   console.log('PLAN',entries.length,'suites,',scriptCount,'scripts,',styles.length,'stylesheet,',maps.length,'maps');
@@ -150,7 +157,7 @@ function batch(mode){
   console.log('OUTPUT',out);
   const results=[];
   for(const {name,file} of entries){
-    const args=exportsOnly.includes(name)?
+    const args=scope==='--handoff'||exportsOnly.includes(name)?
       ['-e',"require('"+file+"').run(require('./tests/visual_common').launchGame).catch(e=>{console.error(e);process.exitCode=1})"]:
       [file];
     const result=require('node:child_process').spawnSync(process.execPath,['-r',__filename,...args],
@@ -170,4 +177,4 @@ function batch(mode){
   console.log(results.filter(r=>r.pass).length+'/'+list.length,'assertions passed,',
     results.filter(r=>r.review.length).length,'need review,',results.length,'attempted');
 }
-if(require.main===module)batch(process.argv[2]);
+if(require.main===module)batch(process.argv[2],process.argv[3]);
