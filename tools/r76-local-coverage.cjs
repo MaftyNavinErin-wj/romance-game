@@ -20,7 +20,7 @@ function driverHash(round='r76'){
 module.exports = {driverHash};
 
 async function run(){
-  const round=({'--round78':'r78','--round78b':'r78b'})[process.argv[2]] || 'r76';
+  const round=({'--round78':'r78','--round78b':'r78b','--round81':'r81'})[process.argv[2]] || 'r76';
   const manifest=manifestFor(round);
   assert(process.permission && !process.permission.has('child') && !process.permission.has('fs.write','src'));
   require('node:net').Socket.prototype.connect=()=>{throw Error('Offline capture');};
@@ -48,11 +48,29 @@ async function run(){
   const results=[],raw=[],hits=Buffer.alloc(points.length);
   const templateCases=new Set(fs.readFileSync('docs/memory/2026-12-15-r75-cases.txt','utf8')
     .split(/\r?\n/).filter(l=>l.startsWith('--template-events')).flatMap(l=>l.split(' ').slice(1)));
+  if(round === 'r81'){
+    templateCases.add('tests/audit/full/r10-formation.cjs');
+    templateCases.add('tests/audit/full/r21-player-elite-squad.cjs');
+  }
   async function execute(label,hooks){
     const saved=process.argv;
     process.argv=[process.execPath,path.resolve(label)];
     try {
-      await require(path.resolve(label)).run(name=>isolated(name,{...hooks,templateEvents:templateCases.has(label)}));
+      const launch = (name,opts={})=>isolated(name,{...opts,...hooks,templateEvents:templateCases.has(label)||!!opts.templateEvents});
+      if (/^tests\/audit\/full\/(r27-fast-forward-(guards|load)|r28-(fast-forward-event-recovery|final-turn)|r34-core-tick-fallbacks)\.cjs$/.test(label)) {
+        // These older tests launch an async IIFE. Await its completion and bind only the game launcher.
+        const source = fs.readFileSync(label,'utf8');
+        const start = source.indexOf('(async');
+        assert(start > 0);
+        const localRequire = require('node:module').createRequire(path.resolve(label));
+        const test = require('node:vm').compileFunction(source.slice(0,start)+'return '+source.slice(start),['require'],{filename:label});
+        // The timeout fixture deliberately advances the clock by 11 s. Require exactly its diagnostic.
+        const launchGame = label.endsWith('/r27-fast-forward-guards.cjs')
+          ? name => launch(name,{expectedErrors:['❌ Turn 2 exceeded 10s, aborting fast-forward']})
+          : launch;
+        await test(id=>id==='../../visual_common' ? {...localRequire(id), launchGame} : localRequire(id));
+        assert(!process.exitCode, label);
+      } else await require(path.resolve(label)).run(launch);
     } finally { process.argv=saved; }
   }
   session.connect();

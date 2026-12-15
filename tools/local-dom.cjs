@@ -91,6 +91,17 @@ async function isolated(name,hooks={}){
         return el?[el]:[];
       });
       return {
+        async evaluate(fn,arg){return fn(get(),arg);},
+        async fill(value){
+          const el=get();
+          assert.ok(!el.disabled && !el.readOnly);
+          el.value=value;
+          el.dispatchEvent(new w.Event('input',{bubbles:true}));
+        },
+        async elementHandle(){
+          const bound=get();
+          return {async evaluate(fn,arg){return fn(bound,arg);}};
+        },
         first:()=>nth(0),
         last:()=>nth(-1),
         nth,
@@ -132,7 +143,7 @@ async function isolated(name,hooks={}){
     const browser={async close(){
       try{await hooks.capture?.(w);}
       finally{w.close();}
-      assert.deepEqual(errors,[]);
+      assert.deepEqual(errors,hooks.expectedErrors ?? []);
     }};
     return {page,browser,consoleCollector:{issues:errors,assertClean:()=>assert.deepEqual(errors,[])}};
   } catch(e){w.close();throw e;}
