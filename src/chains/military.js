@@ -2054,16 +2054,6 @@ function _aiTrySiege(unit, targetId, fid) {
     }
   }
 
-  // v110: 检查2（重写）：围城完成后能否攻下？
-  // 用projectedDecay=1.0预估城防完全消除后的攻城胜率
-  const projectedWR = _aiEstimateSiegeWinRate(nearbyAllies, targetId, 1.0);
-  if (projectedWR < effectiveThreshold) {
-    // 即使围完城防也打不过 → halt等援军
-    unit.status = 'halt';
-    if (!unit._aiHaltTurn) unit._aiHaltTurn = G.turn;
-    return;
-  }
-
   // 仍在水上时只下达普通的一步登陆命令。行动点和水陆切换由行军入口处理。
   if (isUnitOnWater(unit)) {
     const shore = hexNeighbors(unit.hq, unit.hr).find(({col, row}) =>
@@ -2079,6 +2069,15 @@ function _aiTrySiege(unit, targetId, fid) {
       unit.status = 'halt';
       if (!unit._aiHaltTurn) unit._aiHaltTurn = G.turn;
     }
+    return;
+  }
+
+  // 预估城防完全消除后的胜率，只计已在陆地的部队。
+  const landAllies = nearbyAllies.filter(u => !isUnitOnWater(u));
+  const projectedWR = _aiEstimateSiegeWinRate(landAllies, targetId, 1.0);
+  if (projectedWR < effectiveThreshold) {
+    unit.status = 'halt';
+    if (!unit._aiHaltTurn) unit._aiHaltTurn = G.turn;
     return;
   }
 
@@ -2201,7 +2200,7 @@ function aiDoSiege(fid){
   const siegeUnits = G.units.filter(u =>
     u.fac === fid &&
     u.status === 'siege' &&
-    u.siegeTarget
+    u.siegeTarget && !isUnitOnWater(u)
   );
 
   const personality = getAiPersonality(fid);
@@ -2236,7 +2235,7 @@ function aiDoSiege(fid){
       return;
     }
 
-    if(!isSiegeAssaultParticipant(unit, fid, cityId) || isUnitOnWater(unit)) return;
+    if(!isSiegeAssaultParticipant(unit, fid, cityId)) return;
     // 已处理过此城 → 跳过（避免同城多次resolveSiegeBattle）
     if(processedCities.has(cityId)) return;
     processedCities.add(cityId);
@@ -3537,7 +3536,7 @@ function processSiegeDecay(){
   // 找所有正在被围攻的城市
   const siegedCities = new Set();
   G.units.forEach(u => {
-    if(u.status === 'siege' && u.siegeTarget){
+    if(u.status === 'siege' && u.siegeTarget && !isUnitOnWater(u)){
       siegedCities.add(u.siegeTarget);
       u._siegeTurnCount = (u._siegeTurnCount || 0) + 1;
     }
@@ -3553,7 +3552,7 @@ function processSiegeDecay(){
     const maxTurns = SIEGE_MAX_TURNS[size] || 9;
 
     // 计算攻城部队兵力
-    const siegeUnits = G.units.filter(u => u.status === 'siege' && u.siegeTarget === city.id);
+    const siegeUnits = G.units.filter(u => u.status === 'siege' && u.siegeTarget === city.id && !isUnitOnWater(u));
     const defUnits = G.units.filter(u => {
       if(u.fac !== city.fac) return false;
       const nodeId = getUnitNodeId(u);
@@ -5895,7 +5894,7 @@ function _getSiegeArrivalTarget(){
   const city = G.cities[cityId];
   if(!unit || unit.fac !== G.playerFac || !city || city.fac === 'none' ||
      !isHostile(unit.fac, city.fac) || unit.status !== 'siege' ||
-     unit.siegeTarget !== cityId || !isSiegeAssaultParticipant(unit, unit.fac, cityId) || isUnitOnWater(unit)) return null;
+     unit.siegeTarget !== cityId || !isSiegeAssaultParticipant(unit, unit.fac, cityId)) return null;
   return { unit, city };
 }
 
@@ -5997,6 +5996,7 @@ function getSiegeDefenseForDefenders(city, defenders){
 }
 
 function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
+  attackers = attackers.filter(u => !isUnitOnWater(u));
   if(!attackers.length) return null;
   const atkFac = attackers[0].fac;
   // defenders 可能为空（守城方只有城防军无野战部队）
@@ -6466,7 +6466,7 @@ function refreshBattleConfirm(conf) {
     if(conf.siegeLeader){
       const leader = conf.siegeLeader;
       if(leader.fac !== G.playerFac || leader.status !== 'siege' || leader.siegeTarget !== city.id ||
-         !isHostile(leader.fac, city.fac) || isUnitOnWater(leader)) return false;
+         !isHostile(leader.fac, city.fac)) return false;
       conf.playerSide = conf.playerSide.filter(u => G.units.includes(u) &&
         isSiegeAssaultParticipant(u, leader.fac, city.id));
       if(!conf.playerSide.includes(leader)) return false;
@@ -6474,14 +6474,14 @@ function refreshBattleConfirm(conf) {
       // 接战触发的攻城也可能排队。坚守、出城、快进均只保留仍能参战的原攻方。
       const side = conf.playerIsAttacker === false ? 'enemySide' : 'playerSide';
       conf[side] = conf[side].filter(u =>
-        G.units.includes(u) && getUnitTroops(u) > 0 && !u._retreatedThisTurn
+        G.units.includes(u) && getUnitTroops(u) > 0 && !u._retreatedThisTurn && !isUnitOnWater(u)
       );
       if(!conf[side].length) return false;
       // 接战转攻城沿用原接战范围：主攻仍须接城，原援军仍须接触主攻或城格。
       const lead = conf.siegeAggressor;
       if(lead){
         const gate = cityToGrid(city.id);
-        if(!conf[side].includes(lead) || !unitsContact(lead, gate) || isUnitOnWater(lead) ||
+        if(!conf[side].includes(lead) || !unitsContact(lead, gate) ||
            lead.status === 'ambush' || !isHostile(lead.fac, city.fac)) return false;
         conf[side] = conf[side].filter(u => u.fac === lead.fac && u.status !== 'ambush' &&
           (unitsContact(u, lead) || unitsContact(u, gate)));
@@ -6586,11 +6586,12 @@ function aiInitiateBattle(aggressorUnit, targetUnit = null, contacts = null, sor
       _aiBattleProcessedThisTurn.delete(dedupKey);
       return false;
     }
-    const playerInvolved = attackers.some(u => u.fac === G.playerFac) || defenders.some(u => u.fac === G.playerFac);
+    const siegeAttackers = attackers.filter(u => !isUnitOnWater(u));
+    const playerInvolved = siegeAttackers.some(u => u.fac === G.playerFac) || defenders.some(u => u.fac === G.playerFac);
     if(playerInvolved){
-      const playerIsAttacker = attackers.some(u => u.fac === G.playerFac);
-      const playerSide = playerIsAttacker ? attackers : defenders;
-      const enemySide  = playerIsAttacker ? defenders : attackers;
+      const playerIsAttacker = siegeAttackers.some(u => u.fac === G.playerFac);
+      const playerSide = playerIsAttacker ? siegeAttackers : defenders;
+      const enemySide  = playerIsAttacker ? defenders : siegeAttackers;
       _pendingBattleConfirms.push({
         playerSide, enemySide,
         nodeLabel: _defCitySiege.name,
@@ -6602,15 +6603,15 @@ function aiInitiateBattle(aggressorUnit, targetUnit = null, contacts = null, sor
       // AI vs AI 攻城
       // ★ v175: 战前位置快照
       const _siegePosSnap = {};
-      [...attackers, ...defenders].forEach(u => { _siegePosSnap[u.id] = { hq: u.hq, hr: u.hr, troops: getUnitTroops(u) }; });
-      const siegeReport = resolveSiegeBattle(attackers, defenders, _defCitySiege, _defCitySiege.name);
+      [...siegeAttackers, ...defenders].forEach(u => { _siegePosSnap[u.id] = { hq: u.hq, hr: u.hr, troops: getUnitTroops(u) }; });
+      const siegeReport = resolveSiegeBattle(siegeAttackers, defenders, _defCitySiege, _defCitySiege.name);
       _battleReports.push(siegeReport);
       // push 动画队列（shouldSkip 内按迷雾判断是否真播）
       _pendingBattleAnimations.push({
         kind: 'siege', report: siegeReport,
-        attackers, defenders, posSnap: _siegePosSnap, city: _defCitySiege,
+        attackers: siegeAttackers, defenders, posSnap: _siegePosSnap, city: _defCitySiege,
       });
-      log('⚔ [AI] ' + (attackers[0]?.squads[0]?.genName||'?') + '部 攻城' + _defCitySiege.name, 'battle');
+      log('⚔ [AI] ' + (siegeAttackers[0]?.squads[0]?.genName||'?') + '部 攻城' + _defCitySiege.name, 'battle');
     }
     if(_pendingBattleConfirms.length && !_fastForward && (!namedBattle || !_currentBattleConfirm)) _showNextBattleConfirm();
     return true;
@@ -7441,6 +7442,14 @@ function issueUnitMove(unit, destCol, destRow, destLabel, attackIntent, targetUn
   if(unit.status === 'camp'){ showNotif('扎营中，请先拔营','warn'); return false; }
   if(unit.status === 'ambush'){ showNotif('埋伏中，请先解除','warn'); return false; }
   if(unit.status === 'siege'){ showNotif('围城中，请先撤围','warn'); return false; }
+  // 堆叠旗号可向城内守军传入攻击意图，水上部队仍按城市行军处理。
+  if(attackIntent && isUnitOnWater(unit)){
+    const city = G.cities[HEX_CITY[hkey(destCol, destRow)]];
+    if(city && city.fac !== 'none' && isHostile(unit.fac, city.fac)){
+      destLabel = city.id;
+      attackIntent = false;
+    }
+  }
   // ★ v133: 被围城部队不能自由移动出城（只能通过出城迎击按钮打围城方）
   if(unit.status === 'garrison'){
     const _nodeId = getUnitNodeId(unit);
@@ -7571,7 +7580,7 @@ function issueUnitMove(unit, destCol, destRow, destLabel, attackIntent, targetUn
 
 function isSiegeAssaultParticipant(unit, fid, cityId){
   const target = CITY_MAP[cityId];
-  if(!target || unit.fac !== fid || unit._retreatedThisTurn || getUnitTroops(unit) <= 0) return false;
+  if(!target || unit.fac !== fid || unit._retreatedThisTurn || isUnitOnWater(unit) || getUnitTroops(unit) <= 0) return false;
   const distance = hexDist(unit.hq, unit.hr, target.q, target.r);
   if(unit.status === 'siege') return unit.siegeTarget === cityId && distance === 1;
   return distance <= 2 && (unit.status === 'halt' || unit.status === 'garrison');
@@ -7587,7 +7596,7 @@ function launchSiegeAttack(uid){
 
   // 攻方：siege部队 + 附近己方halt/garrison部队（城市2格hex内）
   const attackers = G.units.filter(u => isSiegeAssaultParticipant(u, unit.fac, cityId));
-  if(!attackers.includes(unit) || !isHostile(unit.fac, city.fac) || isUnitOnWater(unit)){
+  if(!attackers.includes(unit) || !isHostile(unit.fac, city.fac)){
     showNotif('当前无法对该城发起攻城', 'warn');
     return;
   }

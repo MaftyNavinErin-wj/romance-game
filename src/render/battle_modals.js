@@ -904,7 +904,7 @@ async function confirmSiegeBattle(fight){
       }
     }
     // ── 玩家主动叫阵（若 AI 守方没先叫阵）──
-    if (!activeDuel && _duelChallenger) {
+    if (!activeDuel && _duelChallenger && getDuelCandidates(playerSide).some(c => c.name === _duelChallenger)) {
       const enemyCandidates = getDuelCandidates(enemySide, false);
       const enemyGensSorted = enemyCandidates
         .map(cd=>({...cd, war:(GEN_MAP[cd.name]||{war:60}).war}))

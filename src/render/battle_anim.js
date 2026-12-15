@@ -2621,12 +2621,14 @@ async function _siegeArrivalChoice(choice, modal){
   if(!modal || modal !== document.getElementById('siegeArrivalModal') ||
      (choice !== 'attack' && choice !== 'siege')) return;
   const target = _getSiegeArrivalTarget();
-  const { attackers, defenders } = modal._ctx;
+  const { defenders } = modal._ctx;
   advanceSiegeArrival(!!target);
   modal.remove();
 
   if(target && choice === 'attack'){
-    const { city } = target;
+    const { unit, city } = target;
+    const attackers = modal._ctx.attackers.filter(u => G.units.includes(u) &&
+      isSiegeAssaultParticipant(u, unit.fac, city.id));
     // ★ v102: 直接结算攻城（一层弹窗，不再走launchSiegeAttack二次确认）
     // ★ v175: 战前位置快照
     const _siegePosSnap = {};

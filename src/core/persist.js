@@ -189,6 +189,12 @@ function _deserializeG(jsonStr){
   if(G.units && G.units.length > 0){
     // 旧档的咬牙坚持可叠加且不随复供清除；只保留当前断粮的一次缓冲。
     for (const unit of G.units) {
+      if (unit.status === 'siege' && isUnitOnWater(unit)) {
+        unit.status = 'halt';
+        clearSiegeProgress(unit);
+        unit.hexPath = [];
+        unit.movePath = [];
+      }
       if (unit._noSupplyTurns > 0 && unit._extraRations > 0) unit._extraRations = 2;
       else delete unit._extraRations;
     }
