@@ -751,6 +751,7 @@ async function nextTurn(){
  * 连续推进 n 旬，期间跳过所有 sleep 和弹窗，完成后统一 renderAll
  */
 async function fastForwardTurns(n){
+  if(_marchAnimating){ showNotif('行军中，请稍候','warn'); return; }
   const gameEpoch = _claudeAIGameEpoch;
   if(_hasUnresolvedPlayerDecision()){
     showNotif('请先完成册封、俘虏处置、战前确认或战报结算','warn');

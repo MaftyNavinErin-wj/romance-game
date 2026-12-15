@@ -197,6 +197,28 @@ const staleMarch = battleCase('r87-march-old-finally', async page => {
   console.log(JSON.stringify({phase: 'old-march-isolated', newFirst, afterOld, overlaps, resumed}));
 });
 
+const fastForwardDuringMarch = battleCase('r87-march-fast-forward', async page => {
+  const id = await stage(page);
+  await page.locator(`[onclick="switchTab('stats')"]`).click();
+  await marchTo(page, id, 'xuzhou');
+  const start = await read(page, id);
+  const fast = page.locator('#btnFastForward');
+  assert.equal(await fast.isEnabled(), true);
+  await fast.click();
+  await page.waitForFunction(() => !_fastForward);
+  const blocked = await read(page, id);
+  assert.deepEqual(stable(blocked), stable(start));
+  assert.deepEqual([blocked.march, blocked.disabled], [true, true]);
+  const lastLog = await page.evaluate(() => G.logs.find(l => l.msg.includes('快进中断'))?.msg);
+  assert.equal(lastLog, undefined);
+  await page.evaluate(() => nextTurn());
+  assert.deepEqual(await read(page, id), blocked);
+  await release(page, 0);
+  const settled = await read(page, id);
+  assert.deepEqual([settled.march, settled.disabled], [false, false]);
+  console.log(JSON.stringify({phase: 'fast-forward-during-march', start, blocked, settled, lastLog}));
+});
+
 const staleAmbush = battleCase('r87-march-old-ambush', async page => {
   const id = await stage(page);
   const foe = await page.evaluate(id => {
@@ -251,7 +273,7 @@ const staleAmbush = battleCase('r87-march-old-ambush', async page => {
     enemyBefore, enemyAfter, report, old, rewarded}));
 });
 async function run(launch) {
-  for (const audit of [saveDuringMarch, staleMarch, staleAmbush]) await audit(launch);
+  for (const audit of [saveDuringMarch, staleMarch, fastForwardDuringMarch, staleAmbush]) await audit(launch);
 }
 
 module.exports = {run};
