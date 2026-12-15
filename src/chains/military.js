@@ -4670,6 +4670,11 @@ function calcRaidChance(attackers, defenders){
   return chance;
 }
 
+function getRaidMoralePenalty(defenders) {
+  const leader = defenders[0]?.squads[0]?.genName;
+  return GEN_TAGS[leader]?.temperament === 'steady' ? 25 : 30;
+}
+
 function getCampDefenseEffects(attackers) {
   const fireCamp = attackers.some(u => u.squads.some(sq => sq.genName === '陆逊'));
   return fireCamp ? { defenseMultiplier: 1, moralePenalty: 5 } : { defenseMultiplier: 1.10, moralePenalty: 0 };
@@ -4679,7 +4684,7 @@ function getCampDefenseEffects(attackers) {
  * 营寨战结算
  * mode: 'assault'（强攻）| 'raid'（劫营夜袭）
  * 强攻：守方战力×1.10，走完整野战流程
- * 劫营：成功→守方士气-30、战力加成失效，攻方先手×1.10；失败→攻方士气-20、战力×0.80，强制撤退
+ * 劫营：成功→守方士气-30（沉稳主将-25）、战力加成失效，攻方先手×1.10；失败→攻方士气-20、战力×0.80，强制撤退
  */
 function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack){
   const atkFac = attackers[0].fac;
@@ -4720,12 +4725,9 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
     const raidSuccess = raidRoll < raidChance;
 
     if(raidSuccess){
-      // 劫营成功：守方士气-30（每squad），攻方先手加成×1.10
-      // TEMPERAMENT: steady(守方主将) → 士气惩罚-5
-      const _raidDefTemper = (GEN_TAGS[defenders[0]?.squads[0]?.genName]||{}).temperament;
-      const _raidMoralePen = _raidDefTemper === 'steady' ? 25 : 30;
+      const raidMoralePenalty = getRaidMoralePenalty(defenders);
       defenders.forEach(u => u.squads.forEach(sq => {
-        sq.morale = Math.max(10, sq.morale - _raidMoralePen);
+        sq.morale = Math.max(10, sq.morale - raidMoralePenalty);
       }));
       const campTerrain1 = attackers[0] ? getTerrainAt(attackers[0].hq||0, attackers[0].hr||0) : 'plain';
       const raidBonus = 1.10;
@@ -4768,7 +4770,7 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
 
       clearFireDebuff(defenders);
       return {
-        type: 'camp', mode: 'raid', raidSuccess: true, raidBonus,
+        type: 'camp', mode: 'raid', raidSuccess: true, raidBonus, raidMoralePenalty,
         captureReports: battleReport.captureReports, deathReports: battleReport.deathReports,
         raidChancePct: Math.round(raidChance * 100),
         atkFac, defFac, atkNames, defNames, node: nodeLabel,

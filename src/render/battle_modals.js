@@ -425,7 +425,7 @@ function _showCampBattleConfirm(attackers, defenders, nodeLabel){
     '<div style="font-size:10px;color:rgba(44,36,22,.7);font-weight:700;margin-bottom:8px">🏕 营寨战策略选择</div>' +
     '<div style="font-size:9px;color:rgba(44,36,22,.55);line-height:1.9">' +
     '<span style="color:#8a7030">【强攻】</span> 正面强攻营寨。' + defenseText + '。可叫阵单挑，可撤退。守方叫阵胜利士气额外+30。<br>' +
-    '<span style="color:#c03030">【劫营】</span> 趁夜奇袭，成功率' + Math.round(raidChance*100) + '%（取决于智力差与武力）。成功：守方士气-30、战力加成失效，我方先手×1.10；失败：我方士气-20、无法交战。' +
+    '<span style="color:#c03030">【劫营】</span> 趁夜奇袭，成功率' + Math.round(raidChance*100) + '%（取决于智力差与武力）。成功：守方士气-' + getRaidMoralePenalty(defenders) + '（最低10）、战力加成失效，我方先手×1.10；失败：我方士气-20、无法交战。' +
     '</div></div>';
   document.getElementById('bcRetreatHint').before(campInfo);
 
@@ -1616,6 +1616,7 @@ function showNextBattleReport(){
       </div>`;
   } else if(r.type==='camp'){
     const isCampRaid = r.mode === 'raid';
+    const raidPenalty = r.raidMoralePenalty == null ? '士气下降' : '士气-' + r.raidMoralePenalty;
     const modeLabel = isCampRaid ? '劫营夜袭' : '强攻营寨';
     document.getElementById('brTitle').textContent = '🏕 营寨战（' + modeLabel + '）· ' + r.node;
 
@@ -1669,7 +1670,7 @@ function showNextBattleReport(){
         : '';
       const campTag = isCampRaid
         ? '<div class="br-result-row"><span>劫营判定</span><b style="color:#1a7a3a">✅ 奇袭得手（成功率' + r.raidChancePct + '%）</b></div>' +
-          '<div class="br-result-row"><span>守方惩罚</span><b style="color:#c03030">士气-30，战力加成失效</b></div>' +
+          '<div class="br-result-row"><span>守方惩罚</span><b style="color:#c03030">' + raidPenalty + '，战力加成失效</b></div>' +
           '<div class="br-result-row"><span>攻方先手</span><b style="color:#1a7a3a">×' + r.raidBonus.toFixed(2) + ' 加成</b></div>' +
           fireRowCamp
         : (r.campEffects ? '<div class="br-result-row"><span>强攻营寨</span><b style="color:#1a8a45">' +
@@ -1697,7 +1698,7 @@ function showNextBattleReport(){
         '<div class="br-narrative">' +
         (isCampRaid
           ? ('<span style="color:' + facCol(r.atkFac) + '">' + r.atkNames + '</span>劫营夜袭得手，' +
-            '<span style="color:' + facCol(r.defFac) + '">' + r.defNames + '</span>营中士卒大乱（士气-30）。' +
+            '<span style="color:' + facCol(r.defFac) + '">' + r.defNames + '</span>营中士卒大乱（' + raidPenalty + '）。' +
             (r.atkWins
               ? '攻方借乱一举攻破营垒，歼敌' + fmt(loseLost3) + '人，自损' + fmt(winLost3) + '人。'
               : '然守方主将力挽颓势，奋勇反击，将攻方逐出营外，自损' + fmt(loseLost3) + '人。'))
