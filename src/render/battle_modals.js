@@ -1262,6 +1262,9 @@ async function confirmBattle(fight){
   if(!_currentBattleConfirm) return;
   const { playerSide, enemySide, nodeLabel, _aiPreDuel: aiPreDuel, playerIsAttacker: pIsAtk, siegeInterdict } = _currentBattleConfirm;
   const contact = _currentBattleConfirm.namedBattle || _currentBattleConfirm.fieldContact;
+  const rr = G._pendingRetreatResult?.retreatResult || 'partial';
+  const retreatDestinations = !fight && planRetreats(playerSide, enemySide, rr);
+  if(!fight && !retreatDestinations) fight = true;
 
   if(fight){
     // 叫阵先改士气、后播前奏。保留待确认锁直到可以同步结算整场。
@@ -1395,7 +1398,6 @@ async function confirmBattle(fight){
   } else {
     _currentBattleConfirm = null;
     _duelChallenger = null;
-    const rr = G._pendingRetreatResult?.retreatResult || 'partial';
     // ★ v133: 标记围城方（doRetreat会清除siege状态，需要提前记录）
     playerSide.forEach(u => {
       if(u.status === 'siege'){
@@ -1408,7 +1410,7 @@ async function confirmBattle(fight){
       const cityId = getUnitNodeId(unit);
       return G.cities[cityId]?.fac === unit.fac ? { unit, cityId } : null;
     }).filter(Boolean);
-    doRetreat(playerSide, enemySide, rr);
+    doRetreat(playerSide, enemySide, rr, { destinations: retreatDestinations });
     // ★ v133: 围城方撤退后，确保脱离城市范围（防止无限围→撤退→再围exploit）
     playerSide.forEach(u => {
       if(u._wasSiegeBeforeRetreat){
@@ -1424,8 +1426,9 @@ async function confirmBattle(fight){
             const nbs = hexNeighbors(u.hq, u.hr);
             const best = nbs
               .filter(nb => {
-                const t = HEX_TERRAIN[hkey(nb.col, nb.row)];
+                const key = hkey(nb.col, nb.row), t = HEX_TERRAIN[key];
                 if(!t || t==='impassable' || t==='water' || t==='deep_water' || t==='coastal_water') return false;
+                if(isHostileRetreatCity(u.fac, G.cities[HEX_CITY[key]], enemySide)) return false;
                 if(G.units.some(ou => ou.id!==u.id && ou.hq===nb.col && ou.hr===nb.row)) return false;
                 return true;
               })

@@ -5568,6 +5568,7 @@ function calcRetreatResult(fleeSide, chaseSide, lead = fleeSide[0]){
   if(roll < pFull)                retreatResult = 'full';
   else if(roll < pFull + pPartial) retreatResult = 'partial';
   else                             retreatResult = 'failed';
+  if(retreatResult !== 'failed' && !planRetreats(fleeSide, chaseSide, retreatResult)) retreatResult = 'failed';
 
   return { canRetreat: retreatResult !== 'failed', retreatResult };
 }
@@ -5616,13 +5617,70 @@ function calcPursuitLoss(fleeSide, chaseSide){
   return loss;
 }
 
+function isHostileRetreatCity(fac, city, enemies){
+  const owner = city?.fac;
+  return owner && owner !== fac && owner !== 'none' &&
+    (isHostile(fac, owner) || enemies.some(u => u.fac === owner));
+}
+
+function findRetreatDestination(u, chasers, retreatResult, destinations, breakout = u._breakoutRetreat){
+  const enemyCenter = chasers.length ? {
+    col: Math.round(chasers.reduce((s,e) => s+(e.hq||0), 0) / chasers.length),
+    row: Math.round(chasers.reduce((s,e) => s+(e.hr||0), 0) / chasers.length)
+  } : null;
+  const fullAP = u._apRemaining === undefined ? 0 : calcUnitAP(u);
+  const bonusSteps = fullAP > 0 ? Math.floor(u._apRemaining / fullAP * 2) : 0;
+  const steps = retreatResult === 'full' ? 2 + bonusSteps : 1 + Math.floor(bonusSteps / 2);
+  let destination = null;
+  for(let step = 0; step < steps; step++){
+    const col = destination?.col ?? u.hq, row = destination?.row ?? u.hr;
+    const onWater = isWaterHex(col, row);
+    let best = null, bestDist = -1, fallback = null, fallbackDist = -1;
+    for(const nb of hexNeighbors(col, row)){
+      // 下一步无路时停在已经抵达的安全格。
+      if(nb.col === u.hq && nb.row === u.hr) continue;
+      const key = hkey(nb.col, nb.row), terrain = HEX_TERRAIN[key];
+      if(terrain === 'impassable' || terrain === 'deep_water' || terrain === 'coastal_water') continue;
+      const city = G.cities[HEX_CITY[key]];
+      if(isHostileRetreatCity(u.fac, city, chasers)) continue;
+      if(G.units.some(other => {
+        if(other.id === u.id) return false;
+        const planned = destinations?.get(other);
+        if((planned?.col ?? other.hq) !== nb.col || (planned?.row ?? other.hr) !== nb.row) return false;
+        if(!breakout && city?.fac !== u.fac) return true;
+        return other.fac !== u.fac && (chasers.includes(other) || isHostile(u.fac, other.fac));
+      })) continue;
+      const dist = enemyCenter ? hexDist(nb.col, nb.row, enemyCenter.col, enemyCenter.row) : 0;
+      if(onWater === WATER_TERRAINS.has(terrain)){
+        if(dist > bestDist){ best = nb; bestDist = dist; }
+      } else if(dist > fallbackDist){
+        fallback = nb; fallbackDist = dist;
+      }
+    }
+    if(!best) return fallback || destination;
+    destination = best;
+  }
+  return destination;
+}
+
+// 战前全队必须有退路。按结算顺序预留落点，避免两队争用同一野外格。
+function planRetreats(units, chasers, result, breakout){
+  const destinations = new Map();
+  for(const u of units){
+    const destination = findRetreatDestination(u, chasers, result, destinations, breakout);
+    if(!destination) return null;
+    destinations.set(u, destination);
+  }
+  return destinations;
+}
+
 /**
  * 撤退执行（重写）
  * @param {Array} units - 撤退方部队
  * @param {Array} chasers - 追击方部队（用于方向计算和追击）
  * @param {string} retreatResult - 'full'|'partial'|'failed'
  */
-function doRetreat(units, chasers, retreatResult, { advance = true } = {}){
+function doRetreat(units, chasers, retreatResult, { advance = true, destinations } = {}){
   // 兼容旧调用（无chasers参数时按旧逻辑处理）
   if(!chasers || !retreatResult){
     retreatResult = retreatResult || 'partial';
@@ -5642,89 +5700,10 @@ function doRetreat(units, chasers, retreatResult, { advance = true } = {}){
       return;
     }
 
-    // 计算撤退方向：远离追击方
-    const enemyCenter = chasers.length ? {
-      col: Math.round(chasers.reduce((s,e) => s+(e.hq||0), 0) / chasers.length),
-      row: Math.round(chasers.reduce((s,e) => s+(e.hr||0), 0) / chasers.length)
-    } : null;
-
-    // ★ v99: 撤退距离受AP余量影响——体力充沛跑得更远
-    let bonusSteps = 0;
-    if(u._apRemaining !== undefined){
-      const fullAP = calcUnitAP(u);
-      const freshness = fullAP > 0 ? u._apRemaining / fullAP : 0;
-      bonusSteps = Math.floor(freshness * 2);
-    }
-    const baseSteps = retreatResult === 'full' ? 2 : 1;
-    const steps = baseSteps + (retreatResult === 'full' ? bonusSteps : Math.floor(bonusSteps / 2));
-    for(let step = 0; step < steps; step++){
-      const nbs = hexNeighbors(u.hq, u.hr);
-      const _retOnWater = isWaterHex(u.hq, u.hr); // ★ v138: 每步判断
-      let bestNb = null, bestDist = -1;
-      let landFallback = null, landFallbackDist = -1; // ★ v138: 水上退无路时上岸fallback
-      for(const nb of nbs){
-        const t = HEX_TERRAIN[hkey(nb.col, nb.row)];
-        if(t === 'impassable' || t === 'deep_water' || t === 'coastal_water') continue;
-        // ★ v102: 排斥所有部队（不只是敌军），防止撤退堆叠
-        // ★ v162fix: 突围撤退豁免堆叠检测（拼死冲出）
-        const nbCityId = HEX_CITY[hkey(nb.col, nb.row)];
-        const isOwnCity = nbCityId && G.cities[nbCityId] && G.cities[nbCityId].fac === u.fac;
-        if(!u._breakoutRetreat && !isOwnCity && G.units.some(ou => ou.id !== u.id && ou.hq === nb.col && ou.hr === nb.row)) continue;
-        const dist = enemyCenter ? hexDist(nb.col, nb.row, enemyCenter.col, enemyCenter.row) : 0;
-        const nbIsWater = WATER_TERRAINS.has(t);
-        if(_retOnWater) {
-          // 水上撤退：优先走水路
-          if(nbIsWater) { if(dist > bestDist){ bestDist = dist; bestNb = nb; } }
-          else { if(dist > landFallbackDist){ landFallbackDist = dist; landFallback = nb; } }
-        } else if(u._breakoutRetreat) {
-          // ★ v162fix: 突围撤退——陆地优先，水路也可接受
-          if(!nbIsWater) { if(dist > bestDist){ bestDist = dist; bestNb = nb; } }
-          else { if(dist > landFallbackDist){ landFallbackDist = dist; landFallback = nb; } }
-        } else {
-          // 陆上撤退：不走水路
-          if(!nbIsWater && dist > bestDist){ bestDist = dist; bestNb = nb; }
-        }
-      }
-      if(bestNb){
-        u.hq = bestNb.col; u.hr = bestNb.row;
-      } else if((_retOnWater || u._breakoutRetreat) && landFallback) {
-        // ★ v138: 水上退无路→上岸 / v162fix: 突围陆地退无路→入水
-        u.hq = landFallback.col; u.hr = landFallback.row;
-        break;
-      } else if(!_retOnWater) {
-        // ★ v146: 陆上退无路（周围全是水域/部队）→ 尝试任意可通行邻居（含水路）作为最终退路
-        let anyFallback = null, anyFallbackDist = -1;
-        for(const nb of nbs){
-          const t = HEX_TERRAIN[hkey(nb.col, nb.row)];
-          if(t === 'impassable' || t === 'deep_water' || t === 'coastal_water') continue;
-          const nbCityId = HEX_CITY[hkey(nb.col, nb.row)];
-          const isOwnCity = nbCityId && G.cities[nbCityId] && G.cities[nbCityId].fac === u.fac;
-          if(!isOwnCity && G.units.some(ou => ou.id !== u.id && ou.hq === nb.col && ou.hr === nb.row)) continue;
-          // 排除敌城hex（不能退回敌城里）
-          if(nbCityId && G.cities[nbCityId] && G.cities[nbCityId].fac !== u.fac && isHostile(u.fac, G.cities[nbCityId].fac)) continue;
-          const dist = enemyCenter ? hexDist(nb.col, nb.row, enemyCenter.col, enemyCenter.row) : 0;
-          if(dist > anyFallbackDist){ anyFallbackDist = dist; anyFallback = nb; }
-        }
-        if(anyFallback){
-          u.hq = anyFallback.col; u.hr = anyFallback.row;
-          break; // 紧急退路，停止继续移动
-        } else if(u._breakoutRetreat) {
-          // ★ v162fix: 突围最终退路——忽略堆叠限制，允许水路，只排除impassable和敌城
-          let lastResort = null, lastResortDist = -1;
-          for(const nb of nbs){
-            const t = HEX_TERRAIN[hkey(nb.col, nb.row)];
-            if(t === 'impassable' || t === 'deep_water' || t === 'coastal_water') continue;
-            const nbCityId2 = HEX_CITY[hkey(nb.col, nb.row)];
-            if(nbCityId2 && G.cities[nbCityId2] && G.cities[nbCityId2].fac !== u.fac && isHostile(u.fac, G.cities[nbCityId2].fac)) continue;
-            const dist = enemyCenter ? hexDist(nb.col, nb.row, enemyCenter.col, enemyCenter.row) : 0;
-            if(dist > lastResortDist){ lastResortDist = dist; lastResort = nb; }
-          }
-          if(lastResort){
-            u.hq = lastResort.col; u.hr = lastResort.row;
-            break;
-          } else break;
-        } else break; // 真的无路可退
-      } else break; // 无路可退
+    const destination = destinations ? destinations.get(u) : findRetreatDestination(u, chasers, retreatResult);
+    if(destination){
+      u.hq = destination.col;
+      u.hr = destination.row;
     }
 
     // 追击损失（部分脱离）
@@ -5756,7 +5735,7 @@ function doRetreat(units, chasers, retreatResult, { advance = true } = {}){
     }
 
     // 记录第一个撤退者的原位置（供胜方前进用）
-    if(!_retreatOrigPos) _retreatOrigPos = { col: origCol, row: origRow };
+    if(!_retreatOrigPos && (destination || getUnitTroops(u) <= 0)) _retreatOrigPos = { col: origCol, row: origRow };
 
     u.hexPath = [];
     u.movePath = [];
@@ -5775,11 +5754,10 @@ function doRetreat(units, chasers, retreatResult, { advance = true } = {}){
       if(origTerrain && origTerrain !== 'impassable' && origTerrain !== 'deep_water' && origTerrain !== 'coastal_water'){
         const origCityId = HEX_CITY[origKey];
         const origCity = origCityId ? G.cities[origCityId] : null;
-        const isHostileCity = origCity && origCity.fac !== chaser.fac && origCity.fac !== 'none' && isHostile(chaser.fac, origCity.fac);
         // 堆叠检查：目标hex不能有其他部队（己方城市hex除外）
         const isOwnCity = origCity && origCity.fac === chaser.fac;
         const hasUnit = G.units.some(ou => ou.id !== chaser.id && ou.hq === oc && ou.hr === or);
-        if(!isHostileCity && (!hasUnit || isOwnCity)){
+        if(!isHostileRetreatCity(chaser.fac, origCity, units) && (!hasUnit || isOwnCity)){
           chaser.hq = oc; chaser.hr = or;
           // 野战追击仍在原城陆地邻格才可继续围城，不能隔格削减城防。
           // 破城突围过程中，攻方已进目标城，留给攻城结算统一入城和清 AP。
@@ -6196,9 +6174,9 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
     const breakoutReports = [];
     cityDefUnits.forEach(u => {
       const chance = calcBreakoutChance(u);
-      const success = Math.random() < chance;
+      const destinations = Math.random() < chance && planRetreats([u], attackers, 'full', true);
       const gname = u.squads[0]?.genName || '?';
-      if(success){
+      if(destinations){
         // 突围成功：损失25%~40%兵力后撤退
         const lossRate = 0.25 + Math.random() * 0.15;
         u.squads.forEach(sq => { sq.troops = Math.max(0, Math.floor(sq.troops * (1 - lossRate))); });
@@ -6208,9 +6186,7 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
           if(G.selUnitId === u.id) G.selUnitId = null;
           return;
         }
-        u._breakoutRetreat = true; // ★ v162fix: 标记突围撤退，放宽退路规则
-        doRetreat([u], attackers, 'full'); // ★ v162fix: 传入围城方为chasers，full=不受追击额外损失
-        delete u._breakoutRetreat;
+        doRetreat([u], attackers, 'full', { destinations });
         // 战斗中已被俘的将领不能同时记为本人突围，残部仍按原判定撤退。
         const captured = _alreadyCaptured.has(gname);
         const subject = captured ? gname + '部残兵' : gname;
@@ -7041,12 +7017,12 @@ function _doRetreat2Hex(unit, enemies){
     const nbs = hexNeighbors(unit.hq, unit.hr);
     let bestNb = null, bestDist = -1;
     for(const nb of nbs){
-      const t = HEX_TERRAIN[hkey(nb.col, nb.row)];
+      const key = hkey(nb.col, nb.row), t = HEX_TERRAIN[key];
       if(t === 'impassable' || t === 'water' || t === 'deep_water' || t === 'coastal_water') continue;
+      const city = G.cities[HEX_CITY[key]];
+      if(isHostileRetreatCity(unit.fac, city, enemies)) continue;
       // ★ v102: 排斥所有部队，防止撤退堆叠（己方城市hex除外）
-      const nbCityId = HEX_CITY[hkey(nb.col, nb.row)];
-      const isOwnCity = nbCityId && G.cities[nbCityId] && G.cities[nbCityId].fac === unit.fac;
-      if(!isOwnCity && G.units.some(ou => ou.id !== unit.id && ou.hq === nb.col && ou.hr === nb.row)) continue;
+      if(city?.fac !== unit.fac && G.units.some(ou => ou.id !== unit.id && ou.hq === nb.col && ou.hr === nb.row)) continue;
       // 优先远离敌方
       const dist = enemyCenter ? hexDist(nb.col, nb.row, enemyCenter.col, enemyCenter.row) : 0;
       if(dist > bestDist){ bestDist = dist; bestNb = nb; }
@@ -7163,16 +7139,17 @@ function _resolveBattleEngagement(attackers, defenders, nodeLabel, activeDuel, n
   // 共同抗敌加成：攻方打击了第三方的共同敌人，双方友好度+1
   applyCommonEnemyDiploBonus(atkFac0, defFac, 1);
   const defRetResult = calcRetreatResult(defenders, attackers, namedBattle?.target);
-  const defRetreated = defRetResult.canRetreat && defenders.every(u=>u.fac!==G.playerFac);
+  const retreatDestinations = defRetResult.canRetreat && defenders.every(u=>u.fac!==G.playerFac) &&
+    planRetreats(defenders, attackers, defRetResult.retreatResult);
 
   // 推断交战地形（取攻方当前位置）
   const _defOnWater = isNavalEngagement(defenders, namedBattle);
   const battleTerrain = fieldBattleTerrain(attackers, namedBattle, _defOnWater);
 
   let report;
-  if(defRetreated){
+  if(retreatDestinations){
     const besiegers = defenders.filter(u => u.status === 'siege');
-    doRetreat(defenders, attackers, defRetResult.retreatResult);
+    doRetreat(defenders, attackers, defRetResult.retreatResult, { destinations: retreatDestinations });
     besiegers.forEach(u => { if(u.status !== 'siege') clearSiegeProgress(u); });
     // doRetreat内部处理追击损失+撤退方向+胜方前进
     report = {
