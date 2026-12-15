@@ -20,7 +20,7 @@ function driverHash(round='r76'){
 module.exports = {driverHash};
 
 async function run(){
-  const round=process.argv[2]==='--round78'?'r78':'r76';
+  const round=({'--round78':'r78','--round78b':'r78b'})[process.argv[2]] || 'r76';
   const manifest=manifestFor(round);
   assert(process.permission && !process.permission.has('child') && !process.permission.has('fs.write','src'));
   require('node:net').Socket.prototype.connect=()=>{throw Error('Offline capture');};
@@ -33,7 +33,7 @@ async function run(){
   const labels = fs.readFileSync(manifest,'utf8').trim().split(/\r?\n/);
   const cases = selectCases(options(labels.flatMap(s=>['--include',s])));
   assert.deepEqual(cases.map(t=>t.label).sort(),[...labels].sort());
-  const [start=0,end=labels.length] = process.argv.slice(round==='r78'?3:2).map(Number);
+  const [start=0,end=labels.length] = process.argv.slice(round==='r76'?2:3).map(Number);
   assert(Number.isInteger(start) && Number.isInteger(end) && start>=0 && start<end && end<=labels.length);
   const meta = {environment:'local-dom',driver:driverHash(round),fingerprint:versionFingerprint()};
   const scripts=readEntryScripts(), points=[], sources=new Map();

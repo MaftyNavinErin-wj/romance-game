@@ -3,8 +3,8 @@
 const assert = require('node:assert/strict');
 const { launchGame, start214ShuDirect } = require('../../visual_common');
 
-(async () => {
-  const { browser, page } = await launchGame('camp-relief');
+async function run(launch=launchGame) {
+  const { browser, page } = await launch('camp-relief');
   try {
     await start214ShuDirect(page);
     const results = await page.evaluate(() => {
@@ -72,4 +72,6 @@ const { launchGame, start214ShuDirect } = require('../../visual_common');
   } finally {
     await browser.close();
   }
-})().catch(error => { console.error(error); process.exitCode = 1; });
+}
+module.exports = { run };
+if (require.main === module) run().catch(error => { console.error(error); process.exitCode = 1; });

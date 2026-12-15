@@ -177,4 +177,5 @@ const run = battleCase('r48-siege-queued-support', async page => {
   }
 });
 
-run(launch).catch(error => { console.error(error); process.exitCode = 1; });
+module.exports = { run };
+if (require.main === module) run(launch).catch(error => { console.error(error); process.exitCode = 1; });
