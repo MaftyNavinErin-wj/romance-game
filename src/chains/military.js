@@ -6140,6 +6140,12 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
         // 突围成功：损失25%~40%兵力后撤退
         const lossRate = 0.25 + Math.random() * 0.15;
         u.squads.forEach(sq => { sq.troops = Math.max(0, Math.floor(sq.troops * (1 - lossRate))); });
+        // 攻城战损或突围扣损均可能使守军归零，空队不能撤退。
+        if(getUnitTroops(u) <= 0){
+          G.units = G.units.filter(x => x.id !== u.id);
+          if(G.selUnitId === u.id) G.selUnitId = null;
+          return;
+        }
         u._breakoutRetreat = true; // ★ v162fix: 标记突围撤退，放宽退路规则
         doRetreat([u], attackers, 'full'); // ★ v162fix: 传入围城方为chasers，full=不受追击额外损失
         delete u._breakoutRetreat;
