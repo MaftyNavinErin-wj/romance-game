@@ -1,0 +1,16 @@
+tests/audit/full/r114-unit-sequence.cjs
+tests/audit/full/r115-arrival.cjs
+tests/audit/full/r27-legacy-defaults.cjs
+tests/audit/full/r27-legacy-identity.cjs
+tests/audit/full/r27-county-migration.cjs
+tests/audit/full/r27-pending-recruit-restore.cjs
+tests/audit/full/r27-fast-forward-load.cjs
+tests/audit/full/r28-events-riot-and-legacy.cjs
+tests/audit/full/r105-hidden.cjs
+tests/audit/full/r103-owner.cjs
+tests/audit/full/r97-defense.cjs
+tests/audit/full/r104-aftermath.cjs
+tests/audit/full/r106-shore.cjs
+tests/audit/full/r109-nearby.cjs
+tests/audit/full/r100-events.cjs
+tests/audit/full/r110-endpoints.cjs
