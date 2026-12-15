@@ -1109,16 +1109,8 @@ function aiDefendResponse(fid) {
   G.units.filter(u => u.fac === fid && u._aiRole === 'defend').forEach(unit => {
     const targetId = unit._aiTarget;
     const targetCity = G.cities[targetId];
-    // 城丢了 → idle
-    if (!targetCity || targetCity.fac !== fid) {
-      unit._aiRole = 'idle';
-      unit._aiTarget = null;
-      return;
-    }
-    // 检查目标城领土内是否还有威胁（★ v146: 领土范围替代6hex固定圈）
-    const cdef = CITY_MAP[targetId];
-    if (!cdef) { unit._aiRole = 'idle'; unit._aiTarget = null; return; }
-    const threatNearby = G.units.some(eu => {
+    // 失城和威胁消失走同一撤令路径，避免旧援防路线变成攻城令。
+    const threatNearby = targetCity?.fac === fid && CITY_MAP[targetId] && G.units.some(eu => {
       if(eu.fac === fid || !isHostile(fid, eu.fac) || getUnitTroops(eu) <= 0) return false;
       if(!_aiIsVisibleToFac(eu, fid, aiFog)) return false;
       const ek = hkey(eu.hq ?? 0, eu.hr ?? 0);
@@ -1130,9 +1122,10 @@ function aiDefendResponse(fid) {
       unit._aiRole = 'idle';
       unit._aiTarget = null;
       delete unit._aiAmbushTarget;
-      // 如果在行军中，停下来
-      if (unit.status === 'march' && unit.hexPath?.length) {
-        unit.status = 'halt';
+      // 途经己城的部队保持驻城，下一旬不再接续已撤销的路线。
+      if (unit.status === 'march' || unit._transitCity) {
+        if (unit.status === 'march') unit.status = 'halt';
+        delete unit._transitCity;
         unit.hexPath = [];
         unit.movePath = [];
       }
