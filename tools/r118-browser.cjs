@@ -125,8 +125,10 @@ const handoff=['r72-sortie-button','r72-shore','r72-billet','r72-last-guard','r7
   'r73-city-event-ownership','r73-event-roster','r73-ceremony-validity','r73-scholar','r73-gentry-vacancy',
   'r74-empty-defenders','r76-defense-awards','r76-contact-guards','r43-terrain-reinforcement',
   'r119-raid-morale','r120-camp-pursuit'];
+const rulings=['r128-city','r128-retreat','r128-ambush','r128-shore','r128-march',
+  'r128-stock','r128-heir','r128-reports'];
 function batch(mode,scope){
-  assert.ok(scope===undefined||scope==='--handoff');
+  assert.ok(scope===undefined||scope==='--handoff'||scope==='--rulings');
   assert.ok(['--run','--plan'].includes(mode),'Expected --plan or --run');
   for(const [pathname,body] of files){
     const response=localResponse(new URL(origin+pathname));
@@ -139,14 +141,14 @@ function batch(mode,scope){
   for(const map of maps)assert.equal(localResponse(new URL(origin+'/'+map)).contentType,'image/png');
   assert.equal(localResponse(new URL(origin+'/docs/PLAN.md')),null);
   assert.equal(localResponse(new URL('https://fonts.googleapis.com/css2')).body,'');
-  const list=scope==='--handoff'?handoff:[...layout,...interaction,...exportsOnly];
+  const list=scope==='--rulings'?rulings:scope==='--handoff'?handoff:[...layout,...interaction,...exportsOnly];
   assert.equal(new Set(list).size,list.length);
   const entries=list.map(name=>{
     const file='./tests/audit/full/'+name+'.cjs';
     const src=fs.readFileSync(path.join(root,file),'utf8');
     new (require('node:vm').Script)(src,{filename:file});
-    if(scope==='--handoff'||exportsOnly.includes(name)) assert.equal(typeof require(path.join(root,file)).run,'function');
-    console.log(scope==='--handoff'||exportsOnly.includes(name)?'export':'cli',file);
+    if(scope||exportsOnly.includes(name)) assert.equal(typeof require(path.join(root,file)).run,'function');
+    console.log(scope||exportsOnly.includes(name)?'export':'cli',file);
     return {name,file};
   });
   console.log('PLAN',entries.length,'suites,',scriptCount,'scripts,',styles.length,'stylesheet,',maps.length,'maps');
@@ -157,7 +159,7 @@ function batch(mode,scope){
   console.log('OUTPUT',out);
   const results=[];
   for(const {name,file} of entries){
-    const args=scope==='--handoff'||exportsOnly.includes(name)?
+    const args=scope||exportsOnly.includes(name)?
       ['-e',"require('"+file+"').run(require('./tests/visual_common').launchGame).catch(e=>{console.error(e);process.exitCode=1})"]:
       [file];
     const result=require('node:child_process').spawnSync(process.execPath,['-r',__filename,...args],
