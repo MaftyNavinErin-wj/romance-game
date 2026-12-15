@@ -6381,6 +6381,15 @@ function _prepareBattleEngagement(aggressorUnit, targetUnit = null, contacts = n
 
 function refreshBattleConfirm(conf) {
   // An earlier battle in this turn may remove or move some of the armies that were queued.
+  if(conf.ambushBattle){
+    const [ambusher] = conf.playerSide;
+    const [victim] = conf.enemySide;
+    return G.units.includes(ambusher) && G.units.includes(victim)
+      && getUnitTroops(ambusher) > 0 && getUnitTroops(victim) > 0
+      && ambusher.status === 'ambush' && victim.status !== 'ambush'
+      && ambusher.fac !== victim.fac && isHostile(ambusher.fac, victim.fac)
+      && unitsContact(victim, ambusher);
+  }
   if(conf.fieldContact || conf.fieldAggressor){
     const attacker = conf.fieldAggressor || conf.fieldContact.attacker;
     const target = conf.fieldContact?.target;
