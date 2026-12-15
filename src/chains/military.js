@@ -4041,7 +4041,8 @@ function processMuster() {
       const prev = sq._mustered || 0;
       const added = Math.min(rate, sq._musterTarget - prev);
       sq._mustered = prev + added;
-      sq.troops = sq._mustered;
+      // 累计集结人数只决定批次进度。已到兵员的战损由补员结算。
+      sq.troops += added;
     });
 
     if (anyMustering && unit.fac === G.playerFac) {
@@ -4049,7 +4050,7 @@ function processMuster() {
       const allDone = unit.squads.every(sq => !sq._musterTarget || (sq._mustered || 0) >= sq._musterTarget);
       if (allDone) {
         const name = unit.squads[0]?.genName || '?';
-        log(`🔔 ${name}部集结完毕，满编可战`, 'event');
+        log(`🔔 ${name}部集结完毕`, 'event');
         showNotif(`${name}部集结完毕！`, 'info');
         // 清理所有集结标记
         unit.squads.forEach(sq => { sq._musterTarget = null; sq._mustered = null; });
