@@ -1,0 +1,3 @@
+tests/audit/full/r106-shore.cjs
+tests/audit/full/r107-blocked.cjs
+tests/audit/full/r108-priority.cjs
