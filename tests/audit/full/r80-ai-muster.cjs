@@ -90,11 +90,30 @@ async function run(launch) {
         }
         return { ...order, expected, spent: delta(order), newSquads };
       }
+      function fallback(bound) {
+        reset();
+        const hold = roster.slice(1,4).map(g => army(g,elite,1000));
+        const enemy = army(roster[4],'light',6000);
+        enemy.fac='wei';
+        enemy.squads[0].genName='张辽';
+        Object.assign(hold[0], {_aiRole:'defend',_aiTarget:city.id});
+        G.units = [...hold, enemy];
+        fac._aiPlan.targets = [{cityId:'xuchang'}];
+        const entry = (type, level, genName=null) => ({
+          type, level, genName, troops:1000, maxTroops:1000, readyTurn:G.turn, billetTurn:G.turn,
+        });
+        city.billetPool = [entry(elite,10,roster[0].name),
+          entry('archer',1,bound ? roster[4].name : null), entry('light',3,bound ? roster[0].name : null),
+          {...entry('light',4), readyTurn:G.turn+1}];
+        const order = attempt(aiDoRecruit);
+        return [order.after.active.at(-1).type, order.after.billet.map(e=>e.type)];
+      }
       const freshCases = {
         accepted: fresh(), baseGold: fresh('base-gold'), eliteGold: fresh('elite-gold'), iron: fresh('iron'),
       };
 
-      return { redeploy: { room: redeploy(2), full: redeploy(3), generic: redeploy(2, false) }, freshCases };
+      return { redeploy: { room: redeploy(2), full: redeploy(3), generic: redeploy(2, false) },
+        freshCases, fallback:[fallback(true),fallback(false)] };
     });
     const isElite = squad => squad.type === 'danyang';
     const { room, full, generic } = result.redeploy;
@@ -122,6 +141,7 @@ async function run(launch) {
     assert.equal(accepted.after.recruited, true);
 
     assert.deepEqual(full.after, full.before);
+    for (const order of result.fallback) assert.deepEqual(order, ['light',['danyang','archer','light']]);
   } finally {
     await browser.close();
   }
