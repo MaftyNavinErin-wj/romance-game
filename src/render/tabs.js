@@ -998,7 +998,7 @@ function renderDipTab(c){
   // 外交面板始终显示玩家自己势力，不跟随 selFac
   const fid = G.playerFac;
   const vassalActed = !!G[`_diploActed_${fid}`];
-  const others = getScenarioFactions().filter(f=>f!==fid);
+  const others = getScenarioFactions().filter(f => f !== fid && getFactionRuler(f) !== null);
   const sm  = {ally:'同盟', neutral:'中立', enemy:'敌对', vassal:'附庸'};
   const sc  = {ally:'#1a7a3a', neutral:'#6b5530', enemy:'#c03030', vassal:'#8060c0'};
   const rc  = r => r>=70?'#1a7a3a':r>=40?'#6b5530':'#c03030';

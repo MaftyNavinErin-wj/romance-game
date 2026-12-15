@@ -5320,7 +5320,7 @@ function resolveBattle(attackers, defenders, terrain, { attackMultiplier = 1, si
 
   const atkRollFinal = (atkATK_val / Math.max(1, defDEF_val)) * passiveCPMult.atk * rand(0.50,1.50);
   const defRollFinal = (defATK_val / Math.max(1, atkDEF_val)) * passiveCPMult.def * rand(0.50,1.50);
-  const atkWins = atkRollFinal >= defRollFinal;
+  const atkWins = !G.factions[attackers[0]?.fac]?._eliminated && atkRollFinal >= defRollFinal;
   const cpRatio = atkWins ? atkRollFinal/Math.max(1,defRollFinal) : defRollFinal/Math.max(1,atkRollFinal);
 
   function calcLossRates(winnerATK, winnerDEF, loserATK, loserDEF){
@@ -6058,6 +6058,7 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
   attackers = attackers.filter(u => !isUnitOnWater(u));
   if(!attackers.length) return null;
   const atkFac = attackers[0].fac;
+  const siegeAttackers = attackers.filter(u => u.status === 'siege');
   // defenders 可能为空（守城方只有城防军无野战部队）
   const defFac = defenders.length ? defenders[0].fac : city.fac;
   const atkNames = attackers.map(u => u.squads[0]?.genName + '部').join('、');
@@ -6168,7 +6169,7 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
   const winners = battleReport.atkWins ? attackers : defenders;
 
   // 虚拟守城 unit 战后：按兵力损耗同步回写 garrison，然后移除
-  if(garrisonUnit){
+  if(garrisonUnit && city.fac === defFac){
     const sqAfter = garrisonUnit.squads[0];
     const remaining = sqAfter ? sqAfter.troops : 0;
     city.garrison = remaining;  // 守城伤亡扣减（攻方赢则下面直接清零）
@@ -6280,7 +6281,6 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
     });
 
     // 攻方siege部队进城变garrison
-    const siegeAttackers = attackers.filter(u => u.status === 'siege');
     siegeAttackers.forEach(u => {
       u.status = 'garrison';
       u.siegeTarget = null;

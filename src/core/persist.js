@@ -348,4 +348,8 @@ function _deserializeG(jsonStr){
   document.getElementById('_envoyModal')?.remove();
   _restoreDiplomacyDecisions();
   _resumeEnvoyIntel();
+  if(G.factions[G.playerFac]?._eliminated && getFactionRuler(G.playerFac) === null){
+    const alive = getScenarioFactions().filter(fid => !G.factions[fid]?._eliminated);
+    showGameEndOverlay(false, alive.length === 1 ? alive[0] : undefined);
+  }
 }

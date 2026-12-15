@@ -1460,12 +1460,13 @@ function checkEmperorCapture(cityId, oldFac, newFac){
   if(!G.emperor || G.emperor.cityId !== cityId) return;
   if(newFac === 'rebel') return; // 叛军夺城：天子仍归原持有者（叛军不配）
   const oldHolder = G.emperor.holder;
-  G.emperor.holder = newFac;
+  G.emperor.holder = newFac === 'none' ? null : newFac;
   // 旧持有者降级
   const oldIdent = getFactionIdentity(oldHolder);
   if(oldIdent?.type === 'emperor_holder'){
     setFactionIdentity(oldHolder, 'type', oldIdent._baseType || 'warlord');
   }
+  if(newFac === 'none') return;
   // 新持有者获得挟天子（emperor不受影响）
   if(getFactionIdentity(newFac)?.type !== 'emperor'){
     setFactionIdentity(newFac, 'type', 'emperor_holder');

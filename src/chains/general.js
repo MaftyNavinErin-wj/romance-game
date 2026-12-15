@@ -2192,7 +2192,10 @@ function killGen(genName, killerName, opts){
  *  继任后：role='ruler'，忠诚100，全势力忠诚波动，卸任太守/军师 */
 function succeedRuler(fid, deadRulerName){
   const gens = G.generals[fid] || [];
-  if(!gens.length) return; // 无武将，势力实质灭亡（暂不处理）
+  if(!gens.length){
+    if(!G.factions[fid]?._eliminated) eliminateRulerlessFaction(fid, deadRulerName);
+    return;
+  }
 
   // 候选分组
   // 死亡结算已从在职武将列表移除旧君主，继任仍按与旧君主的亲缘判断。

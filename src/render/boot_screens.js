@@ -1145,6 +1145,7 @@ function scheduleGameEndOverlay(delay, isVictory, winnerFid){
 
 /** 胜利/失败全屏遮罩 */
 function showGameEndOverlay(isVictory, winnerFid){
+  document.getElementById('gameEndOverlay')?.remove();
   const fid = isVictory ? G.playerFac : (winnerFid || G.playerFac);
   const facColor = getFactionDef(fid)?.color || '#2c2416';
   const facName = getFactionDef(fid)?.full || '?';
@@ -1175,7 +1176,8 @@ function showGameEndOverlay(isVictory, winnerFid){
   const mainTitle = isVictory ? '天下一统' : '大势已去';
   const subTitle = isVictory
     ? `${playerFacName}扫平四海，一统山河`
-    : (winnerFid ? `${facName}横扫天下，${playerFacName}已成旧梦` : `${playerFacName}城池尽失，兵马殆尽`);
+    : (winnerFid ? `${facName}横扫天下，${playerFacName}已成旧梦` : getFactionRuler(G.playerFac) === null
+      ? `${playerFacName}君主已亡，无人继位` : `${playerFacName}城池尽失，兵马殆尽`);
 
   const sealChar = isVictory ? '统' : '亡';
   const sealColor = isVictory ? facColor : '#8b2020';

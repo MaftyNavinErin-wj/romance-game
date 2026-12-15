@@ -635,11 +635,12 @@ function getGenPostDef(genName){
  *  读 G.factionRulers，旧存档 / 引擎初始化早期回退到 getFactionDef(fid).ruler 剧本初值 */
 function getFactionRuler(fid){
   if(!fid) return null;
-  return (G.factionRulers && G.factionRulers[fid]) || getFactionDef(fid)?.ruler || null;
+  const ruler = G.factionRulers?.[fid];
+  return ruler === null ? null : ruler || getFactionDef(fid)?.ruler || null;
 }
 /** ★ v179fix P14: 势力君主继任——单一写入入口 */
 function setFactionRuler(fid, name){
-  if(!fid || !name) return;
+  if(!fid || (name !== null && !name)) return;
   if(!G.factionRulers) G.factionRulers = {};
   G.factionRulers[fid] = name;
   invalidateLeftCache();

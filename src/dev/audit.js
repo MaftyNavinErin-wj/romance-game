@@ -239,9 +239,109 @@ function runIntegrityAudit(){
 // ★ v119: 势力淘汰 + 胜利/失败判定
 // ═══════════════════════════════════════════════════════
 
-function checkElimination(){
+function eliminateRulerlessFaction(fid, deadRulerName){
+  const abandoned = new Set();
+  for(const city of Object.values(G.cities)){
+    if(city.fac !== fid) continue;
+    abandoned.add(city.id);
+    city.fac = 'none';
+    city.prefect = null;
+    city.garrison = 0;
+    city.billetPool = [];
+    city.siegeDecay = 0;
+    delete city._yibingBuff;
+    (G._cityChangeLog ||= []).push({turn:G.turn, cityId:city.id, from:fid, to:'none'});
+    updateFogCitySnapshot(city.id, 'none');
+    checkEmperorCapture(city.id, fid, 'none');
+  }
+  const dispersed = new Set();
+  for(const unit of G.units){
+    if(unit.fac !== fid) continue;
+    dispersed.add(unit.id);
+    unit.squads = []; // 正在结算的战斗也可能持有此部队的引用。
+  }
+  G.units = G.units.filter(u => u.fac !== fid);
+  if(dispersed.has(G.selUnitId)) G.selUnitId = null;
+  for(const unit of G.units){
+    if(unit.status !== 'siege' || !abandoned.has(unit.siegeTarget)) continue;
+    unit.status = 'halt';
+    clearSiegeProgress(unit);
+  }
+  setFactionRuler(fid, null);
+  invalidateCityCache();
+  _aiInvalidateThreatCache();
+  _supplyCache = {};
+  _deployedGensMoraleCache = null;
+
+  // 删除双向关系，避免外交回合把灭亡势力重新转成敌对或同盟。
+  for(const table of [G.diplo, G.claims, G.feuds, G._warClaimStrength, G._claimGentryHook]){
+    for(const key of Object.keys(table || {})){
+      if(key.split('-').includes(fid)) delete table[key];
+    }
+  }
+  if(G._tradeAgreements) G._tradeAgreements = G._tradeAgreements.filter(a => !a.factions.includes(fid));
+  if(G._eventPromises) G._eventPromises = G._eventPromises.filter(p => (p.fid || G.playerFac) !== fid);
+  if(G.genPendingPool) G.genPendingPool = G.genPendingPool.filter(g => g._pendingFac !== fid);
+  if(G.transfers) G.transfers = G.transfers.filter(t => t.fac !== fid && !(t.fac == null && abandoned.has(t.from)));
+  if(G._pendingSiegeAftermath){
+    G._pendingSiegeAftermath = [].concat(G._pendingSiegeAftermath).filter(cityId => !abandoned.has(cityId));
+    if(!G._pendingSiegeAftermath.length) G._pendingSiegeAftermath = null;
+  }
+  if(_pendingSiegeArrival){
+    const first = _pendingSiegeArrival;
+    const queue = [first, ...(first.following || [])].filter(item =>
+      !abandoned.has(item.cityId) && G.units.some(unit => unit.id === item.unitId));
+    _pendingSiegeArrival = queue.shift() || null;
+    if(_pendingSiegeArrival) _pendingSiegeArrival.following = queue;
+    if(_pendingSiegeArrival !== first) document.getElementById('siegeArrivalModal')?.remove();
+  }
+  _pendingBattleConfirms = _pendingBattleConfirms.filter(conf =>
+    !abandoned.has(conf.siegeCity?.id) &&
+    ![...conf.playerSide, ...conf.enemySide].some(u => u.fac === fid));
+
+  const invalidEvent = evt => {
+    const ctx = evt.ctx || {};
+    return [evt.fid, ctx.fid, ctx.targetFid, ctx.enemyFid, ctx.allyFid, ctx.targetFac].includes(fid) ||
+      abandoned.has(ctx.cityId) || abandoned.has(ctx.city?.id) ||
+      dispersed.has(ctx.unitId) || dispersed.has(ctx.enemyUnitId) ||
+      ctx.unit?.fac === fid || ctx.enemyUnit?.fac === fid;
+  };
+  if(G._eventQueue) G._eventQueue = G._eventQueue.filter(evt => !invalidEvent(evt));
+  if(G._pendingEvent && invalidEvent(G._pendingEvent)) _clearPendingEvent();
+
+  const invalidPeace = offer => offer && (offer.from === fid || offer.to === fid);
+  const invalidVassal = offer => offer && (offer.vassal === fid || offer.suzerain === fid);
+  if(invalidPeace(_pendingPeaceOffer)) _pendingPeaceOffer = null;
+  if(invalidVassal(_pendingVassalOffer)) _pendingVassalOffer = null;
+  if(invalidPeace(_activePeaceOffer) || invalidVassal(_activeVassalOffer)){
+    const modal = document.getElementById('genericModal');
+    const close = (invalidPeace(_activePeaceOffer) && modal.dataset.peaceOffer) ||
+      (invalidVassal(_activeVassalOffer) && modal.dataset.vassalOffer);
+    if(invalidPeace(_activePeaceOffer)) _activePeaceOffer = null;
+    if(invalidVassal(_activeVassalOffer)) _activeVassalOffer = null;
+    if(close) closeModal();
+  }
+  if(G._pendingEnvoyIntel){
+    G._pendingEnvoyIntel = G._pendingEnvoyIntel.filter(r => fid !== G.playerFac && r.targetFid !== fid);
+  }
+  if(G._activeEnvoyIntel && (fid === G.playerFac || G._activeEnvoyIntel.targetFid === fid)){
+    G._activeEnvoyIntel = null;
+    document.getElementById('_envoyModal')?.remove();
+  }
+  if(G._pendingPrisoners){
+    G._pendingPrisoners = G._pendingPrisoners.filter(p => p.name !== deadRulerName && p.capturerFid !== fid);
+  }
+  if(fid === G.playerFac){
+    window._pendingCourtCouncil = null;
+    _activeCourtCouncil = null;
+  }
+  updateFacStats();
+  checkElimination(fid, `君主${deadRulerName}已亡，无人继位。`);
+}
+
+function checkElimination(onlyFid, reason = '城池尽失，兵马殆尽。'){
   let playerEliminated = false;
-  getScenarioFactions().forEach(fid => {
+  (onlyFid ? [onlyFid] : getScenarioFactions()).forEach(fid => {
     if(G.factions[fid]?._eliminated) return; // 已淘汰
     const cities = Object.values(G.cities).filter(c => c.fac === fid);
     const units = G.units.filter(u => u.fac === fid && getUnitTroops(u) > 0);
@@ -276,7 +376,7 @@ function checkElimination(){
       });
 
       const facName = getFactionDef(fid)?.full || fid;
-      log(`💀 ${facName}已覆灭！城池尽失，兵马殆尽。`, 'event');
+      log(`💀 ${facName}已覆灭！${reason}`, 'event');
 
       if(fid === G.playerFac){
         // 玩家被淘汰
@@ -291,6 +391,7 @@ function checkElimination(){
   const alive = getScenarioFactions().filter(f => !G.factions[f]?._eliminated);
   // Resolve simultaneous eliminations before choosing a single defeat screen.
   if(playerEliminated && !_fastForward && alive.length !== 1){
+    if(onlyFid) G._defeatShown = true;
     scheduleGameEndOverlay(800, false);
   }
   if(alive.length === 1){

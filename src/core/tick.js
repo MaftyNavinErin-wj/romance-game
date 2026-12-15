@@ -321,6 +321,7 @@ function _resetTurnOverlay(){
 
 async function nextTurn(){
   const gameEpoch = _claudeAIGameEpoch;
+  if(G.factions[G.playerFac]?._eliminated && getFactionRuler(G.playerFac) === null) return;
   if(_marchAnimating) return; // ★ v99: 行军动画中不可推进
   // ★ v130: 事件弹窗阻塞
   if(G._pendingEvent){ showNotif('请先处理当前事件','warn'); return; }
@@ -749,6 +750,7 @@ async function nextTurn(){
  * 连续推进 n 旬，期间跳过所有 sleep 和弹窗，完成后统一 renderAll
  */
 async function fastForwardTurns(n){
+  if(G.factions[G.playerFac]?._eliminated && getFactionRuler(G.playerFac) === null) return;
   if(_marchAnimating){ showNotif('行军中，请稍候','warn'); return; }
   const gameEpoch = _claudeAIGameEpoch;
   if(_hasUnresolvedPlayerDecision()){
