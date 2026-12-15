@@ -1,0 +1,243 @@
+文件	行	列	判定	未见结果	R110原行	初审	责任	复核切入点
+src/data/events.js	377	45	IfStatement	true	377	数据与保护判断	1 主程序	事件依赖有效城市表，缺城定义才走此分支。
+src/data/events.js	578	12	IfStatement	true	578	数据与保护判断	1 主程序	势力影响力按派系定义初始化，缺项为异常数据。
+src/data/events.js	665	44	IfStatement	false	665	前置条件排除	1 主程序	三人请封选项可点。只有 canBatch 满足才遍历三个现成官位，缺位时改写三份限期承诺。
+src/data/events.js	682	18	IfStatement	false	682	前置条件排除	1 主程序	单人选项可点。至少有一个官位才执行任命，否则写一份限期承诺。
+src/data/events.js	1325	18	IfStatement	false	1325	数据与保护判断	1 主程序	只有当前剧本势力参与正常事件轮询。
+src/data/events.js	1339	16	IfStatement	false	1339	数据与保护判断	1 主程序	只有当前剧本势力参与正常事件轮询。
+src/data/events.js	1988	16	IfStatement	false	1988	数据与保护判断	1 主程序	当前势力及目标城由触发与队列复核，缺记录属于保护判断。
+src/data/events.js	1990	16	IfStatement	false	1990	数据与保护判断	1 主程序	当前势力及目标城由触发与队列复核，缺记录属于保护判断。
+src/data/events.js	2002	16	IfStatement	false	2002	数据与保护判断	1 主程序	当前势力及目标城由触发与队列复核，缺记录属于保护判断。
+src/data/events.js	2334	16	IfStatement	true	2334	数据与保护判断	1 主程序	水淹目标来自有效城表，正常游戏不删除城市。玩家队列另行校验，AI 直接执行。
+src/core/scenario_accessors.js	123	7	IfStatement	true	123	数据与保护判断	1 主程序	检查剧本配置及旧档字段缺失。与正常新档分列。
+src/core/hubs.js	141	15	IfStatement	false	141	旧档兼容	1 主程序	当前新档按承诺类型逐项分流后只剩 G7_office。旧版 B4_delayed 已复现误提醒。
+src/core/hubs.js	178	10	IfStatement	false	178	前置条件排除	1 主程序	C4 前置要求已复核城主和豪族状态。
+src/core/claude_ai.js	270	11	IfStatement	true	270	数据与保护判断	1 主程序	AI视野快照、空编制或缺少配表。
+src/core/claude_ai.js	373	11	IfStatement	true	373	数据与保护判断	1 主程序	AI视野快照、空编制或缺少配表。
+src/core/claude_ai.js	696	13	IfStatement	true	696	数据与保护判断	1 主程序	AI视野快照、空编制或缺少配表。
+src/core/claude_ai.js	730	13	IfStatement	true	730	数据与保护判断	1 主程序	AI视野快照、空编制或缺少配表。
+src/core/claude_ai.js	733	23	ConditionalExpression	false	733	数据与保护判断	1 主程序	AI视野快照、空编制或缺少配表。
+src/core/claude_ai.js	743	20	ConditionalExpression	false	743	数据与保护判断	1 主程序	AI视野快照、空编制或缺少配表。
+src/core/claude_ai.js	797	19	ConditionalExpression	false	797	数据与保护判断	1 主程序	AI视野快照、空编制或缺少配表。
+src/core/claude_ai.js	826	15	IfStatement	false	826	数据与保护判断	1 主程序	AI视野快照、空编制或缺少配表。
+src/core/tick.js	134	12	IfStatement	false	134	数据与保护判断	1 主程序	核对已有攻击方进入攻城函数后是否仍能返回空战报。
+src/core/tick.js	156	10	IfStatement	false	156	数据与保护判断	1 主程序	缺原城地图定义或部队缺坐标，检查正常生成和读档的约束。
+src/core/tick.js	396	19	ConditionalExpression	false	396	数据与保护判断	1 主程序	空字段、异常坐标或控制按钮缺失。
+src/core/tick.js	398	10	IfStatement	true	398	数据与保护判断	1 主程序	空字段、异常坐标或控制按钮缺失。
+src/core/tick.js	477	10	IfStatement	true	477	数据与保护判断	1 主程序	空字段、异常坐标或控制按钮缺失。
+src/core/tick.js	633	10	IfStatement	false	633	数据与保护判断	1 主程序	空字段、异常坐标或控制按钮缺失。
+src/core/tick.js	648	20	ConditionalExpression	false	648	数据与保护判断	1 主程序	空字段、异常坐标或控制按钮缺失。
+src/core/tick.js	762	6	IfStatement	false	762	数据与保护判断	1 主程序	空字段、异常坐标或控制按钮缺失。
+src/core/tick.js	788	6	IfStatement	false	788	数据与保护判断	1 主程序	空字段、异常坐标或控制按钮缺失。
+src/core/main.js	120	6	IfStatement	false	120	数据与保护判断	1 主程序	检查剧本配置及旧档字段缺失。与正常新档分列。
+src/core/main.js	206	8	IfStatement	false	206	数据与保护判断	1 主程序	检查剧本配置及旧档字段缺失。与正常新档分列。
+src/core/main.js	253	8	IfStatement	false	253	数据与保护判断	1 主程序	检查剧本配置及旧档字段缺失。与正常新档分列。
+src/core/main.js	264	27	ConditionalExpression	false	264	数据与保护判断	1 主程序	检查剧本配置及旧档字段缺失。与正常新档分列。
+src/core/main.js	269	39	IfStatement	false	269	数据与保护判断	1 主程序	检查剧本配置及旧档字段缺失。与正常新档分列。
+src/core/main.js	269	92	ConditionalExpression	false	269	数据与保护判断	1 主程序	检查剧本配置及旧档字段缺失。与正常新档分列。
+src/core/main.js	280	8	IfStatement	true	280	数据与保护判断	1 主程序	检查剧本配置及旧档字段缺失。与正常新档分列。
+src/core/main.js	284	8	IfStatement	true	284	数据与保护判断	1 主程序	检查剧本配置及旧档字段缺失。与正常新档分列。
+src/core/main.js	302	11	IfStatement	true	302	数据与保护判断	1 主程序	检查剧本配置及旧档字段缺失。与正常新档分列。
+src/core/main.js	328	10	IfStatement	false	328	数据与保护判断	1 主程序	检查剧本配置及旧档字段缺失。与正常新档分列。
+src/core/main.js	336	8	IfStatement	false	336	数据与保护判断	1 主程序	检查剧本配置及旧档字段缺失。与正常新档分列。
+src/core/main.js	337	20	ConditionalExpression	false	337	数据与保护判断	1 主程序	检查剧本配置及旧档字段缺失。与正常新档分列。
+src/core/main.js	357	8	IfStatement	true	357	数据与保护判断	1 主程序	检查剧本配置及旧档字段缺失。与正常新档分列。
+src/core/main.js	382	54	IfStatement	false	382	数据与保护判断	1 主程序	检查剧本配置及旧档字段缺失。与正常新档分列。
+src/core/main.js	385	21	ConditionalExpression	false	385	数据与保护判断	1 主程序	检查剧本配置及旧档字段缺失。与正常新档分列。
+src/core/main.js	387	20	ConditionalExpression	false	387	数据与保护判断	1 主程序	检查剧本配置及旧档字段缺失。与正常新档分列。
+src/core/main.js	396	10	IfStatement	true	396	数据与保护判断	1 主程序	检查剧本配置及旧档字段缺失。与正常新档分列。
+src/chains/gentry.js	458	8	IfStatement	true	458	前置条件排除	1 主程序	君主按当前所属势力已在本地加成名册计入。
+src/chains/gentry.js	673	10	IfStatement	false	673	数据与保护判断	1 主程序	正常加载已定义两格撤退函数。
+src/chains/gentry.js	724	6	IfStatement	false	724	数据与保护判断	1 主程序	现有三项处置均配置 ethosShocks。
+src/chains/politics.js	277	11	IfStatement	false	277	数据与保护判断	1 主程序	官职、派系、势力或界面依赖不存在。
+src/chains/politics.js	392	8	IfStatement	true	392	数据与保护判断	1 主程序	官职、派系、势力或界面依赖不存在。
+src/chains/politics.js	469	6	IfStatement	false	469	数据与保护判断	1 主程序	官职、派系、势力或界面依赖不存在。
+src/chains/politics.js	483	8	IfStatement	false	483	数据与保护判断	1 主程序	官职、派系、势力或界面依赖不存在。
+src/chains/politics.js	695	6	IfStatement	false	695	数据与保护判断	1 主程序	官职、派系、势力或界面依赖不存在。
+src/chains/politics.js	714	6	IfStatement	false	714	数据与保护判断	1 主程序	官职、派系、势力或界面依赖不存在。
+src/chains/politics.js	746	14	IfStatement	false	746	前置条件排除	1 主程序	同轨同品的计数与候选来自同一 getFacPosts，裁撤数最多等于在任数。
+src/chains/politics.js	762	8	IfStatement	true	762	数据与保护判断	1 主程序	官职、派系、势力或界面依赖不存在。
+src/chains/politics.js	826	8	IfStatement	true	826	数据与保护判断	1 主程序	官职、派系、势力或界面依赖不存在。
+src/chains/politics.js	833	10	IfStatement	false	833	数据与保护判断	1 主程序	官职、派系、势力或界面依赖不存在。
+src/chains/politics.js	835	12	IfStatement	false	835	数据与保护判断	1 主程序	派系标签去重且同一势力武将不重名。
+src/chains/politics.js	856	8	IfStatement	true	856	数据与保护判断	1 主程序	官职、派系、势力或界面依赖不存在。
+src/chains/politics.js	885	8	IfStatement	true	885	数据与保护判断	1 主程序	每轨只有一位一品，最多两人提案，文武各有四个独立提案。
+src/chains/politics.js	891	23	ConditionalExpression	false	891	数据与保护判断	1 主程序	现行可抽提案的 baseVal 绝对值均小于 1。
+src/chains/politics.js	893	10	ConditionalExpression	false	893	数据与保护判断	1 主程序	现行可抽提案的 baseVal 绝对值均小于 1。
+src/chains/politics.js	893	10	ConditionalExpression	true	893	数据与保护判断	1 主程序	现行可抽提案的 baseVal 绝对值均小于 1。
+src/chains/politics.js	918	6	IfStatement	true	918	数据与保护判断	1 主程序	官职、派系、势力或界面依赖不存在。
+src/chains/politics.js	1088	6	IfStatement	false	1088	数据与保护判断	1 主程序	官职、派系、势力或界面依赖不存在。
+src/chains/diplomacy.js	285	6	IfStatement	false	285	数据与保护判断	1 主程序	触发外交效果时势力不在当前剧本名册或缺少价值观。
+src/chains/diplomacy.js	286	6	IfStatement	false	286	数据与保护判断	1 主程序	触发外交效果时势力不在当前剧本名册或缺少价值观。
+src/chains/diplomacy.js	381	8	IfStatement	false	381	数据与保护判断	1 主程序	触发外交效果时势力不在当前剧本名册或缺少价值观。
+src/chains/diplomacy.js	383	8	IfStatement	false	383	数据与保护判断	1 主程序	触发外交效果时势力不在当前剧本名册或缺少价值观。
+src/chains/diplomacy.js	449	8	IfStatement	false	449	数据与保护判断	1 主程序	触发外交效果时势力不在当前剧本名册或缺少价值观。
+src/chains/diplomacy.js	463	6	IfStatement	false	463	数据与保护判断	1 主程序	触发外交效果时势力不在当前剧本名册或缺少价值观。
+src/chains/diplomacy.js	500	8	IfStatement	false	500	数据与保护判断	1 主程序	触发外交效果时势力不在当前剧本名册或缺少价值观。
+src/chains/diplomacy.js	506	6	IfStatement	false	506	数据与保护判断	1 主程序	触发外交效果时势力不在当前剧本名册或缺少价值观。
+src/chains/diplomacy.js	535	8	IfStatement	false	535	数据与保护判断	1 主程序	触发外交效果时势力不在当前剧本名册或缺少价值观。
+src/chains/diplomacy.js	536	8	IfStatement	false	536	数据与保护判断	1 主程序	触发外交效果时势力不在当前剧本名册或缺少价值观。
+src/chains/diplomacy.js	699	30	ConditionalExpression	false	699	数据与保护判断	1 主程序	触发外交效果时势力不在当前剧本名册或缺少价值观。
+src/chains/diplomacy.js	758	16	IfStatement	false	758	数据与保护判断	1 主程序	触发外交效果时势力不在当前剧本名册或缺少价值观。
+src/chains/diplomacy.js	766	14	IfStatement	false	766	数据与保护判断	1 主程序	触发外交效果时势力不在当前剧本名册或缺少价值观。
+src/chains/diplomacy.js	806	32	ConditionalExpression	false	806	数据与保护判断	1 主程序	触发外交效果时势力不在当前剧本名册或缺少价值观。
+src/chains/diplomacy.js	879	8	IfStatement	false	879	数据与保护判断	1 主程序	触发外交效果时势力不在当前剧本名册或缺少价值观。
+src/chains/diplomacy.js	898	6	IfStatement	false	898	数据与保护判断	1 主程序	触发外交效果时势力不在当前剧本名册或缺少价值观。
+src/chains/diplomacy.js	1401	6	IfStatement	false	1401	数据与保护判断	1 主程序	触发外交效果时势力不在当前剧本名册或缺少价值观。
+src/chains/diplomacy.js	1547	10	IfStatement	false	1547	数据与保护判断	1 主程序	触发外交效果时势力不在当前剧本名册或缺少价值观。
+src/chains/diplomacy.js	1548	10	IfStatement	false	1548	数据与保护判断	1 主程序	触发外交效果时势力不在当前剧本名册或缺少价值观。
+src/chains/diplomacy.js	1564	12	IfStatement	false	1564	数据与保护判断	1 主程序	触发外交效果时势力不在当前剧本名册或缺少价值观。
+src/chains/diplomacy.js	1577	10	IfStatement	false	1577	数据与保护判断	1 主程序	触发外交效果时势力不在当前剧本名册或缺少价值观。
+src/chains/diplomacy.js	1744	22	ConditionalExpression	false	1744	前置条件排除	1 主程序	现行势力强度下限 1。
+src/chains/economy.js	423	6	IfStatement	false	423	数据与保护判断	1 主程序	迁民城池、州、建筑配表或通商状态缺项。
+src/chains/economy.js	444	8	IfStatement	true	444	数据与保护判断	1 主程序	迁民城池、州、建筑配表或通商状态缺项。
+src/chains/economy.js	497	24	ConditionalExpression	false	497	数据与保护判断	1 主程序	迁民城池、州、建筑配表或通商状态缺项。
+src/chains/economy.js	498	24	ConditionalExpression	false	498	数据与保护判断	1 主程序	迁民城池、州、建筑配表或通商状态缺项。
+src/chains/economy.js	538	6	IfStatement	true	538	数据与保护判断	1 主程序	迁民城池、州、建筑配表或通商状态缺项。
+src/chains/economy.js	547	8	IfStatement	true	547	数据与保护判断	1 主程序	迁民城池、州、建筑配表或通商状态缺项。
+src/chains/economy.js	576	10	IfStatement	true	576	数据与保护判断	1 主程序	迁民城池、州、建筑配表或通商状态缺项。
+src/chains/economy.js	989	51	ConditionalExpression	false	989	数据与保护判断	1 主程序	当前类型正加成与负面修正分开配置。
+src/chains/economy.js	1060	8	IfStatement	true	1060	数据与保护判断	1 主程序	迁民城池、州、建筑配表或通商状态缺项。
+src/chains/economy.js	1147	8	IfStatement	false	1147	数据与保护判断	1 主程序	13 类建筑均有评分分支，当前不存在默认类别。
+src/chains/economy.js	1179	8	IfStatement	true	1179	前置条件排除	1 主程序	候选评分已跳过满级建设，本旬同城只建一次。
+src/chains/economy.js	1189	8	IfStatement	false	1189	前置条件排除	1 主程序	现有建设金耗为正，无预算时已提前跳过。
+src/chains/economy.js	1210	8	IfStatement	false	1210	前置条件排除	1 主程序	供粮城存粮大于六旬消耗，请求至少 200，实发为二者较小值，必为正。
+src/chains/economy.js	1237	27	ConditionalExpression	false	1237	数据与保护判断	1 主程序	迁民城池、州、建筑配表或通商状态缺项。
+src/chains/economy.js	1260	8	IfStatement	false	1260	数据与保护判断	1 主程序	现有岗位分属文武两轨。
+src/chains/economy.js	1275	12	IfStatement	true	1275	前置条件排除	1 主程序	文武官位表各阶最多 6、4、1 个，容量不超岗位数，扣除占位后限制待任命数。
+src/chains/economy.js	1439	6	IfStatement	true	1439	数据与保护判断	1 主程序	迁民城池、州、建筑配表或通商状态缺项。
+src/chains/economy.js	1454	52	IfStatement	false	1454	数据与保护判断	1 主程序	迁民城池、州、建筑配表或通商状态缺项。
+src/chains/economy.js	1494	6	IfStatement	false	1494	数据与保护判断	1 主程序	贸易城与生成时同次同步查询，依赖有效城表。
+src/chains/economy.js	1644	6	IfStatement	true	1644	数据与保护判断	1 主程序	迁民城池、州、建筑配表或通商状态缺项。
+src/chains/military.js	280	10	ConditionalExpression	false	280	数据与保护判断	1 主程序	空名单、无将分队或非标准战报。复验旧档或临时守城队的奖励名单。
+src/chains/military.js	355	6	IfStatement	true	355	数据与保护判断	1 主程序	空名单、无将分队或非标准战报。复验旧档或临时守城队的奖励名单。
+src/chains/military.js	376	8	IfStatement	true	376	数据与保护判断	1 主程序	空名单、无将分队或非标准战报。复验旧档或临时守城队的奖励名单。
+src/chains/military.js	396	13	IfStatement	false	396	数据与保护判断	1 主程序	空名单、无将分队或非标准战报。复验旧档或临时守城队的奖励名单。
+src/chains/military.js	412	31	IfStatement	false	412	数据与保护判断	1 主程序	空名单、无将分队或非标准战报。复验旧档或临时守城队的奖励名单。
+src/chains/military.js	415	10	IfStatement	true	415	数据与保护判断	1 主程序	空名单、无将分队或非标准战报。复验旧档或临时守城队的奖励名单。
+src/chains/military.js	435	31	IfStatement	false	435	数据与保护判断	1 主程序	空名单、无将分队或非标准战报。复验旧档或临时守城队的奖励名单。
+src/chains/military.js	438	10	IfStatement	true	438	数据与保护判断	1 主程序	空名单、无将分队或非标准战报。复验旧档或临时守城队的奖励名单。
+src/chains/military.js	542	11	IfStatement	true	542	数据与保护判断	1 主程序	AI命令指向的城池、势力、坐标或目标已失效。
+src/chains/military.js	544	11	IfStatement	true	544	前置条件排除	1 主程序	己城在广搜初始已标记访问，邻接遍历跳过已访问城。
+src/chains/military.js	566	11	IfStatement	true	566	数据与保护判断	1 主程序	AI命令指向的城池、势力、坐标或目标已失效。
+src/chains/military.js	697	9	IfStatement	true	697	数据与保护判断	1 主程序	AI命令指向的城池、势力、坐标或目标已失效。
+src/chains/military.js	710	11	IfStatement	true	710	数据与保护判断	1 主程序	AI命令指向的城池、势力、坐标或目标已失效。
+src/chains/military.js	745	9	IfStatement	true	745	数据与保护判断	1 主程序	AI命令指向的城池、势力、坐标或目标已失效。
+src/chains/military.js	764	7	IfStatement	true	764	数据与保护判断	1 主程序	AI命令指向的城池、势力、坐标或目标已失效。
+src/chains/military.js	797	9	IfStatement	false	797	数据与保护判断	1 主程序	AI命令指向的城池、势力、坐标或目标已失效。
+src/chains/military.js	881	7	IfStatement	true	881	数据与保护判断	1 主程序	AI命令指向的城池、势力、坐标或目标已失效。
+src/chains/military.js	996	22	ConditionalExpression	true	996	前置条件排除	1 主程序	该设伏选点入口仅产出林地、丘陵或山地，平原、道路、水域不入选。
+src/chains/military.js	996	69	ConditionalExpression	true	996	前置条件排除	1 主程序	该设伏选点入口仅产出林地、丘陵或山地，平原、道路、水域不入选。
+src/chains/military.js	997	22	ConditionalExpression	true	997	前置条件排除	1 主程序	该设伏选点入口仅产出林地、丘陵或山地，平原、道路、水域不入选。
+src/chains/military.js	997	69	ConditionalExpression	true	997	前置条件排除	1 主程序	该设伏选点入口仅产出林地、丘陵或山地，平原、道路、水域不入选。
+src/chains/military.js	1050	7	IfStatement	true	1050	数据与保护判断	1 主程序	AI命令指向的城池、势力、坐标或目标已失效。
+src/chains/military.js	1160	8	IfStatement	true	1160	数据与保护判断	1 主程序	领土索引指向缺失的城市定义。
+src/chains/military.js	1171	8	IfStatement	true	1171	前置条件排除	1 主程序	入侵队列建立前已校验同一城市定义。
+src/chains/military.js	1364	7	IfStatement	true	1364	数据与保护判断	1 主程序	AI命令指向的城池、势力、坐标或目标已失效。
+src/chains/military.js	1487	11	IfStatement	true	1487	数据与保护判断	1 主程序	AI命令指向的城池、势力、坐标或目标已失效。
+src/chains/military.js	1491	13	IfStatement	false	1491	数据与保护判断	1 主程序	AI命令指向的城池、势力、坐标或目标已失效。
+src/chains/military.js	1522	9	IfStatement	true	1522	数据与保护判断	1 主程序	进攻池为空已提前返回，其余要求城市定义缺失。
+src/chains/military.js	1539	9	IfStatement	true	1539	前置条件排除	1 主程序	目标数不超过评分条数，合法人口、守兵、城表和距离下分值严格为正。
+src/chains/military.js	1546	9	IfStatement	true	1546	数据与保护判断	1 主程序	AI命令指向的城池、势力、坐标或目标已失效。
+src/chains/military.js	1573	9	IfStatement	true	1573	前置条件排除	1 主程序	候选非空后至少分派首队。
+src/chains/military.js	1603	7	IfStatement	true	1603	数据与保护判断	1 主程序	AI命令指向的城池、势力、坐标或目标已失效。
+src/chains/military.js	1664	9	IfStatement	true	1664	数据与保护判断	1 主程序	AI命令指向的城池、势力、坐标或目标已失效。
+src/chains/military.js	1707	13	IfStatement	true	1707	前置条件排除	1 主程序	该处只处理进攻任务，已筛除防守任务。
+src/chains/military.js	1739	13	IfStatement	false	1739	前置条件排除	1 主程序	前置近敌列表非空且距离已限定在四格内。
+src/chains/military.js	1816	9	IfStatement	true	1816	数据与保护判断	1 主程序	AI命令指向的城池、势力、坐标或目标已失效。
+src/chains/military.js	1835	13	IfStatement	false	1835	前置条件排除	1 主程序	非空可见接触列表与 collectBattleSides 种子守方条件相同。
+src/chains/military.js	1885	9	IfStatement	true	1885	数据与保护判断	1 主程序	AI命令指向的城池、势力、坐标或目标已失效。
+src/chains/military.js	2019	7	IfStatement	true	2019	数据与保护判断	1 主程序	AI命令指向的城池、势力、坐标或目标已失效。
+src/chains/military.js	2024	7	IfStatement	true	2024	数据与保护判断	1 主程序	AI命令指向的城池、势力、坐标或目标已失效。
+src/chains/military.js	2113	9	IfStatement	true	2113	数据与保护判断	1 主程序	AI命令指向的城池、势力、坐标或目标已失效。
+src/chains/military.js	2125	9	IfStatement	true	2125	数据与保护判断	1 主程序	AI命令指向的城池、势力、坐标或目标已失效。
+src/chains/military.js	2250	8	IfStatement	true	2250	前置条件排除	1 主程序	发起者已满足同一攻城参战筛选。
+src/chains/military.js	2286	35	IfStatement	true	2286	数据与保护判断	1 主程序	AI命令指向的城池、势力、坐标或目标已失效。
+src/chains/military.js	2389	8	IfStatement	true	2389	数据与保护判断	1 主程序	AI候选空缺、城池失效或名册前置筛选。
+src/chains/military.js	2432	10	IfStatement	true	2432	前置条件排除	1 主程序	AI扩编上限2000，非负人口的集结率至少2000。R88交州已到上限。
+src/chains/military.js	2471	8	IfStatement	true	2471	数据与保护判断	1 主程序	AI候选空缺、城池失效或名册前置筛选。
+src/chains/military.js	2473	8	IfStatement	true	2473	前置条件排除	1 主程序	正常待增编最多两队，总上限是单队上限三倍。R88两支满编可增编，三支不入选。
+src/chains/military.js	2477	8	IfStatement	true	2477	前置条件排除	1 主程序	正常待增编最多两队，总上限是单队上限三倍。R88两支满编可增编，三支不入选。
+src/chains/military.js	2481	8	IfStatement	true	2481	数据与保护判断	1 主程序	AI候选空缺、城池失效或名册前置筛选。
+src/chains/military.js	2493	8	IfStatement	true	2493	数据与保护判断	1 主程序	AI候选空缺、城池失效或名册前置筛选。
+src/chains/military.js	2555	8	IfStatement	false	2555	数据与保护判断	1 主程序	AI候选空缺、城池失效或名册前置筛选。
+src/chains/military.js	2564	6	IfStatement	true	2564	数据与保护判断	1 主程序	AI候选空缺、城池失效或名册前置筛选。
+src/chains/military.js	2595	8	IfStatement	true	2595	数据与保护判断	1 主程序	AI候选空缺、城池失效或名册前置筛选。
+src/chains/military.js	2625	10	IfStatement	true	2625	前置条件排除	1 主程序	进入屯田循环前已有闲将且未满队，首支组建成功就返回。
+src/chains/military.js	2626	10	IfStatement	true	2626	前置条件排除	1 主程序	进入屯田循环前已有闲将且未满队，首支组建成功就返回。
+src/chains/military.js	2657	12	IfStatement	false	2657	数据与保护判断	1 主程序	AI候选空缺、城池失效或名册前置筛选。
+src/chains/military.js	2659	10	IfStatement	true	2659	数据与保护判断	1 主程序	AI候选空缺、城池失效或名册前置筛选。
+src/chains/military.js	2662	10	IfStatement	true	2662	前置条件排除	1 主程序	createUnit 正常返回值必为部队对象，抛错不会进入这个判断。
+src/chains/military.js	2693	6	IfStatement	true	2693	数据与保护判断	1 主程序	AI候选空缺、城池失效或名册前置筛选。
+src/chains/military.js	2732	6	IfStatement	true	2732	数据与保护判断	1 主程序	AI候选空缺、城池失效或名册前置筛选。
+src/chains/military.js	2770	8	IfStatement	true	2770	数据与保护判断	1 主程序	AI候选空缺、城池失效或名册前置筛选。
+src/chains/military.js	2779	12	ConditionalExpression	false	2779	数据与保护判断	1 主程序	AI候选空缺、城池失效或名册前置筛选。
+src/chains/military.js	2811	6	IfStatement	true	2811	数据与保护判断	1 主程序	每城最多一种特色兵种，名额不足时保留普通候选，当前组合可组队。
+src/chains/military.js	2873	6	IfStatement	true	2873	数据与保护判断	1 主程序	AI候选空缺、城池失效或名册前置筛选。
+src/chains/military.js	3142	11	IfStatement	true	3142	数据与保护判断	1 主程序	核对现有技能表是否提供对应非零直接修正。
+src/chains/military.js	3144	11	IfStatement	true	3144	数据与保护判断	1 主程序	核对现有技能表是否提供对应非零直接修正。
+src/chains/military.js	3147	11	IfStatement	true	3147	数据与保护判断	1 主程序	核对现有技能表是否提供对应非零直接修正。
+src/chains/military.js	3221	15	ConditionalExpression	false	3221	数据与保护判断	1 主程序	空队、非法坐标、零行动力、旧局或缺项时的回退，先证实入口条件。
+src/chains/military.js	3589	8	IfStatement	true	3589	数据与保护判断	1 主程序	空队、非法坐标、零行动力、旧局或缺项时的回退，先证实入口条件。
+src/chains/military.js	3684	11	IfStatement	true	3684	数据与保护判断	1 主程序	空队、非法坐标、零行动力、旧局或缺项时的回退，先证实入口条件。
+src/chains/military.js	4580	13	IfStatement	false	4580	前置条件排除	1 主程序	伏击命中且胜、命中且负已先进入对应分支。第三项只能未命中。
+src/chains/military.js	4714	24	ConditionalExpression	false	4714	数据与保护判断	1 主程序	空队、非法坐标、零行动力、旧局或缺项时的回退，先证实入口条件。
+src/chains/military.js	4730	28	ConditionalExpression	false	4730	数据与保护判断	1 主程序	空队、非法坐标、零行动力、旧局或缺项时的回退，先证实入口条件。
+src/chains/military.js	4822	26	ConditionalExpression	false	4822	数据与保护判断	1 主程序	空队、非法坐标、零行动力、旧局或缺项时的回退，先证实入口条件。
+src/chains/military.js	5330	14	IfStatement	true	5330	数据与保护判断	1 主程序	空队、非法坐标、零行动力、旧局或缺项时的回退，先证实入口条件。
+src/chains/military.js	5454	6	IfStatement	true	5454	数据与保护判断	1 主程序	空队、非法坐标、零行动力、旧局或缺项时的回退，先证实入口条件。
+src/chains/military.js	5521	23	ConditionalExpression	false	5521	数据与保护判断	1 主程序	空队、非法坐标、零行动力、旧局或缺项时的回退，先证实入口条件。
+src/chains/military.js	5566	23	ConditionalExpression	false	5566	数据与保护判断	1 主程序	空队、非法坐标、零行动力、旧局或缺项时的回退，先证实入口条件。
+src/chains/military.js	5583	32	ConditionalExpression	false	5583	数据与保护判断	1 主程序	空队、非法坐标、零行动力、旧局或缺项时的回退，先证实入口条件。
+src/chains/military.js	5626	8	IfStatement	false	5626	数据与保护判断	1 主程序	空队、非法坐标、零行动力、旧局或缺项时的回退，先证实入口条件。
+src/chains/military.js	5628	25	ConditionalExpression	false	5628	数据与保护判断	1 主程序	空队、非法坐标、零行动力、旧局或缺项时的回退，先证实入口条件。
+src/chains/military.js	5689	16	IfStatement	false	5689	前置条件排除	1 主程序	突围首轮已豁免占格，接收全部非禁行地形。陆水候选都为空才会到末轮，同一邻格不会通过同一地形筛选。
+src/chains/military.js	5691	16	IfStatement	false	5691	前置条件排除	1 主程序	突围首轮已豁免占格，接收全部非禁行地形。陆水候选都为空才会到末轮，同一邻格不会通过同一地形筛选。
+src/chains/military.js	5691	16	IfStatement	true	5691	前置条件排除	1 主程序	突围首轮已豁免占格，接收全部非禁行地形。陆水候选都为空才会到末轮，同一邻格不会通过同一地形筛选。
+src/chains/military.js	5692	26	ConditionalExpression	false	5692	前置条件排除	1 主程序	突围首轮已豁免占格，接收全部非禁行地形。陆水候选都为空才会到末轮，同一邻格不会通过同一地形筛选。
+src/chains/military.js	5692	26	ConditionalExpression	true	5692	前置条件排除	1 主程序	突围首轮已豁免占格，接收全部非禁行地形。陆水候选都为空才会到末轮，同一邻格不会通过同一地形筛选。
+src/chains/military.js	5693	16	IfStatement	false	5693	前置条件排除	1 主程序	突围首轮已豁免占格，接收全部非禁行地形。陆水候选都为空才会到末轮，同一邻格不会通过同一地形筛选。
+src/chains/military.js	5693	16	IfStatement	true	5693	前置条件排除	1 主程序	突围首轮已豁免占格，接收全部非禁行地形。陆水候选都为空才会到末轮，同一邻格不会通过同一地形筛选。
+src/chains/military.js	5695	14	IfStatement	true	5695	前置条件排除	1 主程序	突围首轮已豁免占格，接收全部非禁行地形。陆水候选都为空才会到末轮，同一邻格不会通过同一地形筛选。
+src/chains/military.js	5833	8	IfStatement	true	5833	前置条件排除	1 主程序	确认刷新时已复核城主。
+src/chains/military.js	5838	8	IfStatement	false	5838	前置条件排除	1 主程序	攻城队已判非空，正常结算返回战报。
+src/chains/military.js	6100	23	ConditionalExpression	false	6100	数据与保护判断	1 主程序	核对城防军分队在结算后缺失的前置条件。
+src/chains/military.js	6145	52	IfStatement	false	6145	数据与保护判断	1 主程序	核对匿名叛军或无名分队的功绩写入边界。
+src/chains/military.js	6219	10	IfStatement	false	6219	数据与保护判断	1 主程序	检查攻城成功却没有目标城地图定义的入口。
+src/chains/military.js	6276	18	ConditionalExpression	true	6276	前置条件排除	1 主程序	攻城败退存活队先走 doRetreat，返回时已停步。
+src/chains/military.js	6468	10	IfStatement	false	6468	数据与保护判断	1 主程序	空队、非法坐标、零行动力、旧局或缺项时的回退，先证实入口条件。
+src/chains/military.js	7021	10	ConditionalExpression	false	7021	数据与保护判断	1 主程序	空队、非法坐标、零行动力、旧局或缺项时的回退，先证实入口条件。
+src/chains/military.js	7070	12	IfStatement	false	7070	数据与保护判断	1 主程序	空队、非法坐标、零行动力、旧局或缺项时的回退，先证实入口条件。
+src/chains/military.js	7082	10	IfStatement	false	7082	数据与保护判断	1 主程序	空队、非法坐标、零行动力、旧局或缺项时的回退，先证实入口条件。
+src/chains/military.js	7126	33	IfStatement	false	7126	前置条件排除	1 主程序	原围城守军撤退经过 doRetreat，返回时已停步。
+src/chains/military.js	7369	10	IfStatement	false	7369	前置条件排除	1 主程序	进入恢复时缺额与可恢复量都大于零。
+src/chains/military.js	7814	53	ConditionalExpression	false	7814	数据与保护判断	1 主程序	正常加载已定义 MAX_FIELD_UNITS_ABS。
+src/chains/military.js	7971	31	IfStatement	true	7971	数据与保护判断	1 主程序	空队、非法坐标、零行动力、旧局或缺项时的回退，先证实入口条件。
+src/chains/military.js	7973	16	ConditionalExpression	false	7973	数据与保护判断	1 主程序	空队、非法坐标、零行动力、旧局或缺项时的回退，先证实入口条件。
+src/chains/military.js	7999	14	ConditionalExpression	false	7999	数据与保护判断	1 主程序	空队、非法坐标、零行动力、旧局或缺项时的回退，先证实入口条件。
+src/chains/general.js	270	8	IfStatement	false	270	数据与保护判断	1 主程序	当前合法可升级适性在等级表内且非最高档。
+src/chains/general.js	383	6	IfStatement	true	383	数据与保护判断	1 主程序	人事、在野或任职记录缺失。
+src/chains/general.js	446	8	IfStatement	false	446	前置条件排除	1 主程序	正常标签生成顺序中尚未写入对应派系。
+src/chains/general.js	457	8	IfStatement	false	457	前置条件排除	1 主程序	正常标签生成顺序中尚未写入对应派系。
+src/chains/general.js	545	14	ConditionalExpression	false	545	数据与保护判断	1 主程序	人事、在野或任职记录缺失。
+src/chains/general.js	1022	8	IfStatement	false	1022	数据与保护判断	1 主程序	人事、在野或任职记录缺失。
+src/chains/general.js	1029	24	ConditionalExpression	false	1029	数据与保护判断	1 主程序	人事、在野或任职记录缺失。
+src/chains/general.js	1035	28	ConditionalExpression	false	1035	数据与保护判断	1 主程序	人事、在野或任职记录缺失。
+src/chains/general.js	1048	12	IfStatement	false	1048	数据与保护判断	1 主程序	人事、在野或任职记录缺失。
+src/chains/general.js	1144	8	IfStatement	true	1144	数据与保护判断	1 主程序	人事、在野或任职记录缺失。
+src/chains/general.js	1485	6	IfStatement	false	1485	前置条件排除	1 主程序	仅战败写入非零惩罚，同时必填文案。其他事件在无惩罚时已返回。
+src/chains/general.js	1507	8	IfStatement	false	1507	前置条件排除	1 主程序	同名在野记录前次同步查询已命中，两次之间没有写入。
+src/chains/general.js	1570	17	IfStatement	false	1570	前置条件排除	1 主程序	正常写口为有限数。NaN 会破坏比较，在本次长局未观察到。
+src/chains/general.js	1572	12	IfStatement	true	1572	前置条件排除	1 主程序	同次遍历前已用 getPoachableRecord 清理忠诚达到阈值的记录。
+src/chains/general.js	1647	6	IfStatement	true	1647	数据与保护判断	1 主程序	人事、在野或任职记录缺失。
+src/chains/general.js	1772	10	IfStatement	false	1772	数据与保护判断	1 主程序	人事、在野或任职记录缺失。
+src/chains/general.js	1841	8	IfStatement	false	1841	数据与保护判断	1 主程序	人事、在野或任职记录缺失。
+src/chains/general.js	2118	10	IfStatement	false	2118	数据与保护判断	1 主程序	人事、在野或任职记录缺失。
+src/chains/general.js	2195	6	IfStatement	true	2195	待裁决	0 与 3	无人继位时的势力处理。
+src/chains/general.js	2207	6	IfStatement	true	2207	前置条件排除	1 主程序	空名册已先返回，正常非空武将名册按魅力排序后必有首人。
+src/chains/general.js	2259	8	IfStatement	false	2259	前置条件排除	1 主程序	加入前已从各势力名册移除同名武将。
+src/chains/general.js	2509	7	IfStatement	true	2509	数据与保护判断	1 主程序	人事、在野或任职记录缺失。
+src/chains/general.js	2572	13	IfStatement	false	2572	数据与保护判断	1 主程序	GEN_CLASS 无空表且仅四类，未登记武将回退为武人。
+src/chains/general.js	2628	6	IfStatement	true	2628	数据与保护判断	1 主程序	人事、在野或任职记录缺失。
+src/core/persist.js	151	6	IfStatement	true	151	数据与保护判断	1 主程序	检查剧本配置及旧档字段缺失。与正常新档分列。
+src/core/persist.js	318	19	ConditionalExpression	false	317	数据与保护判断	1 主程序	检查剧本配置及旧档字段缺失。与正常新档分列。
