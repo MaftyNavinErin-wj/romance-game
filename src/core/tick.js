@@ -115,7 +115,7 @@ function runRebelAI(){
 
     // ★ v102 Bug6修复：叛军围城处理——围≥2旬后自动攻城（暴民不做胜率评估）
     if(unit.status === 'siege' && unit.siegeTarget){
-      unit._siegeTurnCount = (unit._siegeTurnCount || 0) + 1;
+      // processSiegeDecay 已在每旬末统一累计，决策只读已完成的围城旬数。
       if(unit._siegeTurnCount >= 2){
         const city = G.cities[unit.siegeTarget];
         if(city && city.fac !== 'rebel' && isHostile('rebel', city.fac)){

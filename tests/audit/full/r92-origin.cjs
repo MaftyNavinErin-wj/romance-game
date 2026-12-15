@@ -38,7 +38,10 @@ const run = battleCase('r92-origin', async page => {
     runRebelAI();
     const planned = snapshot();
     await nextTurn();
-    return {newborn, planned, arrival:snapshot(), count:rebel._siegeTurnCount};
+    const arrival = snapshot();
+    const count = rebel._siegeTurnCount;
+    await nextTurn();
+    return {newborn, planned, arrival, count, following:snapshot(), nextCount:rebel._siegeTurnCount};
   });
   const {newborn, planned, arrival, count} = evidence;
   assert.equal(newborn.onCity, null);
@@ -51,5 +54,8 @@ const run = battleCase('r92-origin', async page => {
   assert.equal(arrival.target, 'chengdu');
   assert.equal(count, 1);
   assert.equal(arrival.troops, newborn.troops);
+  assert.equal(evidence.nextCount, 2);
+  assert.equal(evidence.following.status, 'siege');
+  assert.equal(evidence.following.troops, newborn.troops);
 });
 module.exports = {run};
