@@ -7,27 +7,35 @@ const assert = require('node:assert/strict');
 const {JSDOM,ResourceLoader,VirtualConsole} = require('jsdom');
 const root = path.resolve(__dirname,'..');
 class FilesOnly extends ResourceLoader {
+  constructor(sources){
+    super();
+    this.sources=sources;
+  }
+
   fetch(url){
     const u = new URL(url);
     if(u.origin!=='https://romance.invalid' || !/^\/src\/[\w/.-]+\.js$/.test(u.pathname)) return null;
-    return Promise.resolve(fs.readFileSync(path.join(root,u.pathname)));
+    const key=u.pathname.slice(1);
+    return Promise.resolve(this.sources?.get(key) ?? fs.readFileSync(path.join(root,key)));
   }
 }
 const templateEvents=process.argv.includes('--template-events');
-async function isolated(){
+async function isolated(name,hooks={}){
   const errors=[];
   const console = new VirtualConsole();
   console.on('jsdomError',e=>errors.push(e.detail?.stack||e.stack));
   console.on('error',(...args)=>errors.push(args.join(' ')));
-  const dom = new JSDOM(fs.readFileSync(path.join(root,'project_romance_v181.html'),'utf8'),{
-    url:'https://romance.invalid/',resources:new FilesOnly(),virtualConsole:console,
+  let html=fs.readFileSync(path.join(root,'project_romance_v181.html'),'utf8');
+  if(hooks.bootstrap) html=html.replace(/<script\b/i,match=>'<script>'+hooks.bootstrap+'</script>'+match);
+  const dom = new JSDOM(html,{
+    url:'https://romance.invalid/',resources:new FilesOnly(hooks.sources),virtualConsole:console,
     pretendToBeVisual:true,runScripts:'dangerously',
     beforeParse(w){
       w.__SMOKE_TEST__=true;
       w.structuredClone=structuredClone;
       // jsdom leaves onclick null when adopting a node from an inert template document.
       // Optional compatibility check only. Re-apply the identical attribute after adoption.
-      if(templateEvents){
+      if(hooks.templateEvents ?? templateEvents){
         const replace=w.Element.prototype.replaceWith;
         w.Element.prototype.replaceWith=function(...nodes){
           const adopted=nodes.filter(n=>n?.nodeType===1 && n.ownerDocument!==this.ownerDocument);
@@ -56,29 +64,49 @@ async function isolated(){
   try{
     await new Promise(resolve=>w.addEventListener('load',resolve,{once:true}));
     // DOM actions only. This does not check layout, hit testing or real animation.
-    const locate=(query,index=0)=>{
-      const element=()=>query()[index];
-      const get=()=>{ const el=element(); assert.ok(el,'missing DOM control'); return el; };
-      const shown=()=>{
-        let el=element();
-        if(!el) return false;
-        for(;el;el=el.parentElement){
-          const style=w.getComputedStyle(el);
-          if(style.display==='none'||style.visibility==='hidden') return false;
-        }
-        return true;
-      };
+    let defaultTimeout=5000;
+    const shown=el=>{
+      if(!el) return false;
+      for(;el;el=el.parentElement){
+        const style=w.getComputedStyle(el);
+        if(style.display==='none'||style.visibility==='hidden'||style.visibility==='collapse') return false;
+      }
+      return true;
+    };
+    const select=(scope,selector)=>{
+      const visible=selector.endsWith(':visible');
+      const css=visible?selector.slice(0,-':visible'.length):selector;
+      // The selector engine drops attribute-prefix matches ending in a single quote.
+      const prefix=css.match(/^\[([\w-]+)\^="([^"\\]*')"\]$/);
+      const elements=prefix
+        ? [...scope.querySelectorAll('['+prefix[1]+']')].filter(el=>el.getAttribute(prefix[1]).startsWith(prefix[2]))
+        : [...scope.querySelectorAll(css)];
+      return visible?elements.filter(shown):elements;
+    };
+    const locate=query=>{
+      const element=()=>query()[0];
+      const get=()=>{const el=element();assert.ok(el,'missing DOM control');return el;};
+      const nth=index=>locate(()=>{
+        const el=query().at(index);
+        return el?[el]:[];
+      });
       return {
-        nth:i=>locate(query,i),
+        first:()=>nth(0),
+        last:()=>nth(-1),
+        nth,
+        locator:selector=>locate(()=>query().flatMap(el=>select(el,selector))),
         getByText:(text,{exact}={})=>locate(()=>[...get().querySelectorAll('*')].filter(el=>
           exact ? el.textContent.trim()===text : el.textContent.includes(text))),
         async click(){const el=get();assert.ok(!el.disabled);el.click();},
         async check(){const el=get();if(!el.checked)el.click();assert.ok(el.checked);},
+        async count(){return query().length;},
+        async allTextContents(){return query().map(el=>el.textContent);},
+        async inputValue(){return get().value;},
         async isEnabled(){return !get().disabled;}, async isDisabled(){return !!get().disabled;},
-        async isVisible(){return shown();},async innerText(){return get().textContent;},
-        async waitFor({state='visible',timeout=5000}={}){
+        async isVisible(){return shown(element());},async innerText(){return get().textContent;},
+        async waitFor({state='visible',timeout=defaultTimeout}={}){
           const until=Date.now()+timeout;
-          while(!(state==='detached'?!element():state==='hidden'?!shown():shown())){
+          while(!(state==='detached'?!element():state==='hidden'?!shown(element()):shown(element()))){
             if(Date.now()>until) throw Error('Timed out waiting for '+state);
             await new Promise(r=>setTimeout(r,30));
           }
@@ -86,7 +114,9 @@ async function isolated(){
       };
     };
     const page={
-      locator:selector=>locate(()=>w.document.querySelectorAll(selector)),
+      locator:selector=>locate(()=>select(w.document,selector)),
+      waitForSelector:(selector,options)=>page.locator(selector).waitFor(options),
+      setDefaultTimeout(ms){defaultTimeout=ms;},
       async evaluate(fn,arg){
         const value=await w.eval('('+fn.toString()+')('+(JSON.stringify(arg)??'')+')');
         return value===undefined?value:structuredClone(value);
@@ -99,7 +129,12 @@ async function isolated(){
         }
       }
     };
-    return {page,browser:{close:()=>{w.close();assert.deepEqual(errors,[]);}},consoleCollector:{issues:errors,assertClean:()=>assert.deepEqual(errors,[])}};
+    const browser={async close(){
+      try{await hooks.capture?.(w);}
+      finally{w.close();}
+      assert.deepEqual(errors,[]);
+    }};
+    return {page,browser,consoleCollector:{issues:errors,assertClean:()=>assert.deepEqual(errors,[])}};
   } catch(e){w.close();throw e;}
 }
 async function main(){
@@ -116,4 +151,5 @@ async function main(){
     console.log('PASS DOM',f);
   }
 }
+module.exports={isolated};
 if(require.main===module) main().catch(e=>{console.error(e);process.exitCode=1;});

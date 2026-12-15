@@ -27,11 +27,13 @@ const rounds = {
   '--round64': ['r57','r64','5218c25',4316],
   '--round71': ['r64','r71','198a7ea',4315],
   '--round72': ['r71','r72','470d435',4316],
+  '--round76': ['r71','r76','5c06568',4316],
+  '--round76dom': ['r71','r76dom','5c06568',4316],
 };
 const checkpointArgs = Object.hasOwn(rounds, process.argv[2]) ? rounds[process.argv[2]] : null;
 const [from, to, gameCommit, expectedFunctions] = checkpointArgs || ['r33','r39','2ddc62e',4295];
 const [oldRoot, prefix, ...runs] = process.argv.slice(checkpointArgs ? 3 : 2);
-const checkpointPath = round => 'docs/memory/' + (['r53','r56','r56b','r57','r64','r71','r72'].includes(round) ? '2026-12-15-' : '2026-12-14-') + round;
+const checkpointPath = round => 'docs/memory/' + (['r53','r56','r56b','r57','r64','r71','r72','r76','r76dom'].includes(round) ? '2026-12-15-' : '2026-12-14-') + round;
 const base = checkpointPath(from);
 const current = checkpointPath(to);
 const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
@@ -155,6 +157,23 @@ const fresh = Buffer.alloc(now.points.length), entered = new Set(), flow = new S
 for(const dir of runs) {
   const report = JSON.parse(read(path.join(dir,'report.json')));
   assert.equal(report.fingerprint,fingerprint,dir);
+  if(to==='r76dom') {
+    assert.equal(report.environment,'local-dom');
+    assert.equal(report.driver,require('./r76-local-coverage.cjs').driverHash());
+  }
+  if(to==='r76'||to==='r76dom') {
+    if(to==='r76') assert.equal(report.environment,undefined);
+    assert(report.results.length>0 && report.results.every(r=>report.functions ? r.status==='passed' : r.passed));
+    const seen=report.functions?v8:flow;
+    const labels=report.results.map(r=>r.label);
+    assert.equal(new Set(labels).size,labels.length);
+    assert(labels.every(label=>!seen.has(label)));
+    if(report.functions) {
+      assert.deepEqual(report.runs,labels);
+      assert.equal(new Set(report.functions.map(f=>[f.file,f.line,f.column].join(':'))).size,now.functions.size);
+      assert(report.functions.every(f=>f.counts.length===labels.length));
+    } else assert(report.results.every(r=>r.captures>0));
+  }
   if(report.functions) {
     assert.equal(report.functions.length,now.functions.size);
     for(const run of report.runs) v8.add(run);
@@ -254,6 +273,10 @@ const count = inline => {
 const direct = summarize(now,fresh);
 const evidence = {review, fresh:direct.summary, freshCore:direct.core, flow:flow.size,v8:v8.size, external:count(false),inline:count(true)};
 if(duelOrder) evidence.duelOrder = duelOrder;
+if(to==='r76dom') {
+  evidence.environment='local-dom';
+  evidence.driver=require('./r76-local-coverage.cjs').driverHash();
+}
 const expected = read(current+'-cases.txt').trim().split('\n');
 assert.equal(new Set(expected).size,expected.length);
 assert(expected.length>0);

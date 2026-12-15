@@ -443,7 +443,7 @@ async function main() {
   }
 }
 
-module.exports = { options, selectCases, versionFingerprint };
+module.exports = { options, selectCases, versionFingerprint, readEntryScripts, report };
 
 if (require.main === module) main().catch(error => {
   console.error(error);
