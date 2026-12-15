@@ -1635,6 +1635,9 @@ function showNextBattleReport(){
           ? '<div class="br-result-row"><span>🔥 火攻</span><b style="color:#e85020">✅ 火势大起！士气-' + r.fireResult.moralePct + '% 战力-' + r.fireResult.cpPct + '%（综合×' + r.fireResult.combined + '）</b></div>'
           : '<div class="br-result-row"><span>🔥 火攻</span><b style="color:rgba(200,140,80,.6)">❌ 火攻未能奏效（成功率' + r.fireResult.rate + '%，资源已耗）</b></div>')
       : '';
+    const pursuitRow = r.pursuitLost > 0
+      ? '<div class="br-result-row"><span>' + (r.atkWins ? '守方' : '攻方') + '遭追击</span><b class="loss">-' + fmt(r.pursuitLost) + '兵</b></div>'
+      : '';
     let campBody = '';
     if(isCampRaid && !r.raidSuccess){
       campBody =
@@ -1651,6 +1654,7 @@ function showNextBattleReport(){
         '<div class="br-result-row"><span>结果</span><b style="color:#c03030">❌ 事泄告败</b></div>' +
         fireRowRaidFail +
         '<div class="br-result-row"><span>攻方惩罚</span><b style="color:#c03030">士气-20，强制撤退</b></div>' +
+        pursuitRow +
         '<div class="br-result-row"><span style="color:rgba(92,74,50,.55);font-size:9px">※ 劫营失败：无战斗结算，营寨保留</span></div>' +
         '</div>' +
         '<div class="br-narrative">' +
@@ -1663,6 +1667,7 @@ function showNextBattleReport(){
       const winNames3 = r.atkWins ? r.atkNames : r.defNames;
       const winLost3 = r.atkWins ? r.atkLost : r.defLost;
       const loseLost3 = r.atkWins ? r.defLost : r.atkLost;
+      const totalDefeatedLost = loseLost3 + (r.pursuitLost || 0);
       const fireRowCamp = r.fireResult
         ? (r.fireResult.success
             ? '<div class="br-result-row"><span>🔥 火攻</span><b style="color:#e85020">✅ 火势大起！士气-' + r.fireResult.moralePct + '% 战力-' + r.fireResult.cpPct + '%（综合×' + r.fireResult.combined + '）</b></div>'
@@ -1689,7 +1694,8 @@ function showNextBattleReport(){
         campTag +
         '<div class="br-result-row"><span>胜方</span><b style="color:' + facCol(winFac3) + '">' + winNames3 + '</b></div>' +
         '<div class="br-result-row"><span>胜方损失</span><b class="loss">-' + fmt(winLost3) + '兵</b></div>' +
-        '<div class="br-result-row"><span>败方损失</span><b class="loss">-' + fmt(loseLost3) + '兵</b></div>' +
+        '<div class="br-result-row"><span>败方交战损失</span><b class="loss">-' + fmt(loseLost3) + '兵</b></div>' +
+        pursuitRow +
         '<div class="br-result-row"><span>兵力对比</span><b>' + fmt(r.atkTroops) + ' : ' + fmt(r.defTroops) + '</b></div>' +
         (r.atkWins
           ? '<div class="br-result-row"><span>营寨</span><b style="color:#c03030">守方营寨被攻破</b></div>'
@@ -1700,13 +1706,13 @@ function showNextBattleReport(){
           ? ('<span style="color:' + facCol(r.atkFac) + '">' + r.atkNames + '</span>劫营夜袭得手，' +
             '<span style="color:' + facCol(r.defFac) + '">' + r.defNames + '</span>营中士卒大乱（' + raidPenalty + '）。' +
             (r.atkWins
-              ? '攻方借乱一举攻破营垒，歼敌' + fmt(loseLost3) + '人，自损' + fmt(winLost3) + '人。'
-              : '然守方主将力挽颓势，奋勇反击，将攻方逐出营外，自损' + fmt(loseLost3) + '人。'))
+              ? '攻方借乱一举攻破营垒，歼敌' + fmt(totalDefeatedLost) + '人，自损' + fmt(winLost3) + '人。'
+              : '然守方主将力挽颓势，将攻方逐出营外，歼敌' + fmt(totalDefeatedLost) + '人，自损' + fmt(winLost3) + '人。'))
           : ('<span style="color:' + facCol(r.atkFac) + '">' + r.atkNames + '</span>强攻营垒，' +
             '<span style="color:' + facCol(r.defFac) + '">' + r.defNames + '</span>凭营据守。' +
             (r.atkWins
-              ? '攻方以绝对优势攻破营寨，歼敌' + fmt(loseLost3) + '人，自损' + fmt(winLost3) + '人。'
-              : '守方以逸待劳，击退来犯之敌，自损' + fmt(loseLost3) + '人，营寨完好。'))
+              ? '攻方以绝对优势攻破营寨，歼敌' + fmt(totalDefeatedLost) + '人，自损' + fmt(winLost3) + '人。'
+              : '守方以逸待劳，击退来犯之敌，歼敌' + fmt(totalDefeatedLost) + '人，自损' + fmt(winLost3) + '人，营寨完好。'))
         ) +
         '</div>';
     }

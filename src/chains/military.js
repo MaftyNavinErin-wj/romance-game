@@ -4693,6 +4693,15 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
   const defNames = defenders.map(u=>u.squads[0]?.genName+'部').join('、');
 
   const camps = new Map(defenders.filter(u => u.status === 'camp').map(u => [u, { q: u.hq, r: u.hr }]));
+  // 战报单列追击损失。只读撤退前后的兵数，保留被追歼的部队引用，不重复抽取损失。
+  function campRetreat(units, chasers, advance) {
+    if (!units.length) return 0;
+    const troops = () => units.reduce((n,u) => n + getUnitTroops(u), 0);
+    const before = troops();
+    doRetreat(units, chasers, 'partial', { advance });
+    return before - troops();
+  }
+
   function settleWinner(unit) {
     if (unit.fac === G.playerFac) return;
     const node = getUnitNodeId(unit);
@@ -4743,7 +4752,7 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
       });
       const survivors = losers.filter(u=>u.squads.some(sq=>sq.troops>0));
       // 守住营寨时仍结算追击损失，守军不离营。
-      if(survivors.length > 0) doRetreat(survivors, winners, 'partial', { advance: battleReport.atkWins });
+      const pursuitLost = campRetreat(survivors, winners, battleReport.atkWins);
       winners.forEach(settleWinner);
       // 攻方胜利则营寨被摧毁
       if(battleReport.atkWins){
@@ -4779,7 +4788,7 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
         atkLost: battleReport.atkLost, defLost: battleReport.defLost,
         cpRatio: battleReport.cpRatio, annihilated: battleReport.annihilated,
         passiveDuel: battleReport.passiveDuel || null,
-        pursued: battleReport.pursued || false,
+        pursued: pursuitLost > 0, pursuitLost,
         fireResult: fireResult || null,
         skillLogs: battleReport.skillLogs || null,
         // ★ v149fix B01: 参战部队ID
@@ -4792,7 +4801,7 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
       attackers.forEach(u => u.squads.forEach(sq => {
         sq.morale = Math.max(10, sq.morale - 20);
       }));
-      doRetreat(attackers, defenders, 'partial', { advance: false });
+      const pursuitLost = campRetreat(attackers, defenders, false);
 
       // 小传
       attackers.forEach(u=>u.squads.forEach(sq=>{
@@ -4805,6 +4814,7 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
       clearFireDebuff(defenders);
       return {
         type: 'camp', mode: 'raid', raidSuccess: false,
+        pursued: pursuitLost > 0, pursuitLost,
         raidChancePct: Math.round(raidChance * 100),
         atkFac, defFac, atkNames, defNames, node: nodeLabel,
         atkWins: false,
@@ -4839,7 +4849,7 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
       if(G.selUnitId===u.id) G.selUnitId=null;
     });
     const survivors = losers.filter(u=>u.squads.some(sq=>sq.troops>0));
-    if(survivors.length > 0) doRetreat(survivors, winners, 'partial', { advance: battleReport.atkWins });
+    const pursuitLost = campRetreat(survivors, winners, battleReport.atkWins);
     winners.forEach(settleWinner);
     // 攻方胜利则营寨被摧毁
     if(battleReport.atkWins){
@@ -4878,7 +4888,7 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
       passiveDuel: battleReport.passiveDuel || null,
       activeDuel: battleReport.activeDuel || null,
       fireResult: fireResult || null,
-      pursued: battleReport.pursued || false,
+      pursued: pursuitLost > 0, pursuitLost,
       skillLogs: battleReport.skillLogs || null,
       // ★ v149fix B01: 参战部队ID
       _atkUnitIds: attackers.map(u => u.id).filter(Boolean),
