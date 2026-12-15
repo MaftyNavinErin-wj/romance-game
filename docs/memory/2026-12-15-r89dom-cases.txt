@@ -1,0 +1,3 @@
+tests/audit/full/r89-roster-replay.cjs
+tests/audit/full/r89-forecast.cjs
+tests/audit/full/r73-city-event-ownership.cjs
