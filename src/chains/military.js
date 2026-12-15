@@ -2627,7 +2627,14 @@ function aiDoRecruit(fid){
       if(!pool || !pool.length) continue;
       if(availableGens.length < 1) break;
       if(G.units.filter(u=>u.fac===fid).length >= MAX_FIELD_UNITS_ABS) break;
-      const readyPool = pool.map((e,i)=>({e,i})).filter(({e})=>!e.readyTurn || e.readyTurn <= G.turn);
+      const readyPool = pool.map((e,i)=>({e,i})).filter(({e})=>{
+        if(e.readyTurn && e.readyTurn > G.turn) return false;
+        const td = TROOP_TYPES[e.type];
+        if(!td?.elite) return true;
+        // 部曲和同种辅兵合为一个分队，满额时两者都留在屯田池。
+        const active = currentUnits.flatMap(u=>u.squads).filter(sq=>sq.type===e.type).length;
+        return active < (td.maxSquads || 3);
+      });
       if(!readyPool.length) continue;
       // AI: 先看有没有某武将的部曲条目，优先用那个武将
       const retainerEntries = readyPool.filter(({e})=>e.genName);
