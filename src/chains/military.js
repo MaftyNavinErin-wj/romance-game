@@ -5994,12 +5994,6 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
     defenders = defenders.concat([garrisonUnit]);
   }
 
-  // ★ v167: 武将四类 — 统帅buff（攻城战双方均适用）
-  [...attackers, ...defenders].forEach(u => {
-    const cb = getUnitClassBuffs(u);
-    if(cb.morale > 0) u.squads.forEach(sq => { sq.morale = Math.min(100, sq.morale + cb.morale); });
-  });
-
   const lejinActive = hasGenInUnits('乐进', attackers);
 
   // SKILL_INLINE: qiaosi_atk — 刘晔巧思：当官时攻城部队ATK+5%
