@@ -1302,7 +1302,7 @@ function aiDefendResponse(fid) {
       if (cand.isAttacking) {
         const isUrgent = threat.minDist <= 5;
         if (!isUrgent) continue;
-        const currentWR = allDefenders.length > 0
+        const currentWR = allDefenders.length > 0 || reinforcements.length > 0
           ? fuzzyEstimateWinRate([...allDefenders, ...reinforcements.map(r => r.unit)], threat.enemyUnits, fid)
           : 0;
         if (currentWR >= 0.50) continue; // 守方胜率尚可，不急于召回
