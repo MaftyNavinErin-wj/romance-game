@@ -4719,7 +4719,8 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
         if(G.selUnitId===u.id) G.selUnitId=null;
       });
       const survivors = losers.filter(u=>u.squads.some(sq=>sq.troops>0));
-      if(survivors.length > 0) doRetreat(survivors, winners, 'partial'); // ★ v101: 传chasers
+      // 守住营寨时仍结算追击损失，守军不离营。
+      if(survivors.length > 0) doRetreat(survivors, winners, 'partial', { advance: battleReport.atkWins });
       winners.forEach(settleWinner);
       // 攻方胜利则营寨被摧毁
       if(battleReport.atkWins){
@@ -4769,7 +4770,7 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
       attackers.forEach(u => u.squads.forEach(sq => {
         sq.morale = Math.max(10, sq.morale - 20);
       }));
-      doRetreat(attackers, defenders, 'partial'); // ★ v101: 传chasers
+      doRetreat(attackers, defenders, 'partial', { advance: false });
 
       // 小传
       attackers.forEach(u=>u.squads.forEach(sq=>{
@@ -4816,7 +4817,7 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
       if(G.selUnitId===u.id) G.selUnitId=null;
     });
     const survivors = losers.filter(u=>u.squads.some(sq=>sq.troops>0));
-    if(survivors.length > 0) doRetreat(survivors, winners, 'partial'); // ★ v101: 传chasers
+    if(survivors.length > 0) doRetreat(survivors, winners, 'partial', { advance: battleReport.atkWins });
     winners.forEach(settleWinner);
     // 攻方胜利则营寨被摧毁
     if(battleReport.atkWins){
