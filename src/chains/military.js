@@ -6123,6 +6123,7 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
     city.occupied = Math.max(1, Math.floor(_occBase * (1 + getTechEffect(atkFac, 'occupiedMult')))); // ★ v115: 士族联姻
     // ★ v113: 强宣称→义兵buff（9旬征兵费-30%）
     if(_warStr === 'strong') city._yibingBuff = { expiresAt: G.turn + 9 };
+    else delete city._yibingBuff; // 新城主不能沿用前一方的强宣称优惠
     city.prefect = null; // 易主时清除旧太守（敌将不能继续担任太守）
     city._supplyRestoreTurns = SUPPLY_CITY_RESTORE_TURNS; // v88: 新占城市需恢复才能提供补给
     _aiInvalidateThreatCache(); // ★ GT1: 城市易主 → 刷新威胁缓存
