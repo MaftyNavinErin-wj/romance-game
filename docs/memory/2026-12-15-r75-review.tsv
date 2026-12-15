@@ -1,0 +1,18 @@
+R71文件	原行	列	判定	未见结果	R75复核	判断依据
+src/chains/economy.js	1371	9	WhileStatement	false	正常图和异常输入实测	两剧本各 55×55 个有向城市对，与独立 Floyd-Warshall 距离一致，均连通。不存在的城市 ID 才见回退值 3。
+src/chains/military.js	395	13	IfStatement	false	保护候选	常规战报只有野战、水战、营寨、伏击和攻城。水战使用 battle，主动撤退只记日志。异常战报类型待旧档证据。
+src/chains/military.js	1216	17	IfStatement	false	待实测	守军前往较远伏击点与敌方可达条件不同，仍需找正常地图不通的对照。
+src/chains/military.js	1541	9	IfStatement	true	正常图实测和静态复核	两剧本开局每个城市目标基础分为正，就近度为正。maxTargets 受 scored.length 限制。缺地图命中基础分 0，未宣称触发整个上层分配。
+src/chains/military.js	2483	8	IfStatement	true	保护候选	aiDoAddSquad 入口已检查有闲将。仅在增编成功后移除闲将，紧接着无条件 return，没有下一轮迭代。
+src/chains/military.js	3919	12	IfStatement	false	异常编制实测	第五旬欠饷，1000 编制扣 50，空编制不扣。零上限条目为受控输入，不计为自然路径。
+src/chains/military.js	6119	52	IfStatement	false	待数据证据	标准小乱生成的分队 genName 为叛军，并非空名。待追征募外生成路径和旧档。
+src/chains/military.js	6995	8	IfStatement	false	待裁决或异常外交表	双向正常附庸关系不是敌对。R71 宗主联动测试不能证明交战双方互为宗主附庸。待查单向关系的实际来源。
+src/chains/military.js	7140	12	IfStatement	true	保护候选	正常营寨对战有独立入口；普通野战败退后，存活者先变为 halt。需继续追未清理的全灭营寨。
+src/chains/military.js	7142	22	ConditionalExpression	false	保护候选	依赖上一项 camp 残留。未将强塞 camp 到普通野战当作实战。
+src/chains/military.js	7142	22	ConditionalExpression	true	保护候选	依赖 camp 残留及营寨在己城，常规驻城单位不能直接扎营。
+src/chains/military.js	7452	8	IfStatement	true	待实测	路径模拟在寻路成功后同步执行。仍需复核不同兵种和登陆换步时的通行费计算。
+src/chains/general.js	291	47	IfStatement	false	异常名册实测	两剧本现役初始名单有名，插入缺名记录后重建索引仍保留正确现役对象。
+src/chains/general.js	293	46	IfStatement	false	异常名册实测	两剧本待出仕初始名单有名，插入缺名记录后不生成 undefined 索引。
+src/chains/general.js	1035	28	ConditionalExpression	false	待实测	无君主时能否在正常时序招募带宗族武将待核查继位顺序。
+src/chains/general.js	1114	6	IfStatement	true	异常势力实测	aiDoRecruitTalent 对不存在的势力直接返回，正常势力资金未动。
+src/chains/general.js	1841	8	IfStatement	false	待数据证据	需证明非剧本势力存在可任命的军师入口，不能按人工拼接势力算真实覆盖。
