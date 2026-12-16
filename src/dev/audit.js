@@ -66,7 +66,8 @@ function runIntegrityAudit(){
 
   // ── 4. 城市 fac 合法性 + prefect 一致性 ──
   Object.entries(G.cities).forEach(([cid, city]) => {
-    if(!VALID_FACS.has(city.fac)) warn('城市fac', `city[${cid}].fac = '${city.fac}' (非法)`);
+    // 无人继位时城池归为无主，部队仍须有合法归属。
+    if(city.fac !== 'none' && !VALID_FACS.has(city.fac)) warn('城市fac', `city[${cid}].fac = '${city.fac}' (非法)`);
     if(city.prefect){
       if(city.fac === 'rebel') return; // 叛军无武将系统
       const gens = G.generals[city.fac] || [];
