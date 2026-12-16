@@ -7802,13 +7802,21 @@ function sortieFromCity(cityId){
     _pendingBattleConfirms.push({ playerSide: myUnits, enemySide: enemySiegeUnits, nodeLabel, siegeInterdict: true, sortieOrigins });
     _showNextBattleConfirm();
   } else {
-    // AI守方出城决策（此处已由玩家触发，应不会走到这里）
-    enemySiegeUnits.forEach(u => u.squads.forEach(sq => { sq.morale = Math.max(10, sq.morale - 5); }));
-    _withSortieDefensePenalty(enemySiegeUnits, () =>
-      _resolveBattleEngagement(myUnits, enemySiegeUnits, nodeLabel, null, false, undefined, sortieOrigins));
-    enemySiegeUnits.forEach(u => {
-      u.squads.forEach(sq => { sq.morale = Math.min(100, sq.morale + 5); delete sq._siegeDebuff; });
-    });
+    // 非玩家城市的备用入口。只返还实际扣掉的士气，保留交战本身的变化。
+    const penalties = new Map();
+    for(const unit of enemySiegeUnits){
+      for(const sq of unit.squads){
+        const penalty = Math.max(0, Math.min(5, sq.morale - 10));
+        penalties.set(sq, penalty);
+        sq.morale -= penalty;
+      }
+    }
+    try {
+      _withSortieDefensePenalty(enemySiegeUnits, () =>
+        _resolveBattleEngagement(myUnits, enemySiegeUnits, nodeLabel, null, false, undefined, sortieOrigins));
+    } finally {
+      for(const [sq, penalty] of penalties) sq.morale = Math.min(100, sq.morale + penalty);
+    }
     renderAll();
     if(_battleReports.length && !_fastForward) setTimeout(showNextBattleReport, 300);
   }
