@@ -1,0 +1,54 @@
+'use strict';
+// Only the configuration dialog, in an isolated page. No requests, no live tokens.
+const {battleCase}=require('../tests/audit/r20-battle-fixture.cjs');
+const run=battleCase('r139-local-settings',async page=>{
+  await page.evaluate(()=>{
+    const check=(pass,why)=>{if(!pass)throw Error(why);};
+    const el=id=>document.getElementById(id);
+    check(_resolveCityId('成都')==='chengdu'&&_resolveCityId('缺失城市')===null,'city lookup');
+    let calls=0;
+    window.fetch=()=>{calls++;throw Error('network not allowed');};
+    const fake='offline-test-only';
+    Object.assign(_claudeAI,{apiKey:'',model:'offline',endpoint:'https://example.invalid/fixture',enabled:false});
+    _showApiKeyModal();
+    const modal=el('aiKeyModal'),format=el('aiFormatSelect'),endpoint=el('aiEndpointInput');
+    const models=el('aiModelSelect'),custom=el('aiModelInput'),key=el('aiKeyInput');
+    modal.firstElementChild.click();
+    check(modal.style.display==='flex','click inside');
+    modal.click();
+    check(modal.style.display==='none','backdrop');
+    _showApiKeyModal();
+    key.value=fake;
+    const confirm=()=>modal.querySelector('[onclick="_confirmApiKey()"]').click();
+    endpoint.value='  ';confirm();
+    check(!_claudeAI.enabled&&modal.style.display==='flex','reject blank endpoint');
+    endpoint.value='https://example.invalid/fixture';
+    models.value='_custom';custom.value='  ';confirm();
+    check(!_claudeAI.enabled&&modal.style.display==='flex','reject blank model');
+    format.value='openai';_onApiFormatChange();
+    check(endpoint.value==='https://example.invalid/fixture'&&custom.style.display==='none','retain custom endpoint');
+    const preset=models.value;
+    check(preset&&preset!=='_custom','preset');
+    confirm();
+    check(_claudeAI.enabled&&_claudeAI.apiFormat==='openai'&&_claudeAI.model===preset,'preset selection');
+    check(!_serializeG().includes(fake),'key leaked into save');
+    _showApiKeyModal();
+    check(models.value===preset&&custom.style.display==='none','preset restoration');
+    format.value='anthropic';_onApiFormatChange();
+    check(endpoint.value==='https://example.invalid/fixture'&&models.value==='_custom','custom selection');
+    custom.value='  offline-model  ';confirm();
+    check(_claudeAI.model==='offline-model','trim model');
+    _showApiKeyModal();
+    check(custom.value==='offline-model','custom restoration');
+    // Missing controls during teardown should be harmless.
+    custom.remove();_onModelSelectChange();_onApiFormatChange();_populateApiModal();
+    models.value=preset;_populateApiModal();
+    _claudeAI.model=preset;_populateApiModal();
+    format.value='openai';_onApiFormatChange();
+    for(const node of [endpoint,models,key])node.remove();
+    _onApiFormatChange();format.remove();_onApiFormatChange();_populateApiModal();
+    el('btnClaudeAI')?.remove();_updateAIToggleBtn();
+    check(calls===0,'unexpected network');
+  });
+});
+module.exports={run};
