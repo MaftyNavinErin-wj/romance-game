@@ -1,0 +1,29 @@
+<style>
+#o #routesQ{position:absolute;right:calc(var(--r) + 122px);top:calc(var(--top) + var(--r));display:flex;background:var(--panel);align-items:center;box-shadow:0 2px 12px #493f2a16}
+#o #routesQ button{border:0;letter-spacing:2px;padding:8px 14px}
+#o #routesQ button:hover,#o #barQ button:hover{color:var(--shu);background:#3c645317}
+#o #routesQ button+button:before{content:'';position:absolute;border-left:1px solid var(--line);height:17px;transform:translate(-14px,2px)}
+#o #routesQ .selected,#o #townsQ .selected{color:var(--shu);text-decoration:underline;text-underline-offset:6px}
+#o.surveyQ :is(#legendP,#mastP,.navP,#tipP,#listP,#indexP){display:none!important}
+#o:not(.surveyQ) #barQ{display:none}
+#o #barQ>div,#o #returnQ{position:absolute;background:var(--panel);box-shadow:var(--shade);display:flex;align-items:center}
+#o #titleQ{top:calc(var(--top) + var(--r));left:var(--r);padding:9px 18px 11px;gap:15px}
+#o #titleQ b{font-size:24px;letter-spacing:4px;color:var(--shu)}
+#o #titleQ span{font-size:15px;letter-spacing:2px;color:#776957;padding-left:14px;border-left:1px solid var(--line)}
+#o #barQ button,#o #returnQ{border:0;padding:9px 13px}
+#o #returnQ{right:var(--r);top:calc(var(--top) + var(--r));background:var(--shu);color:var(--paper);padding:8px 14px}
+#o #townsQ{left:var(--r);bottom:var(--r);padding:3px 6px 5px}
+#o #zoomQ{right:var(--r);bottom:var(--r);padding:4px}
+#o #zoomQ button{letter-spacing:1px}
+#o #barQ #guideQ,#o #busyQ{position:absolute;left:50%;transform:translateX(-50%);bottom:var(--r);font-size:14px;padding:8px 12px;background:#f6efdee8;color:#544d40;letter-spacing:1px;white-space:nowrap}
+#o #busyQ{bottom:45%;background:var(--panel);font-size:19px;padding:16px 25px;box-shadow:var(--shade)}
+#o.surveyQ #routesQ{right:calc(var(--r) + 118px)}
+@media(max-width:1190px){#o #barQ #guideQ{display:none}}
+@media(max-width:800px){#o #titleQ span{display:none}#o #titleQ b{font-size:19px}#o #routesQ,#o.surveyQ #routesQ{right:var(--r);top:calc(var(--top) + var(--r) + 52px)}#o #townsQ{max-width:calc(100% - 24px);flex-wrap:wrap}#o #zoomQ{bottom:calc(var(--r) + 55px)}#o #townsQ button{font-size:15px;padding:7px 9px}#o:not(.surveyQ) #indexP{z-index:4}#o #titleQ{padding:8px 12px}}
+@media(max-width:420px){#o #townsQ button{padding:6px 6px;letter-spacing:0}#o #zoomQ button{font-size:14px;padding:6px 10px}}
+</style>
+<div id="routesQ"></div>
+<div id="barQ"><div id="titleQ"></div><button data-o="qBack" id="returnQ">天下形势</button>
+<div id="townsQ"></div><div id="guideQ">点城定位　·　拖动平移　·　右拖旋转</div>
+<div id="zoomQ"><button data-o="qMinus">－</button><button data-o="qHome">全境</button><button data-o="qPlus">＋</button><button data-o="qText">隐字</button></div></div>
+<div id="busyQ" hidden></div>
