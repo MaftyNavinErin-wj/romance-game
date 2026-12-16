@@ -587,6 +587,31 @@ function alliedFacs(fid){
   });
 }
 
+// E928 城池易主后 cityCount 可能尚未刷新。收附庸看当下归属，旧约只在征贡前清算。
+function canBeSuzerain(fid){
+  return !!G.factions[fid] && Object.values(G.cities).some(city => city.fac === fid);
+}
+
+function releaseLandlessVassals(){
+  const formerLords = new Set();
+  for(const vassal of getScenarioFactions()){
+    const lord = getSuzerain(vassal);
+    if(!lord || canBeSuzerain(lord)) continue;
+    for(const key of [`${vassal}-${lord}`, `${lord}-${vassal}`]){
+      const d = G.diplo[key];
+      if(!d) continue;
+      d.status = 'neutral';
+      delete d.suzerain;
+    }
+    formerLords.add(lord);
+    log(`🔓 ${getFactionDef(lord).name}已无城池，${getFactionDef(vassal).name}恢复独立`, 'diplo');
+  }
+  // 本旬 AI 在常规迷雾刷新之前行动。先撤去所有已独立势力提供的实时视野。
+  for(const lord of formerLords){
+    if(G.fog?.[lord]) updateFog(lord);
+  }
+}
+
 /** 辅助：fid 是否为 other 的宗主 */
 function isSuzerain(fid, other){
   const d = G.diplo[`${other}-${fid}`];
@@ -776,7 +801,7 @@ function aiDoDiplo(fid){
         }
       } else {
         // 宣战未触发时，检查称臣：极度劣势时主动投靠（powerIndex<对方15%）
-        if(!isVassal(fid) && !isVassal(other)){
+        if(!isVassal(fid) && !isVassal(other) && canBeSuzerain(other)){
           const myPow = powerIndex(fid), theirPow = powerIndex(other);
           if(myPow < theirPow * 0.15 && d.rel >= 20 && Math.random() < 0.35){
             // D-104 fix: 玩家介入(交互模式)时只设 _pendingVassalOffer，等玩家选择再 mutate（v179fix P15c 平行 bug 推广）
@@ -1683,16 +1708,18 @@ function _resolveVassalDiploConflicts(vassalFid, suzerainFid){
 
 /** ★ v144: 统一设置附庸关系（确保所有入口走同一逻辑） */
 function _setVassalStatus(vassalFid, suzerainFid){
+  if(!canBeSuzerain(suzerainFid)) return false;
   // 先清理冲突（在设vassal之前，因为要读旧的getSuzerain）
   _resolveVassalDiploConflicts(vassalFid, suzerainFid);
   // 设置附庸关系
   [`${vassalFid}-${suzerainFid}`,`${suzerainFid}-${vassalFid}`].forEach(k=>{
     if(G.diplo[k]){ G.diplo[k].status='vassal'; G.diplo[k].suzerain=suzerainFid; G.diplo[k].rel=Math.max(G.diplo[k].rel||35,35); }
   });
+  return true;
 }
 
 function acceptVassalOffer(vassal, suzerain){
-  _setVassalStatus(vassal, suzerain);
+  if(!_setVassalStatus(vassal, suzerain)) return _checkPendingCourtAfterPopup();
   // D-104 fix: 双向 CD（原 aiDoDiplo 直 mutate 时立即设，P15c 模式推迟到 accept 才设）
   G[`_diploCD_${vassal}_${suzerain}`] = 10;
   G[`_diploCD_${suzerain}_${vassal}`] = 10;
@@ -1703,6 +1730,7 @@ function acceptVassalOffer(vassal, suzerain){
 }
 
 function rejectVassalOffer(vassal, suzerain){
+  if(!canBeSuzerain(suzerain)) return _checkPendingCourtAfterPopup();
   addDiplo(vassal, suzerain, -10);
   log(`❌ ${getFactionDef(suzerain)?.name}拒绝${getFactionDef(vassal)?.name}称臣请求`,'diplo');
   renderRight();
@@ -1769,6 +1797,7 @@ function requestVassalIndependence(suzerainFid){
 
 // ★ v144: 玩家要求对方称臣（我当宗主）
 function diploDemandVassal(fid, other){
+  if(!canBeSuzerain(fid)){ showNotif('我方无城，无法收纳附庸','warn'); return false; }
   const d = G.diplo[`${fid}-${other}`];
   if(!d || d.status !== 'neutral'){ showNotif('仅可对中立势力提出','warn'); return false; }
   if(G[`_diploActed_${fid}`]){ showNotif('本旬已行动','warn'); return false; }
@@ -1806,6 +1835,7 @@ function diploDemandVassal(fid, other){
 
 // ★ v144: 玩家主动请求称臣（我当附庸）
 function diploSubmitVassal(fid, other){
+  if(!canBeSuzerain(other)){ showNotif('对方无城，无法奉为宗主','warn'); return false; }
   const d = G.diplo[`${fid}-${other}`];
   if(!d || d.status !== 'neutral'){ showNotif('仅可对中立势力请求','warn'); return false; }
   if(G[`_diploActed_${fid}`]){ showNotif('本旬已行动','warn'); return false; }

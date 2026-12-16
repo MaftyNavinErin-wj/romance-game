@@ -143,7 +143,7 @@ function _deserializeG(jsonStr){
   // 恢复全局变量
   if(meta._unitIdCounter) _unitIdCounter = meta._unitIdCounter;
   _pendingPeaceOffer = meta._pendingPeaceOffer || null;
-  _pendingVassalOffer = meta._pendingVassalOffer || null;
+  _pendingVassalOffer = canBeSuzerain(meta._pendingVassalOffer?.suzerain) ? meta._pendingVassalOffer : null;
   G.tutorialDone = meta.tutorialDone || false;
   // 1d-c backing 兼容:
   //   - 新存档 (post-1d-c): snap.facIdentity / snap._wildGenDefs 已在 Object.assign(G, snap) 后存在.
@@ -226,7 +226,7 @@ function _deserializeG(jsonStr){
   _activeOverlay = null;
   window._pendingCourtCouncil = meta._pendingCourtCouncil ?? null;
   _activePeaceOffer = meta._activePeaceOffer ?? null;
-  _activeVassalOffer = meta._activeVassalOffer ?? null;
+  _activeVassalOffer = canBeSuzerain(meta._activeVassalOffer?.suzerain) ? meta._activeVassalOffer : null;
   _activeCourtCouncil = meta._activeCourtCouncil ?? null;
   _duelChallenger = null;
   _statsHistory.length = 0;

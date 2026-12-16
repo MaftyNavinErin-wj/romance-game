@@ -163,6 +163,7 @@ function _checkPendingCourtAfterPopup(delay = 400){
     return;
   }
   // AI附庸弹窗
+  if(_pendingVassalOffer && !canBeSuzerain(_pendingVassalOffer.suzerain)) _pendingVassalOffer = null;
   if(_pendingVassalOffer){
     const offer = _pendingVassalOffer;
     _pendingVassalOffer = null;
@@ -302,6 +303,10 @@ function showSiegeAftermathChoice(cityId, atkFac){
 
 function showDiploVassal(offer){
   const { vassal, suzerain } = offer;
+  if(!canBeSuzerain(suzerain)){
+    if(_activeVassalOffer === offer) _activeVassalOffer = null;
+    return _checkPendingCourtAfterPopup();
+  }
   const isPlayerSuzerain = suzerain === G.playerFac;
   const facColor = getFactionDef(isPlayerSuzerain ? vassal : suzerain)?.color || '#6b5530';
   const title    = isPlayerSuzerain

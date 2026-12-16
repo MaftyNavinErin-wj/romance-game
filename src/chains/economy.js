@@ -846,7 +846,7 @@ function getGoldTributeForecast(){
   for(const fid of Object.keys(G.factions)){
     if(fid === 'rebel') continue;
     const suzerain = getSuzerain(fid);
-    if(!suzerain || !G.factions[suzerain]) continue;
+    if(!suzerain || !canBeSuzerain(suzerain)) continue;
     const cities = Object.values(G.cities).filter(city => city.fac === fid);
     const preTaxGold = cities.reduce((sum, city) => {
       const gross = getCityProd(city).gold;
@@ -868,6 +868,7 @@ function creditMaterial(res, key, amount){
 }
 
 function processFacEconomy(){
+  releaseLandlessVassals();
   Object.keys(G.factions).forEach(fid=>{
     if(fid === 'rebel') return; // 叛乱势力不参与经济结算
     const fac=G.factions[fid];
