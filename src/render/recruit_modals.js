@@ -902,7 +902,7 @@ let _ex={unitId:null, squadIdx:0, amount:1000};
 
 function openExpandModal(unitId, squadIdx){
   const unit=G.units.find(u=>u.id===unitId);
-  if(!unit)return;
+  if(!unit || unit.fac!==G.playerFac)return;
   const sq=unit.squads[squadIdx];
   if(!sq)return;
   // ★ v114: 集结中不能再扩编
@@ -925,7 +925,7 @@ function openExpandModal(unitId, squadIdx){
     showNotif(`部队总编制已达上限${fmt(getUnitMax(G.playerFac))}`,'warn');return;
   }
   const cap=Math.min(maxExpand, unitMaxExpand);
-  _ex={unitId, squadIdx, amount:Math.min(1000, cap)};
+  _ex={unitId, squadIdx, squad:sq, cityId:atCity.id, amount:Math.min(1000, cap)};
   document.getElementById('exTitle').textContent=`扩编 · ${sq.genName}队`;
   document.getElementById('expandModal').style.display='flex';
   renderExpandModal();
@@ -933,6 +933,7 @@ function openExpandModal(unitId, squadIdx){
 
 function closeExpandModal(){
   _ex.unitId=null;
+  _ex.squad=null;
   document.getElementById('expandModal').style.display='none';
 }
 
@@ -953,6 +954,7 @@ function renderExpandModal(input){
   if(!unit)return;
   const sq=unit.squads[_ex.squadIdx];
   const atCity=getUnitAtCity(unit);
+  if(!sq || sq!==_ex.squad || !atCity || atCity.id!==_ex.cityId)return;
   const fac=G.factions[G.playerFac];
   const currentMax=sq.maxTroops||sq.troops;
   const squadCap=getSquadMax(G.playerFac)-currentMax;
@@ -1045,8 +1047,15 @@ function confirmExpand(){
   const unit=G.units.find(u=>u.id===_ex.unitId);
   if(!unit)return;
   const sq=unit.squads[_ex.squadIdx];
-  if(!sq)return;
   const atCity=getUnitAtCity(unit);
+  // 确认前部队可能离城、换队或易主，不能把旧订单套到另一队或另一城。
+  if(!sq)return;
+  if(sq!==_ex.squad || sq._musterTarget || unit.fac!==G.playerFac ||
+     unit.status!=='garrison' || !atCity || atCity.id!==_ex.cityId || atCity.fac!==G.playerFac){
+    closeExpandModal();
+    showNotif('部队或驻城状态已变化，请重新选择扩编','warn');
+    return;
+  }
   const fac=G.factions[G.playerFac];
   const currentMax=sq.maxTroops||sq.troops;
   const squadCap=getSquadMax(G.playerFac)-currentMax;
@@ -1140,7 +1149,7 @@ function openAddSquadModal(unitId) {
   if(!atCity || atCity.fac !== G.playerFac) { showNotif('增编需驻扎于己方城市','warn'); return; }
   const idles = _getIdleGens(G.playerFac);
   if(!idles.length) { showNotif('无闲置武将可编入','warn'); return; }
-  _as = { unitId, gen:null, type:null, troops:2000 };
+  _as = { unitId, cityId:atCity.id, gen:null, type:null, troops:2000 };
   document.getElementById('asTitle').textContent = `增编分队 · ${unit.squads[0]?.genName || ''}部`;
   document.getElementById('addSquadModal').style.display = 'flex';
   renderAddSquadModal();
@@ -1155,6 +1164,7 @@ function renderAddSquadModal(input) {
   const unit = G.units.find(u => u.id === _as.unitId);
   if(!unit) return;
   const atCity = getUnitAtCity(unit);
+  if(!atCity || atCity.id!==_as.cityId) return;
   const fac = G.factions[G.playerFac];
   const idles = _getIdleGens(G.playerFac);
   const totalTroopsCurrent = unit.squads.reduce((s,q) => s + (q.maxTroops||q.troops), 0);
@@ -1310,9 +1320,10 @@ function asSetTroops(v,input) {
 function confirmAddSquad() {
   const unit = G.units.find(u => u.id === _as.unitId);
   if(!unit) return;
+  if(unit.fac!==G.playerFac || unit.status!=='garrison' || unit.mobilizingTurns>0 || isUnitMustering(unit)) return;
   if(unit.squads.length >= 3) { showNotif('已有3个分队','warn'); return; }
   const atCity = getUnitAtCity(unit);
-  if(!atCity || atCity.fac !== G.playerFac) { showNotif('需驻扎于己方城市','warn'); return; }
+  if(!atCity || atCity.id!==_as.cityId || atCity.fac !== G.playerFac) { showNotif('需驻扎于己方城市','warn'); return; }
   const fac = G.factions[G.playerFac];
   if(!_as.gen || !_as.type) { showNotif('请选武将和兵种','warn'); return; }
 
