@@ -125,8 +125,8 @@ function runIntegrityAudit(){
   // ── 6b. 属县完整性 (v161) ──
   Object.entries(G.cities).forEach(([cid, city]) => {
     if(!city.counties || !city.counties.length) return;
-    const psSum = city.counties.reduce((s,c) => s + c.popShare, 0);
-    if(psSum < 0.99 || psSum > 1.01) warn('属县', `city[${cid}] popShare之和=${psSum.toFixed(4)} (应≈1.0)`);
+    const psSum = city.counties.reduce((s,c) => Number.isFinite(c.popShare) ? s + c.popShare : NaN, 0);
+    if(!Number.isFinite(psSum) || psSum < 0.99 || psSum > 1.01) warn('属县', `city[${cid}] popShare之和=${psSum.toFixed(4)} (应≈1.0)`);
     city.counties.forEach((c,i) => {
       if(c.loyalty === undefined || Number.isNaN(c.loyalty)) warn('属县', `city[${cid}] county[${i}].loyalty=${c.loyalty}`);
       if(c.type === 'clan_base' && !c.clanFamily) warn('属县', `city[${cid}] county[${i}] clan_base无clanFamily`);
@@ -188,7 +188,7 @@ function runIntegrityAudit(){
     const eth = G.factions[fid]?.ethos;
     if(!eth) { warn('价值观', `${fid} missing ethos object`); return; }
     ETHOS_DIMS.forEach(d => {
-      if(typeof eth[d] !== 'number' || eth[d] < -100 || eth[d] > 100)
+      if(!Number.isFinite(eth[d]) || eth[d] < -100 || eth[d] > 100)
         warn('价值观', `${fid}.ethos.${d} = ${eth[d]} (expect -100~100)`);
     });
   });
