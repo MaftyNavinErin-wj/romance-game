@@ -811,9 +811,12 @@ function getGenFactionModBreakdown(genName, fid){
       allPosts.push(name);
     }
   });
-  const totalPrefects = allPosts.length;
   const prefectFacs = {};
-  allPosts.forEach(n=>{ const f=getGenFaction(n,fid); prefectFacs[f]=(prefectFacs[f]||0)+1; });
+  allPosts.forEach(n=>{
+    const f = getGenFaction(n, fid);
+    if(f) prefectFacs[f] = (prefectFacs[f]||0) + 1;
+  });
+  const totalPrefects = Object.values(prefectFacs).reduce((a,b)=>a+b,0);
 
   const items = [];
 
@@ -856,7 +859,7 @@ function getGenFactionModBreakdown(genName, fid){
   }
 
   const currentMod = (G.genFactionMod && G.genFactionMod[genName]) || 0;
-  const facDelta = currentMod * 0.05;
+  const facDelta = factionModToLoyaltyDelta(currentMod);
 
   return { items, currentMod, facDelta };
 }
@@ -1140,7 +1143,7 @@ function aiDoRecruitTalent(fid){
     const gen = GEN_MAP[name]; // ★ v167fix #33: O(1)查找替代flat().find()
     if(!gen) return;
     const topStat = Math.max(gen.com, gen.war, gen.int, gen.pol, gen.cha);
-    const cost = topStat >= 90 ? 3000 : 1500;
+    const cost = Math.floor((topStat >= 90 ? 3000 : 1500) * (1 + getTechEffect(fid, 'poachCostMult')));
     if(cost > talentBudget) return;
     const regionData = calcRegionRecruitBonus(name, fid);
     const clanData = calcClanRecruitBonus(name, fid);
@@ -1670,6 +1673,7 @@ function poachGen(genName){
     if(G.factions[srcFid]?.strategist === genName) G.factions[srcFid].strategist = null;
     G.units.forEach(u => { if(u.fac === srcFid) u.squads = u.squads.filter(sq => sq.genName !== genName); });
     G.units = G.units.filter(u => u.squads.length > 0 && u.squads.some(sq => sq.troops > 0));
+    if(G.selUnitId && !G.units.find(u=>u.id===G.selUnitId)) G.selUnitId=null;
     G.generals[srcFid] = G.generals[srcFid].filter(g => g.name !== genName);
     { const _cloned = _deepCloneGen(gen); G.generals[G.playerFac].push(_cloned); GEN_MAP[_cloned.name] = _cloned; } // ★ v155fix P0
     G.genLoyalty[genName] = 60; // 初始忠诚60
@@ -2031,15 +2035,17 @@ function isGenWounded(genName){
   return !!(until && G.turn < until); // ★ v167fix #8
 }
 
+function hasWoundPenalty(genName, stat){
+  // SKILL_INLINE: duyan — 夏侯惇独眼：重伤不扣武力
+  return (stat === 'int' || (stat === 'war' && genName !== '夏侯惇')) && isGenWounded(genName);
+}
+
 /** 获取武将实际属性值（重伤时仅war/int×0.8，其余属性不受影响） */
 function getEffectiveStat(genName, stat){
   const g = GEN_MAP[genName];
   if(!g) return 60;
   const val = g[stat] || 60;
-  const woundedStats = ['war', 'int'];
-  // SKILL_INLINE: duyan — 夏侯惇独眼：重伤不扣武力
-  if(genName === '夏侯惇' && stat === 'war') return val;
-  return (isGenWounded(genName) && woundedStats.includes(stat)) ? Math.floor(val * 0.8) : val;
+  return hasWoundPenalty(genName, stat) ? Math.floor(val * 0.8) : val;
 }
 
 /**
@@ -2188,7 +2194,10 @@ function killGen(genName, killerName, opts){
  *  继任后：role='ruler'，忠诚100，全势力忠诚波动，卸任太守/军师 */
 function succeedRuler(fid, deadRulerName){
   const gens = G.generals[fid] || [];
-  if(!gens.length) return; // 无武将，势力实质灭亡（暂不处理）
+  if(!gens.length){
+    if(!G.factions[fid]?._eliminated) eliminateRulerlessFaction(fid, deadRulerName);
+    return;
+  }
 
   // 候选分组
   // 死亡结算已从在职武将列表移除旧君主，继任仍按与旧君主的亲缘判断。
@@ -2429,6 +2438,15 @@ function resolvePrisoners(prisonerNames, capturerFid, isPlayer){
 // ════════════════════════════════════════════════════════════════════
 // ── GEN15 _applyCeremony 归位 (from src/render/ceremonies.js L28-L45) ──
 // ════════════════════════════════════════════════════════════════════
+
+// 只复核原名单，不让后来入仕的武将插队。队列、读档和末次勾选共用。
+function ceremonyCandidates(fid, names){
+  const serving = new Set((G.generals[fid] || []).filter(g => g.role !== 'ruler').map(g => g.name));
+  const allCands = [...new Set(Array.isArray(names) ? names : [])].filter(name => serving.has(name));
+  const isWuhu = fid === 'shu' && ['关羽','张飞','赵云','马超','黄忠'].every(n=>allCands.includes(n));
+  const isWuzi = fid === 'wei' && ['张辽','乐进','于禁','张郃','徐晃'].every(n=>allCands.includes(n));
+  return {allCands, isWuhu, isWuzi};
+}
 
 // ★ v131: D1拜将大典——多选面板
 // closes phase-2 carry-over: _applyCeremony moved from src/render/ceremonies.js → here at phase 3.12 (mechanism 归位)

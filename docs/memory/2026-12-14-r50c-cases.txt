@@ -1,0 +1,20 @@
+tests/audit/full/r50-order-boundaries.cjs
+tests/audit/full/r50-siege-defense-roster.cjs
+tests/audit/full/r50-retreat-recontact.cjs
+tests/audit/full/r47-pursuit-route.cjs
+tests/audit/full/r48-siege-queued-support.cjs
+tests/audit/full/r49-naval-controls.cjs
+tests/audit/full/r49-camp-target.cjs
+tests/audit/full/r49-assault-roster.cjs
+tests/audit/full/r50-contact-queue.cjs
+tests/audit/full/r21-battle-siege-breakout.cjs
+tests/audit/full/r35-mil-retreat-denied-terrain.cjs
+tests/audit/full/r29-siege-ownership.cjs
+tests/audit/full/r21-maritime-march.cjs
+tests/audit/full/r41-shore-support.cjs
+tests/audit/full/r41-naval-duel.cjs
+tests/audit/full/r45-coastal-support.cjs
+tests/audit/full/r46-contact-resume.cjs
+tests/audit/full/r32-siege-settlement.cjs
+tests/stress-chrome.cjs 190 63 1 300 1
+tests/stress-chrome.cjs 214 63 1 300 1

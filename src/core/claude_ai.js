@@ -228,10 +228,12 @@ function _buildIntelWarnings(fid) {
 
   // 长期情报空白
   const myCities = Object.values(G.cities).filter(c => c.fac === fid);
-  const myIds = new Set(myCities.map(c => c.id));
+  // 多座己城可能邻接同一目标，按城市去重后再限制警告条数。
+  const seenCities = new Set(myCities.map(c => c.id));
   myCities.forEach(mc => {
     (ROAD_ADJ[mc.id] || []).forEach(nbId => {
-      if (myIds.has(nbId)) return;
+      if (seenCities.has(nbId)) return;
+      seenCities.add(nbId);
       const snap = fogSnap[nbId];
       if (!snap) return;
       const stale = G.turn - (snap.turn || 0);
@@ -381,7 +383,11 @@ function _buildConstraints(fid) {
   // 侦察
   const scoutCd = G.strategyCD?.[fid]?.scout || 0;
   if (scoutCd > 0) c.push(`侦察CD剩${scoutCd}旬`);
-  else if (gold < 800) c.push(`金${gold}不足侦察(需800)`);
+  else {
+    const cost = getSchemeScoutCost(fid);
+    const available = fac.res?.gold ?? 0;
+    if (available < cost) c.push(`金${available}不足侦察(需${cost})`);
+  }
 
   // 送礼
   if (gold < 500) c.push('金不足送礼(需500+)');

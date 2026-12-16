@@ -7,6 +7,12 @@ const { launchGame, start214ShuDirect } = require('../../visual_common');
   const { browser, page } = await launchGame('r8-ai-orders');
   try {
     await start214ShuDirect(page);
+    const rejected = await page.evaluate(()=>{
+      const snapshot=()=>JSON.stringify([G.factions.wei.res,G.diplo]);
+      const initial=snapshot();
+      return [[0,4,'2',null].map(level=>_execDiploGift('wei',{target:'shu',level})),snapshot()===initial];
+    });
+    assert.deepEqual(rejected,[[false,false,false,false],true]);
     const result = await page.evaluate(() => {
       const fid = 'wei', target = 'shu';
       const fac = G.factions[fid];

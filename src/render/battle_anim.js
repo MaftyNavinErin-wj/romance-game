@@ -85,15 +85,17 @@ let _battleAnimating = false;
  */
 async function _drainPendingBattleAnimations(){
   if(_fastForward){ _pendingBattleAnimations = []; return; }
+  // 正在播放的动画自行收尾。切局后，旧任务不能再取新局的待播项。
+  const queue = _pendingBattleAnimations;
   // ★ v175: 等待阻塞性弹窗（事件 modal、围城到达等）关闭再播动画
   // 否则事件 modal 还在，动画在背后跑，视觉上互相干扰
   let _waitCycles = 0;
-  while((G._pendingEvent || _pendingSiegeArrival) && _waitCycles < 600){  // 最多等 60s
+  while(queue === _pendingBattleAnimations && (G._pendingEvent || _pendingSiegeArrival || _battleAnimating) && _waitCycles < 600){  // 最多等 60s
     await sleep(100);
     _waitCycles++;
   }
-  while(_pendingBattleAnimations.length){
-    const req = _pendingBattleAnimations.shift();
+  while(queue === _pendingBattleAnimations && queue.length){
+    const req = queue.shift();
     try {
       if(req.kind === 'camp' && typeof _playCampBattleAnim === 'function'){
         await _playCampBattleAnim(req.report, req.attackers, req.defenders, req.posSnap);
@@ -2619,13 +2621,14 @@ async function _siegeArrivalChoice(choice, modal){
   if(!modal || modal !== document.getElementById('siegeArrivalModal') ||
      (choice !== 'attack' && choice !== 'siege')) return;
   const target = _getSiegeArrivalTarget();
-  const { attackers, defenders } = modal._ctx;
-  _pendingSiegeArrival = null;
+  const { defenders } = modal._ctx;
+  advanceSiegeArrival(!!target);
   modal.remove();
-  if(!target) return;
-  const { city } = target;
 
-  if(choice === 'attack'){
+  if(target && choice === 'attack'){
+    const { unit, city } = target;
+    const attackers = modal._ctx.attackers.filter(u => G.units.includes(u) &&
+      isSiegeAssaultParticipant(u, unit.fac, city.id));
     // ★ v102: 直接结算攻城（一层弹窗，不再走launchSiegeAttack二次确认）
     // ★ v175: 战前位置快照
     const _siegePosSnap = {};
@@ -2639,13 +2642,11 @@ async function _siegeArrivalChoice(choice, modal){
         await _playSiegeBattleAnim(siegeReport, attackers, defenders, _siegePosSnap, city);
       } catch(e){ console.error('[SiegeAnim] arrival trigger failed:', e); }
     }
-    renderAll();
-    if(_pendingBattleConfirms.length) setTimeout(_showNextBattleConfirm, 300);
-    else if(_battleReports.length) setTimeout(showNextBattleReport, 300);
-    return;
   }
-  // 'siege' → 保持围城状态
+  // 所有有效城市选择完毕后，再展示接战确认或战报。
   renderAll();
+  if(_checkSiegeArrival()) return;
   if(_pendingBattleConfirms.length) setTimeout(_showNextBattleConfirm, 300);
   else if(_battleReports.length) setTimeout(showNextBattleReport, 300);
+  else _checkPendingCourtAfterPopup();
 }

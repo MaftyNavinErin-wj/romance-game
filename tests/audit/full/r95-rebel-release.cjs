@@ -1,0 +1,34 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {battleCase} = require('../r20-battle-fixture.cjs');
+const run = battleCase('r95-rebel-release', async page => {
+  const result = await page.evaluate(async () => {
+    const {roll,stage} = battleFixture;
+    G.playerFac = G.selFac = 'shu';
+    initGame('214');
+    stage();
+    const c = G.cities.chengdu;
+    Object.assign(c,{morale:30, garrison:0, minorRebellionCooldown:0, majorRebellionCooldown:0});
+    roll(0);
+    checkRebellions();
+    const rebel = G.units.find(u=>u.rebelOrigin===c.id);
+    const state = () => [c.fac,rebel.status,rebel.siegeTarget,rebel._siegeTurnCount,getUnitTroops(rebel)];
+    runRebelAI();
+    processUnitMovement();
+    processSiegeDecay();
+    const arrival = state();
+    c.morale = 5;
+    G.turn++;
+    checkRebellions();
+    runRebelAI();
+    const released = state();
+    if (!await saveToSlot(1) || !await loadFromSlot(1)) throw Error('save/load');
+    const stored = G.units.find(u=>u.id===rebel.id);
+    return {arrival,released,load:[stored.status,stored.siegeTarget,stored._siegeTurnCount]};
+  });
+  console.log(JSON.stringify(result));
+  assert.deepEqual(result.arrival,['shu','siege','chengdu',1,1560]);
+  assert.deepEqual(result.released,['rebel','halt',null,0,1560]);
+  assert.deepEqual(result.load,['halt',null,0]);
+});
+module.exports = {run};

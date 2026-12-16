@@ -1,0 +1,3 @@
+tests/audit/full/r10-camp-relief.cjs
+tests/audit/full/r48-siege-queued-support.cjs
+tests/audit/full/r78-settlement.cjs

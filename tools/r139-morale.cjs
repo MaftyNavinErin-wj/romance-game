@@ -1,0 +1,7 @@
+'use strict';
+const suites=["r80-player-morale"];
+exports.run=async launch=>{
+  for(const suite of suites){
+    await require('../tests/audit/full/'+suite+'.cjs').run((id,options)=>launch(id,{...options,templateEvents:true}));
+  }
+};

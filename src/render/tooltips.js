@@ -108,8 +108,8 @@ function showBreakdown(e, type, cityId){
   const farmLv = b.farm||0, irrLv = b.irr||0, mktLv = b.market||0;
   const granLv = b.granary||0;
   const spoilRate = SPOIL_RATES[granLv];
-  const effPop = city.pop*(city.popQuality/100);
-  const popMult = effPop/250000; // v107: pop×5
+  const productionPop = getCityProductionPopulation(city);
+  const popMult = productionPop / 250000;
   const irrBonus = irrLv>0&&farmLv>0?[0,1.2,1.4,1.6][irrLv]:1.0;
   // ★ v124: 农田base加值模型
   const FARM_FLAT_UI=[0,100,190,270];
@@ -123,12 +123,10 @@ function showBreakdown(e, type, cityId){
   let html = '';
 
   if(type==='food'){
-    const productionPop = getCityProductionPopulation(city);
-    const foodPopMult = productionPop / 250000;
     html = `<div class="bd-title">🌾 粮食产出 · 计算链</div>`;
     html += `<div class="bd-row"><span class="bd-label">基础产量</span><span class="bd-val">${city.base.food}${farmFlatVal>0?' + '+farmFlatVal+'（农田Lv'+farmLv+'）':''}</span></div>`;
     html += `<div class="bd-row"><span class="bd-label">效用人口</span><span class="bd-val">${fmt(Math.floor(productionPop))}（${city.popQuality.toFixed(0)}%质量）</span></div>`;
-    html += `<div class="bd-row"><span class="bd-label">人口系数</span><span class="bd-val">×${foodPopMult.toFixed(3)}（÷25万基准）</span></div>`;
+    html += `<div class="bd-row"><span class="bd-label">人口系数</span><span class="bd-val">×${popMult.toFixed(3)}（÷25万基准）</span></div>`;
     // ★ v165: 屯田（修整兵员粮产贡献）
     const _bdBilletTroops = (city.billetPool||[]).reduce((s,bp) => s + (bp.troops||0), 0);
     if(_bdBilletTroops > 0){
@@ -164,15 +162,20 @@ function showBreakdown(e, type, cityId){
     html += `<div class="bd-row"><span class="bd-total">总消耗（不含腐损）</span><span class="bd-total neg">= ${fmt(Math.floor(costs.total))}/旬</span></div>`;
   }
   else if(type==='storage'){
+    const settlement = getCityFoodSettlement(city, prod.food);
+    const stockChange = Math.round(settlement.storage - city.storage);
     const turnsStr = turns===Infinity?'∞ 自给有余':turns.toFixed(1)+'旬';
     const netStr = netFood>=0?`+${fmt(Math.floor(netFood))}`:fmt(Math.floor(netFood));
     html = `<div class="bd-title">🏚 存粮状态 · 计算链</div>`;
     html += `<div class="bd-row"><span class="bd-label">当前存粮</span><span class="bd-val">${fmt(Math.floor(city.storage))} 石</span></div>`;
-    html += `<div class="bd-row"><span class="bd-label">产粮</span><span class="bd-val pos">+${fmt(prod.food)}/旬</span></div>`;
+    html += `<div class="bd-row"><span class="bd-label">产粮</span><span class="bd-val pos">+${fmt(settlement.production)}/旬</span></div>`;
     html += `<div class="bd-row"><span class="bd-label">消耗（民+军）</span><span class="bd-val neg">-${fmt(Math.floor(costs.total))}/旬</span></div>`;
-    html += `<div class="bd-row"><span class="bd-label">腐损（粮仓Lv${granLv}）</span><span class="bd-val neuc">-${(spoilRate*100).toFixed(1)}%/旬 ≈ ${fmt(Math.floor(city.storage*spoilRate))}</span></div>`;
     html += `<div class="bd-sep"></div>`;
     html += `<div class="bd-row"><span class="bd-total">净变化/旬</span><span class="bd-total ${netFood>=0?'pos':'neg'}">${netStr}</span></div>`;
+    html += `<div class="bd-row"><span class="bd-label">净变化按产粮减民用、驻军消耗计算，未扣腐损。</span></div>`;
+    html += `<div class="bd-row"><span class="bd-label">腐损（粮仓Lv${granLv}）</span><span class="bd-val neuc">-${(spoilRate*100).toFixed(1)}%/旬 ≈ ${fmt(Math.round(settlement.spoilage))}</span></div>`;
+    html += `<div class="bd-row"><span class="bd-total">预计存粮变化</span><span class="bd-total ${stockChange>=0?'pos':'neg'}">${fmtSigned(stockChange)} 石</span></div>`;
+    html += `<div class="bd-row"><span class="bd-label">按当前城市结算，野战军用粮等另计。</span></div>`;
     html += `<div class="bd-row"><span class="bd-total">可撑旬数</span><span class="bd-total ${turns===Infinity?'pos':turns>=9?'neuc':'neg'}">${turnsStr}</span></div>`;
     // Morale impact
     const moraleD = turns===Infinity?'+0.3':turns>=9?'-0.5':'-1.5';
@@ -444,7 +447,7 @@ function showBreakdown(e, type, cityId){
       html += `<div class="bd-row"><span class="bd-label">⚠ 本旬征兵</span><span class="bd-val neg">即时-${city._lastRecruitPenalty.toFixed(2)}</span></div>`;
     }
     html += `<div class="bd-sep"></div>`;
-    html += `<div class="bd-row"><span class="bd-total">净恢复/旬</span><span class="bd-total ${qd>0?'pos':'neg'}">+${qd.toFixed(2)}</span></div>`;
+    html += `<div class="bd-row"><span class="bd-total">净恢复/旬</span><span class="bd-total ${qd>0?'pos':'neg'}">${qd>=0?'+':''}${qd.toFixed(2)}</span></div>`;
     html += `<div class="bd-row"><span class="bd-total">当前质量</span><span class="bd-total">${city.popQuality.toFixed(1)}%</span></div>`;
     const fullTurns = qd > 0 ? ((100 - city.popQuality) / qd).toFixed(0) : '∞';
     // 新兵等级预览
@@ -469,6 +472,8 @@ function showBreakdown(e, type, cityId){
     html += `<div class="bd-row"><span class="bd-label">基础铁产</span><span class="bd-val">${city.base.iron}</span></div>`;
     html += `<div class="bd-row"><span class="bd-label">人口系数</span><span class="bd-val">×${popMult.toFixed(3)}</span></div>`;
     html += `<div class="bd-row"><span class="bd-label">地形修正</span><span class="bd-val ${ironTagM>1?'pos':'neuc'}">×${ironTagM.toFixed(2)}（${(city.tags||[]).includes('产铁')?'产铁城':'基础'} ×0.9基础折扣）</span></div>`;
+    const ironBonus = getTechEffect(city.fac, 'ironProdMult');
+    if(ironBonus) html += `<div class="bd-row"><span class="bd-label">🔬 盐铁官营</span><span class="bd-val pos">×${(1+ironBonus).toFixed(2)}</span></div>`;
     html += `<div class="bd-sep"></div>`;
     html += `<div class="bd-row"><span class="bd-total">本旬铁产</span><span class="bd-total pos">= ${fmt(prod.iron)}/旬</span></div>`;
     html += `<div class="bd-row" style="font-size:9px;color:rgba(92,74,50,.35)"><span>产铁标签 铁矿+100%</span></div>`;
@@ -524,13 +529,13 @@ function showUnitBreakdown(e, type, unitId){
     }
     // SKILL_INLINE提示：检查部队中是否有已知inline技能的武将
     const _inlineHints = [];
-    if(_unitGens.has('关羽')) _inlineHints.push('关羽·武圣：单挑触发+胜率↑，军团士气+5');
-    if(_unitGens.has('张飞')) _inlineHints.push('张飞·万人敌：削弱周围敌军士气');
-    if(_unitGens.has('诸葛亮')) _inlineHints.push('诸葛亮·卧龙：伏击概率↑，势力资源+5%');
+    if(_unitGens.has('关羽')) _inlineHints.push('关羽·武圣：单挑判定+15，获胜时敌方士气额外-10');
+    if(_unitGens.has('张飞')) _inlineHints.push('张飞·喝阵：交战前敌方参战分队士气-15');
+    if(_unitGens.has('诸葛亮')) _inlineHints.push('诸葛亮·神算：任官或为君主时，利于己方伏击、劫营及防范敌袭');
     if(_unitGens.has('张辽')) _inlineHints.push('张辽·威风：以少敌多时士气大幅↑');
-    if(_unitGens.has('赵云')) _inlineHints.push('赵云·龙胆：撤退损失减半');
-    if(_unitGens.has('吕蒙')) _inlineHints.push('吕蒙·白衣：伏击+劫营成功率↑');
-    if(_unitGens.has('陆逊')) _inlineHints.push('陆逊·火攻：火攻成功率↑');
+    if(_unitGens.has('赵云')) _inlineHints.push('赵云·取将：单挑判定+15，提高被动单挑触发率');
+    if(_unitGens.has('吕蒙')) _inlineHints.push('吕蒙·攻心：围城时敌城豪族支持每旬额外-3');
+    if(_unitGens.has('陆逊')) _inlineHints.push('陆逊·火营：攻营时抵消营寨防御加成，守方士气-5');
     if(_inlineHints.length > 0){
       if(_matchedSkills.length === 0) html += `<div class="bd-sep"></div>`;
       _inlineHints.forEach(h => {
@@ -1167,11 +1172,12 @@ function showPopBreakdown(e, cityId){
   const hasTechBoost = pd > 0 && city.morale > 70 && _techPopGrow > 0;
   if(hasTechBoost) pd = Math.floor(pd * (1 + _techPopGrow));
 
+  const settledDelta = Math.max(25000, city.pop + pd) - city.pop;
   let html = `<div class="bd-title">👥 ${city.name} · 人口变化</div>`;
   html += `<div class="bd-row"><span class="bd-label">当前人口</span><span class="bd-val" style="font-weight:700">${fmt(city.pop)}</span></div>`;
   html += `<div class="bd-row"><span class="bd-label">产粮上限</span><span class="bd-val">${fmt(cap)}（当前${capPct}%，${(city.tags||[]).join('+')||'基础'}）${city.pop > cap ? '<span style=\"color:#8a6a10;font-size:9px\"> 超出部分不参与生产</span>':''}</span></div>`;
   html += `<div class="bd-row"><span class="bd-label">人口质量</span><span class="bd-val">${city.popQuality.toFixed(0)}%</span></div>`;
-  html += `<div class="bd-row"><span class="bd-label">效用人口</span><span class="bd-val">${fmt(Math.floor(city.pop * city.popQuality / 100))}（决定资源产出）</span></div>`;
+  html += `<div class="bd-row"><span class="bd-label">效用人口</span><span class="bd-val">${fmt(Math.floor(getCityProductionPopulation(city)))}（决定资源产出）</span></div>`;
 
   html += `<div class="bd-sep"></div>`;
   html += `<div class="bd-row" style="color:rgba(92,74,50,.55)"><span>每旬人口变化因素</span></div>`;
@@ -1199,9 +1205,12 @@ function showPopBreakdown(e, cityId){
     html += `<div class="bd-row"><span class="bd-label">🔬 太平盛世</span><span class="bd-val pos">增长×${(1+_techPopGrow).toFixed(2)}（民心>70）</span></div>`;
   }
 
+  if(settledDelta > pd){
+    html += `<div class="bd-row"><span class="bd-label">人口下限</span><span class="bd-val pos">+${fmt(settledDelta - pd)}/旬</span></div>`;
+  }
   html += `<div class="bd-sep"></div>`;
-  html += `<div class="bd-row"><span class="bd-total">净变化/旬</span><span class="bd-total ${pd>=0?'pos':'neg'}">${pd>=0?'+':''}${fmt(pd)}</span></div>`;
-  if(pd > 0){
+  html += `<div class="bd-row"><span class="bd-total">净变化/旬</span><span class="bd-total ${settledDelta>=0?'pos':'neg'}">${settledDelta>=0?'+':''}${fmt(settledDelta)}</span></div>`;
+  if(pd > 0 && city.pop < cap){
     const turnsToFull = Math.ceil((cap - city.pop) / pd);
     html += `<div class="bd-row" style="font-size:9px;color:rgba(92,74,50,.35)"><span>满人口预估 ${turnsToFull > 999 ? '999+' : turnsToFull} 旬</span></div>`;
   }

@@ -1,0 +1,4 @@
+tests/audit/full/r82-orders.cjs
+tests/audit/full/r82-turn-replay.cjs
+tests/audit/full/r82-starvation-watch.cjs
+tests/audit/full/r31-people-natural-death.cjs

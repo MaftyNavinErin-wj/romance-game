@@ -846,7 +846,7 @@ function getGoldTributeForecast(){
   for(const fid of Object.keys(G.factions)){
     if(fid === 'rebel') continue;
     const suzerain = getSuzerain(fid);
-    if(!suzerain || !G.factions[suzerain]) continue;
+    if(!suzerain || !canBeSuzerain(suzerain)) continue;
     const cities = Object.values(G.cities).filter(city => city.fac === fid);
     const preTaxGold = cities.reduce((sum, city) => {
       const gross = getCityProd(city).gold;
@@ -862,7 +862,13 @@ function getGoldTributeForecast(){
   return { paid, received };
 }
 
+// 势力物资没有玩法容量限制。只在整数精度边界停止入库，不影响城市粮仓。
+function creditMaterial(res, key, amount){
+  res[key] = Math.min(Number.MAX_SAFE_INTEGER, (res[key] ?? 0) + amount);
+}
+
 function processFacEconomy(){
+  releaseLandlessVassals();
   Object.keys(G.factions).forEach(fid=>{
     if(fid === 'rebel') return; // 叛乱势力不参与经济结算
     const fac=G.factions[fid];
@@ -896,9 +902,9 @@ function processFacEconomy(){
     fac._tradeAgrIncome = _tradeAgrIncome; // 缓存供UI显示
     // SKILL_INLINE: zhezhong — 费祎折冲：当官/君主时铁木产出+5%
     const _feiyiMult = hasFacGen(fid, '费祎') && genHasOffice('费祎', fid) ? 1.05 : 1.0;
-    fac.res.wood=Math.min(99999,fac.res.wood+Math.floor(wood * _feiyiMult));
-    fac.res.iron=Math.min(99999,fac.res.iron+Math.floor(iron * _feiyiMult));
-    fac.res.horses=Math.min(99999,fac.res.horses+horses);
+    creditMaterial(fac.res, 'wood', Math.floor(wood * _feiyiMult));
+    creditMaterial(fac.res, 'iron', Math.floor(iron * _feiyiMult));
+    creditMaterial(fac.res, 'horses', horses);
     // 存储本旬城防军饷用于显示
     fac._garSalary=garSalary;
     fac._corruptLoss=_totalCorruptLoss; // ★ v148: 腐败总损失
@@ -1066,16 +1072,14 @@ function aiDoBuild(fid){
     const usedSlots = countUsedBuildingSlots(city);
     if(!city.buildings[bldId] && usedSlots >= ts.slots) return -1;
     const lvDef = bld.levels[curLv];
-    const goldCost = lvDef.c.gold || 0;
-    // ★ I3: 朝议军防工程buff — 军事建筑成本折扣
-    const _aiRoiMilDisc = (bld.cat==='mil') ? (getCourtDecreeBuffs(fid).milBuildCost||0) : 0;
-    const adjGoldCostRoi = _aiRoiMilDisc ? Math.max(100, Math.floor(goldCost*(1+_aiRoiMilDisc))) : goldCost;
-    if(adjGoldCostRoi > (fac._aiBudget?.build || 0)) return -1;
-    if(!Object.entries(lvDef.c).every(([r,amt]) => (fac.res[r]||0) >= amt)) return -1;
+    const costs = _getBuildCosts(fid, bld, lvDef);
+    const goldCost = costs.gold || 0;
+    if(goldCost > buildBudget) return -1;
+    if(!Object.entries(costs).every(([r,amt]) => (fac.res[r]||0) >= amt)) return -1;
 
     const front = isFrontline(city.id);
     const prod = getCityProd(city);
-    const effGoldCost = Math.max(adjGoldCostRoi, 100);
+    const effGoldCost = Math.max(goldCost, 100);
 
     if(bldId === 'farm'){
       // ★ v124: base加值模型 — 计算增产量=新base vs旧base经过popMult/tags后的差值
@@ -1180,21 +1184,15 @@ function aiDoBuild(fid){
     const curLv = cand.city.buildings[cand.bldId] || 0;
     if(curLv >= 3) continue;
     const lvDef = bld.levels[curLv];
-    const goldCost = lvDef.c.gold || 0;
-    // ★ I3: 朝议军防工程buff — 军事建筑金钱折扣
-    const _aiMilDisc = (bld.cat==='mil') ? (getCourtDecreeBuffs(fid).milBuildCost||0) : 0;
-    const adjGoldCost = _aiMilDisc ? Math.max(100, Math.floor(goldCost*(1+_aiMilDisc))) : goldCost;
-    if(adjGoldCost > (fac._aiBudget?.build || 0)) continue;
-    const adjCosts = {};
-    for(const [r,amt] of Object.entries(lvDef.c)){
-      adjCosts[r] = (r==='gold' && _aiMilDisc) ? Math.max(100, Math.floor(amt*(1+_aiMilDisc))) : amt;
-    }
-    if(!Object.entries(adjCosts).every(([r,amt]) => (fac.res[r]||0) >= amt)) continue;
+    const costs = _getBuildCosts(fid, bld, lvDef);
+    const goldCost = costs.gold || 0;
+    if(goldCost > (fac._aiBudget?.build || 0)) continue;
+    if(!Object.entries(costs).every(([r,amt]) => (fac.res[r]||0) >= amt)) continue;
 
-    for(const [r, amt] of Object.entries(adjCosts)){
+    for(const [r, amt] of Object.entries(costs)){
       safeSub(fac.res, r, amt); // ★ v155fix: 统一用safeSub
     }
-    if(fac._aiBudget) fac._aiBudget.build -= adjGoldCost;
+    if(fac._aiBudget) fac._aiBudget.build -= goldCost;
     cand.city.buildQueue.push({id:cand.bldId, targetLevel:curLv+1, turnsLeft:lvDef.t, totalTurns:lvDef.t});
     log(`🏗 [AI] ${cand.city.name} 开始建设 ${bld.name}Lv${curLv+1}（${lvDef.t}旬，ROI=${cand.score.toFixed(0)}）`, 'economy');
     built++;
@@ -1346,7 +1344,9 @@ function checkResupply(){
   // 短期告急卡片（无补给线且可撑<9旬）
   Object.values(G.cities).filter(c=>c.fac===G.playerFac&&c.transferCD===0).forEach(city=>{
     const turns=getCityFoodTurns(city);
-    const hasLine=!!(G.supplyLines||{})[city.id];
+    // 失守的供粮城无法执行长期调运，保留线路但允许玩家收到改线提示。
+    const line=G.supplyLines?.[city.id];
+    const hasLine=line && G.cities[line.fromId]?.fac===G.playerFac;
     if(turns<9&&!hasLine){
       const ex=G.foodAlertCards.find(a=>a.cityId===city.id);
       const donor=findBestDonor(city.id);
@@ -1488,9 +1488,13 @@ function diploTrade(target, resKey){
   const fac = G.factions[fid];
   if(!fac || fac.res.gold < offer.cost){ log(`⚠ 金币不足（需${offer.cost}）`,'diplo'); return; }
 
+  if((fac.res[offer.res] ?? 0) > Number.MAX_SAFE_INTEGER - offer.qty){
+    log('⚠ 库存已达数值上限，未交易','diplo');
+    return;
+  }
   // 交易执行
   safeSub(fac.res, 'gold', offer.cost);
-  fac.res[offer.res] = (fac.res[offer.res]||0) + offer.qty;
+  creditMaterial(fac.res, offer.res, offer.qty);
   addDiplo(fid, target, 2); // 互市增进微量好感
   _diploMarkActed(target);
   G._tradeCD[cdKey] = G.turn + 9; // 9旬CD（一季度）
@@ -1720,10 +1724,10 @@ function setTax(id){
 }
 
 function setPolicy(id){
-  G.factions[G.playerFac].policyId=id;
-  document.getElementById('polRow').innerHTML=POLICY.map(p=>`<button class="pl-b${G.factions[G.playerFac].policyId===p.id?' active':''}" onclick="setPolicy('${p.id}')">${p.name}</button>`).join('');
   const pol=POLICY.find(p=>p.id===id);
   if(!pol) return; // ★ v149fix: 防御性检查
+  G.factions[G.playerFac].policyId=id;
+  document.getElementById('polRow').innerHTML=POLICY.map(p=>`<button class="pl-b${G.factions[G.playerFac].policyId===p.id?' active':''}" onclick="setPolicy('${p.id}')">${p.name}</button>`).join('');
   log(`⚔ 补员政策→「${pol.name}」（后方精兵${pol.rear*100}% / 就地新兵${pol.front*100}%）`,'economy');
 }
 
@@ -1735,10 +1739,10 @@ function toggleResupply(){
 
 // ★ v163: 徭役档位切换
 function setCorvee(id){
-  G.factions[G.playerFac].corveeId=id;
-  document.getElementById('corveeRow').innerHTML=CORVEE.map(c=>`<button class="pl-b${G.factions[G.playerFac].corveeId===c.id?' active':''}" onclick="setCorvee('${c.id}')">${c.name}</button>`).join('');
   const cv=CORVEE.find(c=>c.id===id);
   if(!cv) return;
+  G.factions[G.playerFac].corveeId=id;
+  document.getElementById('corveeRow').innerHTML=CORVEE.map(c=>`<button class="pl-b${G.factions[G.playerFac].corveeId===c.id?' active':''}" onclick="setCorvee('${c.id}')">${c.name}</button>`).join('');
   if(cv.id==='low') log(`📋 徭役→「${cv.name}」（不征发徭役）`,'economy');
   else log(`📋 徭役→「${cv.name}」（建设加速+${Math.round(cv.buildBonus*100)}%，有在建城市民心${cv.moralePen}/旬·质量${cv.qualPen}/旬）`,'economy');
 }

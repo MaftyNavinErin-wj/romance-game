@@ -997,8 +997,9 @@ function renderFactionTab(c){
 function renderDipTab(c){
   // 外交面板始终显示玩家自己势力，不跟随 selFac
   const fid = G.playerFac;
+  const canRule = canBeSuzerain(fid);
   const vassalActed = !!G[`_diploActed_${fid}`];
-  const others = getScenarioFactions().filter(f=>f!==fid);
+  const others = getScenarioFactions().filter(f => f !== fid && getFactionRuler(f) !== null);
   const sm  = {ally:'同盟', neutral:'中立', enemy:'敌对', vassal:'附庸'};
   const sc  = {ally:'#1a7a3a', neutral:'#6b5530', enemy:'#c03030', vassal:'#8060c0'};
   const rc  = r => r>=70?'#1a7a3a':r>=40?'#6b5530':'#c03030';
@@ -1105,12 +1106,13 @@ function renderDipTab(c){
         const _otherIsVassal = !!getSuzerain(other);
         const _iAmVassal = !!getSuzerain(fid);
         // 要求称臣：我方实力≥对方2.5倍，双方都非附庸
-        const _canDemand = !vassalActed && _powRatio >= 2.5 && !_otherIsVassal && !_iAmVassal;
-        const _demandReason = vassalActed ? '本旬已行动' : _iAmVassal ? '我方是附庸' : _otherIsVassal ? '对方已有宗主' : '实力差距不够大';
+        const _canDemand = canRule && !vassalActed && _powRatio >= 2.5 && !_otherIsVassal && !_iAmVassal;
+        const _demandReason = !canRule ? '我方无城，无法收纳附庸' : vassalActed ? '本旬已行动' : _iAmVassal ? '我方是附庸' : _otherIsVassal ? '对方已有宗主' : '实力差距不够大';
         actionBtns += dipBtn('👑 要求称臣', '', `diploDemandVassal('${fid}', '${other}')`, _canDemand, _canDemand?'':_demandReason);
         // 请求称臣：对方实力≥我方1.5倍，我方无宗主，对方非附庸
-        const _canSubmit = !vassalActed && _powRatio <= 0.67 && !_iAmVassal && !_otherIsVassal;
-        const _submitReason = vassalActed ? '本旬已行动' : _iAmVassal ? '已有宗主' : _otherIsVassal ? '对方是附庸' : '实力差距不够大';
+        const otherCanRule = canBeSuzerain(other);
+        const _canSubmit = otherCanRule && !vassalActed && _powRatio <= 0.67 && !_iAmVassal && !_otherIsVassal;
+        const _submitReason = !otherCanRule ? '对方无城，无法奉为宗主' : vassalActed ? '本旬已行动' : _iAmVassal ? '已有宗主' : _otherIsVassal ? '对方是附庸' : '实力差距不够大';
         actionBtns += dipBtn('🏳 请求称臣', '', `diploSubmitVassal('${fid}', '${other}')`, _canSubmit, _canSubmit?'':_submitReason);
         } // end !playerIsVassal
       } else if(d.status === 'ally'){
@@ -1135,8 +1137,13 @@ function renderDipTab(c){
       const _trMyText = (_trMy.gold === 0 && _trMy.food === 0)
         ? '仅名义·无纳贡'
         : `金${Math.round(_trMy.gold*100)}%·粮${Math.round(_trMy.food*100)}%`;
+      let vassalNote = '';
+      if(d.status === 'vassal'){
+        vassalNote = !canBeSuzerain(d.suzerain) ? '征贡时宗主若仍无城，附庸将自动独立'
+          : d.suzerain === fid ? '纳贡中·' + _trMyText : '宗主：' + (getFactionDef(d.suzerain)?.name || '?');
+      }
       btns = `<div style="margin-top:6px">
-        <div style="font-size:9px;color:${powCol};margin-bottom:5px">军力：${powLabel}${d.status==='vassal'?('<span style="color:#8060c0;margin-left:6px">'+(d.suzerain===fid?('（纳贡中·'+_trMyText+'）'):('（宗主：'+(getFactionDef(d.suzerain)?.name||'?')+'）'))+'</span>'):''}</div>
+        <div style="font-size:9px;color:${powCol};margin-bottom:5px">军力：${powLabel}${vassalNote?'<span style="color:#8060c0;margin-left:6px">（'+vassalNote+'）</span>':''}</div>
         <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px">
           ${gift1}${gift2}${gift3}
         </div>
@@ -1293,13 +1300,13 @@ function renderSchemeTab(c){
 
   // 反间：势力 → 武将 级联
   const spyFacRows = others.map(f => {
-    const gens = (G.generals[f]||[]).filter(g=>g.role!=='ruler');
+    const gens = _spyCandidates(f);
     const genOpts = gens.map(g=>`<option value="${g.name}">${g.name}（忠${Math.round(G.genLoyalty[g.name]??60)}）</option>`).join('');
     const selId = `spy-gen-${f}`;
     return `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
       <span style="font-size:9px;color:${getFactionDef(f)?.color};min-width:16px">${getFactionDef(f)?.name}</span>
       <select id="${selId}" style="${selStyle}">${genOpts||'<option>（无）</option>'}</select>
-      ${sBtn('反间计',1200,'spy',getSpyBaseRate(fid),`stratSpy('${f}',document.getElementById('${selId}').value)`)}
+      ${sBtn('反间计',1200,'spy',getSpyBaseRate(fid),`stratSpy('${f}',document.getElementById('${selId}').value)`,gens.length ? '' : '目标势力无可反间武将')}
     </div>`;
   }).join('');
 
@@ -1435,7 +1442,7 @@ function renderEthosTab(c){
     let dimsStr = ETHOS_DIMS.map(dim => {
       const v = oe[dim];
       const tl = _ethosTierLabel(v, dim);
-      return tl === '中立' ? '' : `<span style="font-size:8px;color:rgba(92,74,50,.45)">${ETHOS_DIM_NAMES[dim]}:${tl}</span>`;
+      return tl === _ethosTierLabel(0, dim) ? '' : `<span style="font-size:8px;color:rgba(92,74,50,.45)">${ETHOS_DIM_NAMES[dim]}:${tl}</span>`;
     }).filter(Boolean).join(' · ');
     if(!dimsStr) dimsStr = '<span style="font-size:8px;color:rgba(92,74,50,.35)">各维度中立</span>';
     othersHtml += `

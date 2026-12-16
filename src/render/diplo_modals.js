@@ -142,12 +142,38 @@ function showCourtCouncil(proposals, selected = []){
   modal.style.display = 'flex';
 }
 
-/** ★ I3: 弹窗链尾端检查——前序弹窗（战报/俘虏/求和/附庸）关闭后，若有待处理朝议则弹出 */
+/** 战斗与处置均完成后，依次处理求和、称臣、朝议及已排定的通使情报。 */
 function _checkPendingCourtAfterPopup(delay = 400){
+  if(_fastForward || _pendingSiegeArrival || _currentBattleConfirm || _pendingBattleConfirms.length
+    || _currentBattleReport || _battleReports.length || G._pendingSiegeAftermath?.length) return;
   if(_activePeaceOffer || _activeVassalOffer || _activeCourtCouncil) return;
   if(G._pendingPrisoners?.length){
     showNextPrisonerModal();
     if(G._pendingPrisoners.length) return;
+  }
+  if(_pendingPeaceOffer){
+    const offer = _pendingPeaceOffer;
+    _pendingPeaceOffer = null;
+    _activePeaceOffer = offer;
+    setTimeout(() => {
+      if(_activePeaceOffer !== offer) return;
+      try { showDiploSueForPeace(offer); }
+      catch(e) { console.error('弹窗链异常:peace', e); }
+    }, 500);
+    return;
+  }
+  // AI附庸弹窗
+  if(_pendingVassalOffer && !canBeSuzerain(_pendingVassalOffer.suzerain)) _pendingVassalOffer = null;
+  if(_pendingVassalOffer){
+    const offer = _pendingVassalOffer;
+    _pendingVassalOffer = null;
+    _activeVassalOffer = offer;
+    setTimeout(() => {
+      if(_activeVassalOffer !== offer) return;
+      try { showDiploVassal(offer); }
+      catch(e) { console.error('弹窗链异常:vassal', e); }
+    }, 600);
+    return;
   }
   if(!window._pendingCourtCouncil){
     _resumeEnvoyIntel();
@@ -236,9 +262,15 @@ function showDiploSueForPeace(offer){
 
 /** ★ v151: 屠城/安民弹窗（玩家用） */
 function _showPendingSiegeAftermath(){
-  const cityId = G._pendingSiegeAftermath?.[0];
-  if(!cityId) return false;
-  showSiegeAftermathChoice(cityId, G.playerFac);
+  const queue = G._pendingSiegeAftermath;
+  if(!queue?.length) return false;
+  // 战报按顺序关闭，跳过已失守城池，不阻塞后续处置。
+  while(queue.length && G.cities[queue[0]]?.fac !== G.playerFac) queue.shift();
+  if(!queue.length){
+    G._pendingSiegeAftermath = null;
+    return false;
+  }
+  showSiegeAftermathChoice(queue[0], G.playerFac);
   return true;
 }
 
@@ -271,6 +303,10 @@ function showSiegeAftermathChoice(cityId, atkFac){
 
 function showDiploVassal(offer){
   const { vassal, suzerain } = offer;
+  if(!canBeSuzerain(suzerain)){
+    if(_activeVassalOffer === offer) _activeVassalOffer = null;
+    return _checkPendingCourtAfterPopup();
+  }
   const isPlayerSuzerain = suzerain === G.playerFac;
   const facColor = getFactionDef(isPlayerSuzerain ? vassal : suzerain)?.color || '#6b5530';
   const title    = isPlayerSuzerain

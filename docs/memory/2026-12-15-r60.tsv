@@ -1,0 +1,57 @@
+文件	行	列	判定	未见结果	初判	具体条件/证据
+src/chains/military.js	4546	13	IfStatement	false	保护候选	ambushHit 与 ambushWins 均由布尔比较产出，前两臂覆盖 ambushHit 为真，第三臂再次检查 !ambushHit。
+src/chains/military.js	4680	24	ConditionalExpression	false	保护候选	营寨火攻前读取攻方首队，空攻方才走平原兜底。确认与 AI 两条入口均先收集参战方。
+src/chains/military.js	4696	28	ConditionalExpression	false	保护候选	劫营成功后取攻方首队地形，需成功劫营且攻方数组没有首队，核对空数组调用契约。
+src/chains/military.js	4788	26	ConditionalExpression	false	保护候选	营寨强攻读取攻方首队地形，缺首队时取平原，确认与 AI 入口通常均有有效攻方。
+src/chains/military.js	5295	14	IfStatement	true	已定向测试	韩当获胜时缺计数容器，自动建表记为一。有旧计数时增一，败方不建表。
+src/chains/military.js	5485	23	ConditionalExpression	false	保护候选	需要已有余 AP 且 calcUnitAP 非正。水战用 NAVAL_AP，无兵分队返回 2，陆战至少取 2 后叠加现有正值技能。
+src/chains/military.js	5530	23	ConditionalExpression	false	保护候选	追击疲劳兜底需要 calcUnitAP 非正。陆上计算有基础下界 2，现有 onCalcAP 技能只加不减。
+src/chains/military.js	5547	32	ConditionalExpression	false	保护候选	已有正兵力撤退方时，_fleeEffAP 返回 Math.max(1, base)，有效 AP 非正需异常数据。
+src/chains/military.js	5592	25	ConditionalExpression	false	保护候选	撤退距离疲劳兜底需要 calcUnitAP 非正。陆上计算有基础下界 2，现有 onCalcAP 技能只加不减。
+src/chains/military.js	5653	16	IfStatement	false	保护候选	需突围者前两级选路均无出口，第三次扫描却发现可通行格。第一轮突围已忽略堆叠并接受水陆。
+src/chains/military.js	5655	16	IfStatement	false	保护候选	需进入第三次扫描且可通行候选并非敌城，先核对首轮为何没有接受该格。
+src/chains/military.js	5655	16	IfStatement	true	保护候选	需进入第三次扫描且可通行候选为敌城，先核对首轮为何没有接受该格。
+src/chains/military.js	5656	26	ConditionalExpression	false	保护候选	需进入第三次扫描且无追击者，距离默认为零，受首轮突围水陆均放行的约束。
+src/chains/military.js	5656	26	ConditionalExpression	true	保护候选	需进入第三次扫描且有追击者，按敌方中心计算距离，受首轮突围水陆均放行的约束。
+src/chains/military.js	5657	16	IfStatement	false	保护候选	需第三次扫描在已选退路后看见距离不更远的候选，受首轮突围选路约束。
+src/chains/military.js	5657	16	IfStatement	true	保护候选	需第三次扫描看见距离更远的候选，受首轮突围选路约束。
+src/chains/military.js	5659	14	IfStatement	true	保护候选	需第三次扫描从无候选变为有退路，首轮突围已忽略堆叠并容许水陆。
+src/chains/military.js	5671	10	IfStatement	false	已定向测试	零兵力的部分脱离仍完成位置与命令清理，伤亡保持零，正兵力对照会扣追击损失。
+src/chains/military.js	5719	31	ConditionalExpression	true	已定向测试	追击进入己方城且远离原围城目标时转驻守，追到野地的对照为原地停留。
+src/chains/military.js	5721	33	ConditionalExpression	true	已定向测试	同一追击场景验证己方城路径保留为单城，野地路径清空。
+src/chains/military.js	5790	8	IfStatement	true	保护候选	autoResolvePendingBattle 先执行 refreshBattleConfirm，随后才对比攻城队列所记守方与城市现主，需核对刷新是否先拦。
+src/chains/military.js	5795	8	IfStatement	false	保护候选	resolveSiegeBattle 仅在攻方为空时直接返回 null。refreshBattleConfirm 对 siegeLeader 校验在名单内，接战攻城分支保证非空。
+src/chains/military.js	6043	8	IfStatement	true	已定向测试	徐盛守城且野战内核返回空技能日志，围城结算创建日志并记录疑城，临时加成被清除。
+src/chains/military.js	6048	8	IfStatement	true	已定向测试	文聘单独镇守荆州时野战内核返回空技能日志，围城结算记录镇荆。非荆州对照不出现该条。
+src/chains/military.js	6063	23	ConditionalExpression	false	保护候选	临时守军部队仍存在但首分队已移除时驻军归零，需核对战斗伤亡、俘获是否会移除此虚拟分队。
+src/chains/military.js	6107	52	IfStatement	false	待实测	攻城胜方携无名分队，跳过该分队记功，同时正常将领仍得功绩。
+src/chains/military.js	6171	10	IfStatement	false	保护候选	攻城胜利入城时缺 CITY_MAP 条目，确认攻城入口是否先验证城市定义。
+src/chains/military.js	6227	18	ConditionalExpression	true	保护候选	攻城落败的存活攻军在 doRetreat 后仍带 siege 状态才再次清除，常规撤退对每队写 halt。
+src/chains/military.js	6346	6	IfStatement	true	已定向测试	无接触或目标根本不在参战范围时不产生交战队列，正常相邻目标作为对照。
+src/chains/military.js	6488	10	IfStatement	false	已定向测试	AI 对 AI 营寨强攻在快进与普通速度各结算一份获胜战报，快进不添加动画，普通速度动画关联本战报及战前坐标、兵力。
+src/chains/military.js	6963	10	ConditionalExpression	false	保护候选	非水战、无点名主攻且空攻方才用平原。上层野战结算先读 attackers[0].fac。
+src/chains/military.js	6983	8	IfStatement	false	待实测	宗主与附庸被编入同一交战的双方时跳过直接交战扣关系，须构造两个方向并查实际入口。
+src/chains/military.js	7002	10	IfStatement	false	已定向测试	缺反向外交记录的野战转敌对仍记正向宣战旬与双向冷却，不补造反向记录。
+src/chains/military.js	7009	12	IfStatement	false	已定向测试	单向外交记录距破盟六旬内时标记正向背刺。双向记录对照同时写反向。
+src/chains/military.js	7012	12	IfStatement	false	待设计	非剧本势力触发野战背刺时不抛派系事件，需确认合适的非剧本但能建立外交关系的阵营。
+src/chains/military.js	7024	10	IfStatement	false	待设计	非剧本势力自动宣战时不抛派系事件，需确认阵营与存档契约。
+src/chains/military.js	7036	12	IfStatement	false	待实测	守方附庸遭攻，攻方至守方宗主项存在而反向缺失。验证宗主参战与外交账本。
+src/chains/military.js	7049	12	IfStatement	false	待实测	攻方附庸先动兵，攻方宗主至守方项存在而反向缺失。验证宗主参战与外交账本。
+src/chains/military.js	7068	33	IfStatement	false	保护候选	主动撤退前筛为围城部队，正常 doRetreat 把各队改 halt，只有撤退后仍为 siege 才不清理。
+src/chains/military.js	7120	12	IfStatement	true	已定向测试	AI 在异主城野战胜出后保持既有撤离命令、行军状态及下一相邻格。
+src/chains/military.js	7121	31	ConditionalExpression	false	已定向测试	AI 在异主城野战胜出后没有待执行路线，转停留并清城市路线。
+src/chains/military.js	7128	12	IfStatement	true	待实测	野战攻方胜利而某守方（如全军覆没单位）仍保留 camp 状态时清除拔营计时。
+src/chains/military.js	7130	22	ConditionalExpression	false	待实测	仍保留 camp 状态的落败单位位于非本方城市或野外，清 camp 后转 halt。
+src/chains/military.js	7130	22	ConditionalExpression	true	待实测	仍保留 camp 状态的落败单位位于本方城，清 camp 后转 garrison。
+src/chains/military.js	7311	10	IfStatement	false	保护候选	补兵方案 recover 已大于零，但 effectiveMax 不高于现有兵力才无实际新增。需对照方案计算和扣金边界。
+src/chains/military.js	7440	8	IfStatement	true	待实测	规划路径在 AP 模拟阶段含不可通行步，验证是否可能经过寻路筛选或于寻路后变更地形。
+src/chains/military.js	7620	8	IfStatement	true	保护候选	UI 的出城迎击按钮在 isPlayer 城市区块内，直接调用 sortieFromCity 才可进入不含玩家守军的支路。
+src/chains/military.js	7636	6	IfStatement	true	已定向测试	正常陆地部队仍在列表但所属势力账本缺失，玩家扎营不得改变状态、路径或产生战报。
+src/chains/military.js	7738	7	IfStatement	true	已定向测试	AI 解析到游戏城市账本有记录而棋盘定义缺失的城市 ID，拒绝移动且保留路线、坐标和部队。
+src/chains/military.js	7741	7	IfStatement	true	已定向测试	有效 AI 城市目标被不可通行地形隔离时，拒绝行军且保留命令与坐标。
+src/chains/military.js	7756	53	ConditionalExpression	false	保护候选	需游戏没有定义 MAX_FIELD_UNITS_ABS 才以 12 为编制上限，需核对脚本加载契约。
+src/chains/military.js	7837	7	IfStatement	true	已定向测试	正常陆地部队仍在列表但所属势力账本缺失，AI 扎营返回失败且命令无变化。
+src/chains/military.js	7910	6	IfStatement	true	已定向测试	玩家没有可用大城时，休整入口不打开城市选择弹窗，不释放武将或移除部队。
+src/chains/military.js	7913	31	IfStatement	true	保护候选	getBilletCities 同步从 Object.values(G.cities) 取合格城市后转 ID。缺项需城表键与内部 id 不一致或另行改写。
+src/chains/military.js	7915	16	ConditionalExpression	false	保护候选	getBilletCities 通过 canBilletToCity 筛选，已要求 CITY_MAP 定义且为大城或都城。
+src/chains/military.js	7941	14	ConditionalExpression	false	保护候选	确认休整在同一同步调用先检查 canBilletToCity，后者要求 CITY_MAP 定义存在。

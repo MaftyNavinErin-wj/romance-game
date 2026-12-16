@@ -1,0 +1,33 @@
+文件	行	列	判定	未见结果	初判	具体条件/证据
+src/chains/economy.js	259	8	IfStatement	false	已定向测试	缺 GEN_TAGS 的高政治太守仍按政治参与腐败计算，无本地士族减免；对比势力预览和结算缓存。
+src/chains/economy.js	423	6	IfStatement	false	保护候选	canMigrate 先要求己方有效运行时城市；只有 G.cities 保留而 CITY_MAP 缺失该城时绕过源城敌情检查。需用遗留地图验证是否可到 UI。
+src/chains/economy.js	444	8	IfStatement	true	保护候选	ROAD_ADJ 邻接项仍有己方运行时城，CITY_MAP 却缺同一 ID 时剔除目的城。
+src/chains/economy.js	497	24	ConditionalExpression	false	待设计	来源城未包含于 CITY_TO_STATE 时得到 null。srcGentryFac 写入后没有读取者，现行迁民伤害仅区分同州或跨州。
+src/chains/economy.js	498	24	ConditionalExpression	false	待设计	目的城未包含于 CITY_TO_STATE 时得到 null。dstGentryFac 写入后没有读取者。
+src/chains/economy.js	500	6	IfStatement	false	已定向测试	混合旧档其他城市仍有县记录时，加载不补单独缺失的源城 counties；迁民仍扣人口和粮，不重算该城豪族值。
+src/chains/economy.js	508	6	IfStatement	false	已定向测试	混合旧档可让目的城 counties 保持缺失；按预览到账，不重算该城豪族值，二次读档保留人口及源城冷却。
+src/chains/economy.js	538	6	IfStatement	true	保护候选	非玩家且非叛军的未知 fid 直接调用时提前返回；常规 AI 势力循环来源需和旧档组织验证。
+src/chains/economy.js	547	8	IfStatement	true	保护候选	AI 己方城人口和冷却合规但 CITY_MAP 缺其定义时跳过，避免读坐标。
+src/chains/economy.js	576	10	IfStatement	true	保护候选	AI 邻接路段终点有己方运行时城但缺 CITY_MAP 条目时剔除，避免读坐标。
+src/chains/economy.js	734	6	ConditionalExpression	false	已定向测试	读档保留已废弃而非空的赋税 ID，TAX.find 缺匹配，民心以零税收修正结算；有效重税用于对照。
+src/chains/economy.js	746	19	ConditionalExpression	false	已定向测试	无太守且势力名册为空，最佳政治回退到零；对照民心实际增量。
+src/chains/economy.js	796	6	IfStatement	false	已定向测试	废弃的赋税 ID 不给人口增减项；对照有效重税的 80 人减量和两档黄金收入。
+src/chains/economy.js	947	6	IfStatement	true	已定向测试	实际太守不在 GEN_TAGS 时建设加成与标签为空；移除定义前先验证高政治的正向加成。
+src/chains/economy.js	989	51	ConditionalExpression	false	待设计	typeBuff 只有 0 或正数，dutyMult 只有 0.5 和 1。负修正属于 univBuff 并使用下一行；类型负值没有现行数据入口。
+src/chains/economy.js	1060	8	IfStatement	true	保护候选	scoreBld 私有且键来自 Object.keys(BLDS) 的同步遍历，无条目值或定义发生重入修改时才返回 -1。
+src/chains/economy.js	1147	8	IfStatement	false	待设计	BLDS 当前 13 项均被前面的分类型规则或本行覆盖；将来新增可建造但未分类的 id 才会使用默认评分 5。
+src/chains/economy.js	1158	18	ConditionalExpression	true	已定向测试	人口 499999 且已有三单保持原账，500000 时 AI 可下第四单并精准扣款；升级到时才入账。
+src/chains/economy.js	1179	8	IfStatement	true	保护候选	评分已拒绝满级；同步候选执行阶段只扣资源并入队，未见可让其他城建筑等级同时跨到 3 的常规写入。
+src/chains/economy.js	1189	8	IfStatement	false	保护候选	函数入口必须有正的 _aiBudget.build，且候选执行再次比较余额；正常同步流程不删除预算对象。
+src/chains/economy.js	1210	8	IfStatement	false	保护候选	运输在途另测。findBestDonor 要求正余粮且库存大于六月成本，AI 本次请求量至少 200；doTransfer 返回零需供粮值读写失配等异常。
+src/chains/economy.js	1237	27	ConditionalExpression	false	保护候选	须无太守、存在候选且 CITY_TO_STATE 缺城 ID；仍按政治排序但不给本地籍贯加分。
+src/chains/economy.js	1260	8	IfStatement	false	保护候选	getGenPostDef 从 ALL_POSTS 读取；现行文武定义 track 均为 mil 或 civ，其他轨道仅对应异常或新增定义。
+src/chains/economy.js	1275	12	IfStatement	true	保护候选	须仍有该轨阶的名额但职位定义已用尽；常量名额不超过同阶定义数，已有官员扣减名额，同循环每次尝试也减名额。
+src/chains/economy.js	1371	9	WhileStatement	false	待实测	BFS 未找到终点、待访问队列耗尽后返回距离 3；分离路网或遗留城市 ID 可触发，待运输专测验证实际候选和到达。
+src/chains/economy.js	1437	6	IfStatement	true	保护候选	AI 的前置 getTradeAgreements 已在缺数组时初始化，候选/评分期间未见正常同步删除路径。
+src/chains/economy.js	1452	52	IfStatement	false	保护候选	卖方持有 G.cities 的某条记录而 CITY_MAP 无同 ID 时忽略该城产地；遗留地图下该输入是否能保留待验证。
+src/chains/economy.js	1472	6	IfStatement	true	已定向测试	首次交易前缺 _tradeCD 时即时初始化，扣款与材料增加、卖家账、读档后冷却差一旬仍拒绝，实际推进一旬到期后恢复购买。
+src/chains/economy.js	1492	6	IfStatement	false	保护候选	报价根据 CITY_MAP 某卖方城标签，揭雾根据 CITIES_DEF 同类标签；两源或归属若失配才有报价却找不到城，成交仍不揭雾。
+src/chains/economy.js	1642	6	IfStatement	true	保护候选	hasTradeAgreement 和签约上限检查会调用 getTradeAgreements 提前初始化；同一同步调用中未见清空引用入口。
+src/chains/economy.js	1734	6	IfStatement	true	已定向测试	玩家点击低徭役按钮后 active 及不征发日志匹配；同队列下对照高徭役，实际民心与人口质量免于扣减。
+src/chains/economy.js	1808	7	IfStatement	true	已定向测试	重读旧档保留负数城墙等级，AI 下单拒绝且不扣金铁或入队；清除坏等级后同单正常扣款并入队。

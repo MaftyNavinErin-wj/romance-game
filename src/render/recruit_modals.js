@@ -71,6 +71,16 @@ let _rm = {
   editSlot:'main',
 };
 
+function _resetRecruitOrders(){
+  closeRecruitModal();
+  closeExpandModal();
+  closeAddSquadModal();
+  _rdp.cityId = null;
+  // 重编借用通用弹窗，不对其他事件调用 closeModal 或触发其后续结算。
+  const modal = document.getElementById('genericModal');
+  if(modal.querySelector('[onclick="_confirmRedeploy()"]')) modal.style.display = 'none';
+}
+
 function openRecruitModal(cityId) {
   const city=G.cities[cityId];
   if(!city||city.fac!==G.playerFac){showNotif('只能在魏国城池征兵','warn');return;}
@@ -100,6 +110,15 @@ function _getRecruitFormationError(){
   if(!_rm.mainGen || !_rm.mainType) return '请选主将和兵种';
   if(_rm.sub1Active && (!_rm.sub1Gen || !_rm.sub1Type)) return '请为副将一选择将领和兵种';
   if(_rm.sub2Active && (!_rm.sub2Gen || !_rm.sub2Type)) return '请为副将二选择将领和兵种';
+  // 普通征兵会一并取回部曲，与重编共用屯田抵达时间。
+  const selected = [_rm.mainGen, _rm.sub1Active && _rm.sub1Gen, _rm.sub2Active && _rm.sub2Gen];
+  for(const city of Object.values(G.cities)){
+    for(const entry of city.billetPool || []){
+      if(entry.genName && selected.includes(entry.genName) && entry.readyTurn > G.turn){
+        return `${entry.genName}部曲行军中，还需${entry.readyTurn - G.turn}旬抵达`;
+      }
+    }
+  }
   return '';
 }
 
@@ -445,27 +464,38 @@ function rmSetTroops(slot,v,input){
 }
 function rmAdjTroops(slot,delta){const cur=slot==='main'?_rm.mainTroops:slot==='sub1'?_rm.sub1Troops:_rm.sub2Troops;rmSetTroops(slot,cur+delta);}
 
+// 征兵和屯田重编均按现役加整批新增分队检查。
+function _eliteSquadLimitError(types){
+  for(const t of new Set(types)){
+    const td = TROOP_TYPES[t];
+    if(td?.elite && td.maxSquads){
+      const cur = G.units.filter(u=>u.fac===G.playerFac).flatMap(u=>u.squads).filter(sq=>sq.type===t).length;
+      const adding = types.filter(x=>x===t).length;
+      if(cur + adding > td.maxSquads) return `${td.name}已达上限(${td.maxSquads}队)`;
+    }
+  }
+  return '';
+}
+
 function confirmRecruit(){
   if(!_rm.open)return;
+  const city=G.cities[_rm.cityId],fac=G.factions[G.playerFac];
+  if(!city || city.fac!==G.playerFac || city.recruitedThisTurn){
+    closeRecruitModal();
+    return;
+  }
   const formationError = _getRecruitFormationError();
   if(formationError){showNotif(formationError,'warn');return;}
   // ★ v114fix: 部队上限检查
   if(G.units.filter(u=>u.fac===G.playerFac).length >= MAX_FIELD_UNITS_ABS){
     showNotif(`部队数已达上限(${MAX_FIELD_UNITS_ABS})，无法再征`,'warn');return;
   }
-  const city=G.cities[_rm.cityId],fac=G.factions[G.playerFac];
   const totalTroops=_rm.mainTroops+(_rm.sub1Active?_rm.sub1Troops:0)+(_rm.sub2Active?_rm.sub2Troops:0);
 
   // ★ v116: 特色兵种上限检查
   const _allTypes = [_rm.mainType, _rm.sub1Active?_rm.sub1Type:null, _rm.sub2Active?_rm.sub2Type:null].filter(Boolean);
-  for(const t of _allTypes){
-    const td = TROOP_TYPES[t];
-    if(td?.elite && td.maxSquads){
-      const cur = G.units.filter(u=>u.fac===G.playerFac).flatMap(u=>u.squads).filter(sq=>sq.type===t).length;
-      const adding = _allTypes.filter(x=>x===t).length;
-      if(cur + adding > td.maxSquads){showNotif(`${td.name}已达上限(${td.maxSquads}队)`,'warn');return;}
-    }
-  }
+  const quotaError = _eliteSquadLimitError(_allTypes);
+  if(quotaError){ showNotif(quotaError,'warn'); return; }
 
   // ★ D1: 征兵费buff（前将军/大将军）
   const _rcBuff = G.factions[G.playerFac]?._postBuffs?.recruitCost || 0;
@@ -495,7 +525,7 @@ function confirmRecruit(){
   // ★ v136: 征兵惩罚大幅加重——质量×100，民心×120（★ v167fix: 只算新征兵，billet不扣人口）
   const _rcRatio = _cfNewTroops / city.pop;
   city.popQuality = calcRecruitPopQuality(city, _rcRatio);
-  city.morale     = Math.max(0,  (city.morale||50)     - _rcRatio * 120);
+  city.morale     = Math.max(0,  (city.morale??50)     - _rcRatio * 120);
   // ★ v108: 记录本旬征兵惩罚值，供弹窗显示（v136: 取较大值显示）
   city._lastRecruitPenalty = _rcRatio * 120;
   city._lastRecruitTurn = G.turn;
@@ -737,7 +767,12 @@ function _renderRedeployModal(){
 
   const mainInfo=_rdpSlotInfo(_rdp.slots[0],pool);
   const mainOk=_rdp.slots[0].gen && mainInfo.troops>0;
-  const canConfirm=mainOk;
+  const squadLimit=getSquadMax(G.playerFac);
+  const selected=_rdp.slots.filter((s,i)=>(i===0||s.active) && s.gen).map(s=>_rdpSlotInfo(s,pool));
+  const limitError=selected.some(info=>info.troops>squadLimit)
+    ? `单队不可超过${fmt(squadLimit)}人，请调整辅兵`
+    : _eliteSquadLimitError(selected.filter(info=>info.troops>0).map(info=>info.type));
+  const canConfirm=mainOk && !limitError;
 
   document.getElementById('genericModalBody').innerHTML=`
     <div style="padding:12px 14px">
@@ -745,10 +780,11 @@ function _renderRedeployModal(){
         ${city.name} · 先选将领，部曲自动绑定 · 总兵力${fmt(totalTroops)}
       </div>
       ${slotCard(0)}${slotCard(1)}${slotCard(2)}
+      ${limitError?`<div style="color:#c03030;font-size:10px">${limitError}</div>`:''}
       ${editArea}
       <div style="display:flex;gap:8px;margin-top:10px">
         <button class="rm-btn cancel" onclick="closeModal()" style="flex:1">取消</button>
-        <button class="rm-btn confirm${canConfirm?'':' disabled'}" onclick="${canConfirm?`_confirmRedeploy()`:`showNotif('请为主将选将领','warn')`}" style="flex:1">
+        <button class="rm-btn confirm${canConfirm?'':' disabled'}" onclick="_confirmRedeploy()" ${limitError?'disabled':''} style="flex:1">
           ⚔ 编组出征（2旬整备）
         </button>
       </div>
@@ -793,7 +829,7 @@ function _rdpPickGen(slotIdx,name){
 
 function _confirmRedeploy(){
   const city=G.cities[_rdp.cityId];
-  if(!city) return;
+  if(!city || city.fac!==G.playerFac || document.getElementById('genericModal').style.display!=='flex') return;
   const pool=city.billetPool||[];
   const mainInfo=_rdpSlotInfo(_rdp.slots[0],pool);
   if(!_rdp.slots[0].gen || mainInfo.troops<=0){ showNotif('请为主将选将领','warn'); return; }
@@ -817,10 +853,18 @@ function _confirmRedeploy(){
     if(s.retPoolIdx>=0 && pool[s.retPoolIdx]?.genName && pool[s.retPoolIdx].genName !== s.gen){
       showNotif(`${pool[s.retPoolIdx].genName}的部曲不可交给${s.gen}指挥`,'warn'); return;
     }
-    squads.push({genName:s.gen, type:info.type, troops:info.troops, maxTroops:info.maxTroops, morale:75});
+    const limit=getSquadMax(G.playerFac);
+    if(info.troops>limit){
+      showNotif(`${s.gen}部超过单队上限${fmt(limit)}人，请调整辅兵`,'warn'); return;
+    }
+    // 两个未满编的条目合并时，后续补员也不得突破势力上限。
+    squads.push({genName:s.gen, type:info.type, troops:info.troops, maxTroops:Math.min(info.maxTroops,limit), morale:75});
     info.indices.forEach(idx=>removeIndices.push(idx));
   }
   if(!squads.length) return;
+
+  const quotaError=_eliteSquadLimitError(squads.map(sq=>sq.type));
+  if(quotaError){ showNotif(quotaError,'warn'); return; }
 
   const totalT=squads.reduce((s,sq)=>s+sq.troops,0);
   const uniqueRemove=[...new Set(removeIndices)].sort((a,b)=>b-a);
@@ -858,7 +902,7 @@ let _ex={unitId:null, squadIdx:0, amount:1000};
 
 function openExpandModal(unitId, squadIdx){
   const unit=G.units.find(u=>u.id===unitId);
-  if(!unit)return;
+  if(!unit || unit.fac!==G.playerFac)return;
   const sq=unit.squads[squadIdx];
   if(!sq)return;
   // ★ v114: 集结中不能再扩编
@@ -881,7 +925,7 @@ function openExpandModal(unitId, squadIdx){
     showNotif(`部队总编制已达上限${fmt(getUnitMax(G.playerFac))}`,'warn');return;
   }
   const cap=Math.min(maxExpand, unitMaxExpand);
-  _ex={unitId, squadIdx, amount:Math.min(1000, cap)};
+  _ex={unitId, squadIdx, squad:sq, cityId:atCity.id, amount:Math.min(1000, cap)};
   document.getElementById('exTitle').textContent=`扩编 · ${sq.genName}队`;
   document.getElementById('expandModal').style.display='flex';
   renderExpandModal();
@@ -889,6 +933,7 @@ function openExpandModal(unitId, squadIdx){
 
 function closeExpandModal(){
   _ex.unitId=null;
+  _ex.squad=null;
   document.getElementById('expandModal').style.display='none';
 }
 
@@ -909,6 +954,7 @@ function renderExpandModal(input){
   if(!unit)return;
   const sq=unit.squads[_ex.squadIdx];
   const atCity=getUnitAtCity(unit);
+  if(!sq || sq!==_ex.squad || !atCity || atCity.id!==_ex.cityId)return;
   const fac=G.factions[G.playerFac];
   const currentMax=sq.maxTroops||sq.troops;
   const squadCap=getSquadMax(G.playerFac)-currentMax;
@@ -1001,8 +1047,15 @@ function confirmExpand(){
   const unit=G.units.find(u=>u.id===_ex.unitId);
   if(!unit)return;
   const sq=unit.squads[_ex.squadIdx];
-  if(!sq)return;
   const atCity=getUnitAtCity(unit);
+  // 确认前部队可能离城、换队或易主，不能把旧订单套到另一队或另一城。
+  if(!sq)return;
+  if(sq!==_ex.squad || sq._musterTarget || unit.fac!==G.playerFac ||
+     unit.status!=='garrison' || !atCity || atCity.id!==_ex.cityId || atCity.fac!==G.playerFac){
+    closeExpandModal();
+    showNotif('部队或驻城状态已变化，请重新选择扩编','warn');
+    return;
+  }
   const fac=G.factions[G.playerFac];
   const currentMax=sq.maxTroops||sq.troops;
   const squadCap=getSquadMax(G.playerFac)-currentMax;
@@ -1037,7 +1090,7 @@ function confirmExpand(){
     // ★ v164fix: 惩罚系数与征兵/AI扩编统一（旧：×30/×30，修正：×100/×120）
     const rcRatio=amt/atCity.pop;
     atCity.popQuality=popQuality;
-    atCity.morale=Math.max(0,(atCity.morale||50)-rcRatio*120);
+    atCity.morale=Math.max(0,(atCity.morale??50)-rcRatio*120);
   }
 
   unit.level=newLevel;
@@ -1096,7 +1149,7 @@ function openAddSquadModal(unitId) {
   if(!atCity || atCity.fac !== G.playerFac) { showNotif('增编需驻扎于己方城市','warn'); return; }
   const idles = _getIdleGens(G.playerFac);
   if(!idles.length) { showNotif('无闲置武将可编入','warn'); return; }
-  _as = { unitId, gen:null, type:null, troops:2000 };
+  _as = { unitId, cityId:atCity.id, gen:null, type:null, troops:2000 };
   document.getElementById('asTitle').textContent = `增编分队 · ${unit.squads[0]?.genName || ''}部`;
   document.getElementById('addSquadModal').style.display = 'flex';
   renderAddSquadModal();
@@ -1111,6 +1164,7 @@ function renderAddSquadModal(input) {
   const unit = G.units.find(u => u.id === _as.unitId);
   if(!unit) return;
   const atCity = getUnitAtCity(unit);
+  if(!atCity || atCity.id!==_as.cityId) return;
   const fac = G.factions[G.playerFac];
   const idles = _getIdleGens(G.playerFac);
   const totalTroopsCurrent = unit.squads.reduce((s,q) => s + (q.maxTroops||q.troops), 0);
@@ -1266,9 +1320,10 @@ function asSetTroops(v,input) {
 function confirmAddSquad() {
   const unit = G.units.find(u => u.id === _as.unitId);
   if(!unit) return;
+  if(unit.fac!==G.playerFac || unit.status!=='garrison' || unit.mobilizingTurns>0 || isUnitMustering(unit)) return;
   if(unit.squads.length >= 3) { showNotif('已有3个分队','warn'); return; }
   const atCity = getUnitAtCity(unit);
-  if(!atCity || atCity.fac !== G.playerFac) { showNotif('需驻扎于己方城市','warn'); return; }
+  if(!atCity || atCity.id!==_as.cityId || atCity.fac !== G.playerFac) { showNotif('需驻扎于己方城市','warn'); return; }
   const fac = G.factions[G.playerFac];
   if(!_as.gen || !_as.type) { showNotif('请选武将和兵种','warn'); return; }
 
@@ -1308,7 +1363,7 @@ function confirmAddSquad() {
   // ★ v136: 征兵惩罚大幅加重——质量×100，民心×120
   const rcRatio = amt / atCity.pop;
   atCity.popQuality = calcRecruitPopQuality(atCity, rcRatio);
-  atCity.morale = Math.max(0, (atCity.morale||50) - rcRatio * 120);
+  atCity.morale = Math.max(0, (atCity.morale??50) - rcRatio * 120);
 
   // 等级加权
   const _eliteLv = td?.eliteLevel || 0;

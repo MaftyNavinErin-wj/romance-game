@@ -366,7 +366,12 @@ const EVENT_DEFS = [
             if(unit){
               unit.squads.forEach(sq=>{ sq.morale=Math.max(10,sq.morale-8); });
               // 寻最近己方城市设march
-              if(unit.status==='siege'){ unit.siegeTarget=null; unit._siegeTurnCount=0; }
+              if(unit.status==='siege'){
+                clearSiegeProgress(unit);
+                unit.status='halt';
+                unit.hexPath=[];
+                unit.movePath=[];
+              }
               let bestCity=null, bestCost=Infinity, bestPath=null;
               Object.values(G.cities).filter(c=>c.fac===fid).forEach(c=>{
                 const cd=CITY_MAP[c.id]; if(!cd) return;
@@ -595,13 +600,18 @@ const EVENT_DEFS = [
       // 检查tier3官位是否有空缺
       const slots = getPostSlots(fid);
       const posts = getFacPosts(fid);
-      const tier3Total = slots.mil[0] + slots.civ[0];
-      const tier3Used = posts.filter(p=>p.postDef.tier===3).length;
-      const tier3Free = tier3Total - tier3Used;
+      // 逐轨限制三品官名额，预览和结算共用同一份可授官名单。
+      const usedNames = new Set(posts.map(p=>p.postDef.name));
+      const availablePosts = [];
+      for(const track of ['mil','civ']){
+        const used = posts.filter(p=>p.postDef.tier===3 && p.postDef.track===track).length;
+        const room = Math.max(0, slots[track][0] - used);
+        const choices = track==='mil' ? MIL_POSTS.tier3 : CIV_POSTS.tier3;
+        availablePosts.push(...choices.filter(post=>!usedNames.has(post.name)).slice(0,room));
+      }
+      const tier3Free = availablePosts.length;
       const canBatch = tier3Free >= 3;
       const eventReward = 10;
-      const usedNames = new Set(posts.map(p=>p.postDef.name));
-      const availablePosts = [...(MIL_POSTS.tier3||[]), ...(CIV_POSTS.tier3||[])].filter(post=>!usedNames.has(post.name));
       const batchPosts = canBatch ? availablePosts : [];
       const batchTerms = canBatch
         ? `实际授三品官另加 +${POST_APPOINTMENT_LOYALTY} 忠诚。`
@@ -886,13 +896,7 @@ const EVENT_DEFS = [
         const ma=GEN_MAP[a.name], mb=GEN_MAP[b.name];
         return (mb.com+mb.war) - (ma.com+ma.war);
       });
-      const allCands = gens.map(g=>g.name);
-      // 检查是否匹配五虎或五子
-      const WUHU = ['关羽','张飞','赵云','马超','黄忠'];
-      const WUZI = ['张辽','乐进','于禁','张郃','徐晃'];
-      const isWuhu = fid==='shu' && WUHU.every(n=>allCands.includes(n));
-      const isWuzi = fid==='wei' && WUZI.every(n=>allCands.includes(n));
-      return {allCands, isWuhu, isWuzi};
+      return ceremonyCandidates(fid, gens.map(g=>g.name));
     },
     narrative(ctx){
       if(ctx.isWuhu) return `麾下猛将云集，群臣进言——"关、张、赵、马、黄皆万人敌，宜册封五虎上将，以彰武德。"请主公钦点五人受封。`;
@@ -1119,7 +1123,7 @@ const EVENT_DEFS = [
         // 4格内有可见敌方部队
         const nearEnemy = G.units.find(eu=>{
           if(eu.fac===fid || getUnitTroops(eu)<=0) return false;
-          if(getDiploStatus(fid, eu.fac)!=='enemy') return false;
+          if(getDiploStatus(fid, eu.fac)!=='enemy' || isEnemyAmbushHidden(eu)) return false;
           if(fog && (fog[hkey(eu.hq??0, eu.hr??0)]??0) < FOG_VISIBLE) return false;
           return hexDist(uq, ur, eu.hq??0, eu.hr??0) <= 4;
         });
@@ -1210,7 +1214,7 @@ const EVENT_DEFS = [
         if(!terr || terr.fac===fid || !isHostile(fid, terr.fac)) continue;
         // 6格内有断粮敌方部队
         const starvingEnemy = G.units.find(eu=>{
-          if(eu.fac===fid || getUnitTroops(eu)<=0) return false;
+          if(eu.fac===fid || getUnitTroops(eu)<=0 || isEnemyAmbushHidden(eu)) return false;
           if(!isHostile(fid, eu.fac)) return false;
           if((eu._noSupplyTurns||0) < 1) return false;
           if(fog && (fog[hkey(eu.hq??0, eu.hr??0)]??0) < FOG_VISIBLE) return false;
@@ -1687,13 +1691,13 @@ const EVENT_DEFS = [
           disabled: gold<800,
           effect(){
             safeSub(G.factions[fid].res, 'gold', 800);
-            G.factions[fid].res.horses = Math.min(99999, (G.factions[fid].res.horses||0) + 150);
+            creditMaterial(G.factions[fid].res, 'horses', 150);
           }},
         { label:'② 少量购入', desc:`金-400，马匹+70${gold<400?' ⚠金不足':''}`,
           disabled: gold<400,
           effect(){
             safeSub(G.factions[fid].res, 'gold', 400);
-            G.factions[fid].res.horses = Math.min(99999, (G.factions[fid].res.horses||0) + 70);
+            creditMaterial(G.factions[fid].res, 'horses', 70);
           }},
         { label:'③ 打发走', desc:'无变化',
           effect(){}},
@@ -1975,13 +1979,15 @@ const EVENT_DEFS = [
       const fid = ctx.fid;
       const name = ctx.genName;
       const cid = ctx.cityId;
+      const gold = G.factions[fid]?.res?.gold ?? 0;
       return [
-        { label:'① 严惩赔偿', desc:`金-200，${ctx.cityName}民心+3，${name}忠诚-5`,
+        { label:'① 严惩赔偿', desc:`金-200，${ctx.cityName}民心+3，${name}忠诚-5${gold<200?' ⚠金不足':''}`,
+          disabled: gold<200,
           effect(){
             const fac = G.factions[fid];
             if(fac) fac.res.gold = Math.max(0, (fac.res.gold||0) - 200);
             const city = G.cities[cid];
-            if(city) city.morale = Math.min(100, (city.morale||50) + 3);
+            if(city) city.morale = Math.min(100, (city.morale??50) + 3);
             if(G.genLoyalty[name] !== undefined) G.genLoyalty[name] = Math.max(0, G.genLoyalty[name] - 5);
             if(G.loyaltyAccum) G.loyaltyAccum[name] = G.genLoyalty[name];
             addGenChronicle(name, `在${ctx.cityName}酒后伤人，被主公严惩赔偿，忿忿不平。`);
@@ -1994,7 +2000,7 @@ const EVENT_DEFS = [
             const city = G.cities[cid];
             const gentryChange = describeCityGentryChange(city, -5);
             if(city){
-              city.morale = Math.max(0, (city.morale||50) - 3);
+              city.morale = Math.max(0, (city.morale??50) - 3);
               changeCityGentry(city, -5);
             }
             if(G.genLoyalty[name] !== undefined) G.genLoyalty[name] = Math.min(100, G.genLoyalty[name] + 5);
@@ -2305,7 +2311,10 @@ const EVENT_DEFS = [
         // 历史城市（下邳/襄阳）加成概率
         const hist = (u.siegeTarget === 'xiapi' || u.siegeTarget === 'xiangyang');
         const prob = hist ? 0.35 : 0.20;
-        if(Math.random() < prob) return {cityId: u.siegeTarget, unitId: u.id, hist};
+        if(Math.random() < prob){
+          const targetFac = G.cities[u.siegeTarget]?.fac;
+          return {cityId: u.siegeTarget, unitId: u.id, hist, targetFac, wasHostile: isHostile(fid, targetFac)};
+        }
       }
       return false;
     },

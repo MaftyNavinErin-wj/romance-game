@@ -1,0 +1,46 @@
+'use strict';
+const {battleCase}=require('../tests/audit/r20-battle-fixture.cjs');
+const run=battleCase('r143-march',async page=>{
+  await page.evaluate(()=>{
+    const {field,army,stage,at,tile,roll}=battleFixture;
+    const check=(ok,s)=>{if(!ok)throw Error(s);};
+    const [next]=hexNeighbors(...at(field));
+    const unit=army('wei','张辽',3000),foe=army('shu','魏延',3000,{pos:next});
+    stage(unit,foe);
+    unit._marchTarget={...next,unitId:foe.id,fac:foe.fac};
+    check(getMarchTargetInvalidReason(unit,next)===null,'valid target');
+    G.diplo['wei-shu'].status=G.diplo['shu-wei'].status='ally';
+    check(getMarchTargetInvalidReason(unit,next)==='目标部队已非原敌对目标','allied target');
+    const moving=army('shu','魏延',1800,{status:'march',hexPath:[next]});
+    stage(moving,army('wei','张辽',1500,{pos:next}));
+    processUnitMovement();
+    check(moving.hq===field.col&&moving.hr===field.row&&moving.status==='halt'&&!moving.hexPath.length,'foreign stack blocked');
+    const fresh=army('wei','张辽',3000);
+    stage(fresh);
+    delete fresh._apRemaining;
+    const ap=calcUnitAP(fresh);
+    issueUnitMove(fresh,...at(next));
+    check(fresh._apRemaining>=0&&fresh._apRemaining<=ap,'AP initialized');
+    G.diplo['wei-shu'].status=G.diplo['shu-wei'].status='enemy';
+    const forest=tile('forest',p=>hexNeighbors(...at(p)).filter(n=>!isWaterHex(...at(n))&&!HEX_CITY[hkey(...at(n))]&&getHexMoveCost(...at(n),'heavy')<999).length>=2);
+    const [a,b]=hexNeighbors(...at(forest)).filter(n=>!isWaterHex(...at(n))&&!HEX_CITY[hkey(...at(n))]&&getHexMoveCost(...at(n),'heavy')<999);
+    const ambush=army('wei','张辽',4000,{pos:forest,status:'ambush'});
+    const one=army('shu','魏延',2000,{pos:a}),two=army('shu','赵云',3000,{pos:b});
+    stage(ambush,one,two);
+    _fastForward=true;
+    try{checkAmbushTriggers();}finally{_fastForward=false;}
+    check(_pendingBattleConfirms.length===1&&_pendingBattleConfirms[0].enemySide[0]===one,'one paired ambush');
+    const order=_pendingBattleConfirms.shift();
+    roll(.5);
+    autoResolvePendingBattle(order);
+    check(_battleReports.length===1&&getUnitTroops(two)===3000,'only first target charged');
+    G.diplo['wu-shu'].status=G.diplo['shu-wu'].status='enemy';
+    const attacker=army('shu','赵云',3000),defender=army('wu','张昭',9000,{pos:next});
+    stage(attacker,defender);
+    check(!getDuelCandidates([defender]).length,'no eligible defender');
+    roll(.01,.5);
+    check(aiInitiateBattle(attacker,defender),'AI battle initiates');
+    check(_battleReports.length===1&&!_battleReports[0].activeDuel,'AI battle without duel candidate '+JSON.stringify(G.logs.slice(-2)));
+  });
+});
+module.exports={run};

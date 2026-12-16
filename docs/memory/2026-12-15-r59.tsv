@@ -1,0 +1,92 @@
+文件	行	列	判定	未见结果	初判	具体条件/证据
+src/chains/military.js	280	10	ConditionalExpression	false	保护候选	重编条目按兵数加权，筛后总兵数为零回退一级，需追老档零兵条目。
+src/chains/military.js	376	8	IfStatement	true	保护候选	战报一方无势力，参战单位为空，需核查旧档战报的势力字段。
+src/chains/military.js	395	13	IfStatement	false	待实测	战报既非野战、营寨亦非围城时保留默认经验，核对实际战报类型后驱动结算。
+src/chains/military.js	541	11	IfStatement	true	保护候选	己方城道路邻位缺少 G.cities 记录，路图城市存在性待核对。
+src/chains/military.js	543	11	IfStatement	true	保护候选	同势力道路邻城分支，但入口已将所有己城加入 visited，核对地图键与 city.id 一致性。
+src/chains/military.js	565	11	IfStatement	true	保护候选	穿过叛军城市后发现未访问道路邻位，邻位无 G.cities 条目。
+src/chains/military.js	696	9	IfStatement	true	保护候选	战线己城有状态但 CITY_MAP 缺定义，威胁统计跳过该城。
+src/chains/military.js	709	11	IfStatement	true	保护候选	敌方城道路邻位状态存在但 CITY_MAP 缺定义，跳过敌军计数。
+src/chains/military.js	744	9	IfStatement	true	保护候选	部署异常检查遇到无地图定义的己方战线城。
+src/chains/military.js	763	7	IfStatement	true	保护候选	直接请求不存在势力的威胁矩阵，返回空缓存和完整可用部署比例。
+src/chains/military.js	796	9	IfStatement	false	保护候选	场景势力列表与 G.factions 不一致，缓存失效跳过缺项。
+src/chains/military.js	806	7	IfStatement	true	保护候选	目标城市对象存在但 id 缺地图定义，得分归零。
+src/chains/military.js	880	7	IfStatement	true	保护候选	复核判断缺 AI 势力，外层 aiSelectTargets 已检查同一项。
+src/chains/military.js	995	22	ConditionalExpression	true	保护候选	伏击概率的平原／道路上限：选点器在 1063–1068 只接受林地、丘陵、山地。
+src/chains/military.js	995	69	ConditionalExpression	true	保护候选	伏击概率的水地上限：选点器在 1063–1068 只接受林地、丘陵、山地。
+src/chains/military.js	996	22	ConditionalExpression	true	保护候选	伏击概率的平原／道路下限：选点器在 1063–1068 只接受林地、丘陵、山地。
+src/chains/military.js	996	69	ConditionalExpression	true	保护候选	伏击概率的水地下限：选点器在 1063–1068 只接受林地、丘陵、山地。
+src/chains/military.js	1049	7	IfStatement	true	保护候选	给伏击选点器的目标 id 非空但无 CITY_MAP 定义。
+src/chains/military.js	1080	9	IfStatement	true	已定向测试	将实际城格布置为林地；同一敌军路径在城属敌方时排除该伏击点，改属己方后选中。
+src/chains/military.js	1102	7	IfStatement	true	保护候选	缺失势力 id 直接调用防守响应，保护入口。
+src/chains/military.js	1119	9	IfStatement	true	待设计	旧防守角色携带无地图定义的目标，角色重设 idle；先核查载入迁移是否会保留旧目标。
+src/chains/military.js	1165	8	IfStatement	true	保护候选	敌军所在己方领土格引用无地图定义的城市时忽略。
+src/chains/military.js	1174	8	IfStatement	true	保护候选	领土缓存归属与当前城市归属不同步，或状态城缺项，防守响应跳过。
+src/chains/military.js	1176	8	IfStatement	true	保护候选	同批 intrudersByCity 入表前已核验 CITY_MAP，再次检查无定义。
+src/chains/military.js	1216	17	IfStatement	false	待实测	防守伏击点距守军超过一格，敌军到点可达而按己方路径规则不可达。
+src/chains/military.js	1227	15	IfStatement	false	保护候选	已选 camp 后再次查资源；前序判定也查资源，需核对两次之间是否有真实写入。
+src/chains/military.js	1366	7	IfStatement	true	保护候选	给无对应势力的 id 调用选目标，提前返回。
+src/chains/military.js	1386	9	IfStatement	true	已定向测试	实编 500／应编 4000 的攻击部队维持原角色目标，同时满编队进入计划。
+src/chains/military.js	1392	13	IfStatement	false	已定向测试	无本势力迷雾表时，距可见敌军两格的攻击队保留原指令；空迷雾表下该队回到 idle。
+src/chains/military.js	1489	11	IfStatement	true	保护候选	前线集合中的 id 脱离 G.cities；同次前线构建也读城市状态。
+src/chains/military.js	1491	11	IfStatement	false	已定向测试	无本势力迷雾表时满编队获得进攻分配；空迷雾表使它空闲。
+src/chains/military.js	1493	13	IfStatement	false	保护候选	前线城市状态有 id 而 CITY_MAP 缺定义，无法读迷雾位置。
+src/chains/military.js	1509	13	IfStatement	false	已定向测试	尚存部队在异势力城市格且已经失去所有己城，找不到退回路线，保持 halt 且没有路线。
+src/chains/military.js	1524	9	IfStatement	true	保护候选	无城市定义或攻击池为空时仅用基础分；攻击空池已有提前返回。
+src/chains/military.js	1541	9	IfStatement	true	待实测	目标分数为零触发停止分配；地图定义缺失时 _aiScoreTarget 可归零，也需查正常城估值范围。
+src/chains/military.js	1548	9	IfStatement	true	保护候选	正分目标在分配时缺地图定义；同次评分在缺定义时归零。
+src/chains/military.js	1571	11	IfStatement	true	已定向测试	十支低兵力部队争夺同一绝对强守军的前线城，正好五队分配为 attack，其余 idle。
+src/chains/military.js	1575	9	IfStatement	true	保护候选	候选为空前序 break；非空候选循环首次先写入 assigned，再检查胜率与上限。
+src/chains/military.js	1605	7	IfStatement	true	保护候选	缺失势力 id 直接调用军令执行，保护入口。
+src/chains/military.js	1666	9	IfStatement	true	保护候选	进攻目标城市状态有效且敌对，但缺地图定义，跳过军令。
+src/chains/military.js	1707	13	IfStatement	false	已定向测试	24/80 胜率估算下，同目标没有己方围城队时停军，已有围城队时向敌军推进。
+src/chains/military.js	1709	13	IfStatement	true	保护候选	当前回调由 attackUnits 过滤为 attack，之后本地却检查 defend；核对是否存在重入或先前队伍改写。
+src/chains/military.js	1741	13	IfStatement	false	保护候选	附近敌军列表非空且预先限距四格，重复取最近者并检查距离。
+src/chains/military.js	1743	15	IfStatement	false	已定向测试	两格外可见敌军脚下变为不可通行格，优势队无法追入该格；可通行格对照先趋敌，移动受阻后接战。
+src/chains/military.js	1818	9	IfStatement	true	保护候选	保留行军路径的 halt 进攻队持有有效敌城状态、无地图定义的目标。
+src/chains/military.js	1837	13	IfStatement	false	保护候选	调用前 contacts 已按敌对、非 ambush、正兵力与接触过滤；收集只再要求至少一个分队有正兵力。
+src/chains/military.js	1887	9	IfStatement	true	保护候选	回防目标仍属己方、状态存在但缺地图定义，跳过部队订单。
+src/chains/military.js	2021	7	IfStatement	true	保护候选	单队尝试围城时目标城状态缺失或已属该队，保护己方城市。
+src/chains/military.js	2026	7	IfStatement	true	保护候选	围城目标有状态但无地图定义，无法收集周边兵力。
+src/chains/military.js	2115	9	IfStatement	true	保护候选	守城 AI 枚举己城时缺地图定义，无法找相邻围城队。
+src/chains/military.js	2127	9	IfStatement	true	保护候选	守城 AI 在前序围城城筛选后才二次读取同一地图定义。
+src/chains/military.js	2143	9	IfStatement	true	已定向测试	同一围城敌军标记先在两格外，守军不出战；移到城旁后触发一次战斗。
+src/chains/military.js	2252	8	IfStatement	true	保护候选	外层先验证当前 unit 通过 isSiegeAssaultParticipant，之后以同一参数同步筛选 G.units。
+src/chains/military.js	2288	35	IfStatement	true	保护候选	解散函数传入缺失势力，原地提前返回。
+src/chains/military.js	2329	10	IfStatement	false	待实测	等级达安置门槛但无可用大城，验证解散安置和人员状态。
+src/chains/military.js	2334	14	IfStatement	true	待实测	高级单位安置时有零兵分队和仍有兵分队，零兵不建安置条目。
+src/chains/military.js	2340	14	IfStatement	false	待实测	高级解散队含无部曲记录的辅兵分队，只产通用条目。
+src/chains/military.js	2391	8	IfStatement	true	待实测	候选虽标 garrison 但当前位置无合格城市，AI 不扩编。
+src/chains/military.js	2434	10	IfStatement	true	待实测	扩编首批兵少于计划新增，设置集结进度，并核对费用与城人口。
+src/chains/military.js	2473	8	IfStatement	true	待实测	候选状态达驻城要求但 getUnitAtCity 返回空，不增编分队。
+src/chains/military.js	2475	8	IfStatement	true	待实测	驻城候选仍有分队位但编制已等于单位上限，不增编。
+src/chains/military.js	2479	8	IfStatement	true	待实测	编制剩余 1 到 499，验证低于新增分队最小兵额时不扣资源。
+src/chains/military.js	2483	8	IfStatement	true	待实测	有多个驻城候选且闲将随增编耗尽，检查二次迭代入口。
+src/chains/military.js	2495	8	IfStatement	true	待设计	值守城市和可用将都具备但没有合法战斗兵种；需找现有科技、特色兵种共同约束能否清空。
+src/chains/military.js	2545	8	IfStatement	false	待实测	首批兵力达到新增分队上限，无延迟集结；核对小编制或等级上限条件。
+src/chains/military.js	2557	8	IfStatement	false	保护候选	所选武将来自同一 availableGens 的排序副本，再按名字查找删除。
+src/chains/military.js	2566	6	IfStatement	true	保护候选	征兵操作入口势力不存在，提前返回。
+src/chains/military.js	2575	6	IfStatement	true	待实测	当前军队已达绝对上限，验证仍有资源和闲将也不征募。
+src/chains/military.js	2597	8	IfStatement	true	保护候选	回防军目标非空而无地图定义，不计该任务的额外兵力缺口。
+src/chains/military.js	2627	10	IfStatement	true	保护候选	闲将为空时退出重编循环，核对进入征兵前的初检和单队重编后的立即返回。
+src/chains/military.js	2628	10	IfStatement	true	保护候选	重编循环检查绝对上限，外层同函数已检查，重编成功即返回。
+src/chains/military.js	2630	10	IfStatement	true	待实测	城市存在安置条目但 readyTurn 均在未来，跳过并保持条目。
+src/chains/military.js	2652	12	IfStatement	false	保护候选	由 availableGens 按名找到绑定将领后，再在同一列表按名找不到才走缺口。
+src/chains/military.js	2654	10	IfStatement	true	保护候选	通用条目与绑定条目均已过滤，检查最终仍缺武将或条目。
+src/chains/military.js	2657	10	IfStatement	true	保护候选	createUnit 末尾直接返回新单位对象；若构造异常则未运行此判定。
+src/chains/military.js	2688	6	IfStatement	true	保护候选	无合格主将，排序列表未提供任何项；需核对征兵入口前的闲将检查。
+src/chains/military.js	2727	6	IfStatement	true	保护候选	2694 已过滤并拒绝空 myCities，此处对同一局部数组排序再取首项。
+src/chains/military.js	2761	8	IfStatement	true	保护候选	调用侧先做 gens.filter(Boolean) 再映射 getCandidates。
+src/chains/military.js	2794	6	IfStatement	true	待实测	战斗兵种组合无可用最优项时退出，需查科技和配队候选是否可能清空。
+src/chains/military.js	2856	6	IfStatement	true	保护候选	预算函数收到未登记势力 id，提前返回。
+src/chains/military.js	3125	11	IfStatement	true	待设计	applySkills 接受非零 flatATK；当前 src 未找到声明该效果的技能，需要产品定义可触发者。
+src/chains/military.js	3127	11	IfStatement	true	待设计	applySkills 接受非零 flatDEF；当前 src 未找到声明该效果的技能，需要产品定义可触发者。
+src/chains/military.js	3130	11	IfStatement	true	待设计	applySkills 合并非 1 的 multAP；当前技能未声明该字段，calcUnitAP 也只读取 flatAP。
+src/chains/military.js	3192	15	IfStatement	false	待实测	可选职业不含当前可用的 commander、warrior、strategist，构造单位采用列表首职业。
+src/chains/military.js	3204	15	ConditionalExpression	false	待设计	无出生城市构造单位的空 movePath，先查玩家、AI及旧档构造入口。
+src/chains/military.js	3434	12	IfStatement	false	已定向测试	伏击目标格为友军占据，移动终止并清旧伏击标记；空目标格走到后进入 ambush。
+src/chains/military.js	3448	12	IfStatement	false	已定向测试	空归属城市允许入格但落地 halt，无到达标记；同格己城进入 garrison 并标记到达。
+src/chains/military.js	3557	8	IfStatement	true	保护候选	本旬到达标记与当前位置不在城市格，围城衰减跳过该队。
+src/chains/military.js	3652	11	IfStatement	true	保护候选	buildSupplyMap 调用的 hexNeighbors 已在 src/core/map.js:215 裁剪四边，此处重复检查。
+src/chains/military.js	3806	18	ConditionalExpression	false	已定向测试	尚存部队失去所有己城后，无粮源且分配为零，处理耗粮时其断粮旬数增加。
+src/chains/military.js	3907	12	IfStatement	false	待实测	发饷失败触发逃兵，但该分队 maxTroops 为零，验证旧空编制的账本。

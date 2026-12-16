@@ -100,6 +100,7 @@ function _exitGame(){
 function backToTitle(){
   _restoreClaudeAISaveState();
   G._activeEnvoyIntel = null;
+  G._pendingPrisoners = [];
   _resetTurnOverlay();
   clearMapInteraction();
   document.getElementById('foodAlerts')?.remove();
@@ -110,6 +111,7 @@ function backToTitle(){
   invalidateFogCache();
   // ★ v150fix BUG7: 清理模块级残留状态，防止污染新游戏
   _battleReports = [];
+  _pendingBattleAnimations = [];
   _pendingBattleConfirms = [];
   _pendingSiegeArrival = null;
   _currentBattleReport = null;
@@ -443,7 +445,7 @@ const TAB_HELP = {
       {label:'宣称系统', content:`宣战前准备<b>宣称</b>作为出兵正当理由。有宣称开战不扣信誉，无宣称开战信誉大减。<br><br>
 宣称获取途径：边境摩擦、历史领土、事件触发等。宣称有时效性，过期需重新获取。`},
       {label:'附庸体系', content:`军力足够强大时可要求对方<b>称臣</b>。附庸每旬向宗主纳贡金币和粮食。附庸无外交自主权（不可宣战/结盟/求和），也不可独立缔结通商协定。宗主交战时附庸自动跟随宣战。<br><br>
-好感度过低时附庸自动独立。附庸也可主动请求独立。`}
+无城势力不能收纳附庸。宗主若在下次征贡时仍无城，所有附庸自动独立，双方转为中立。复城后须重新订约。<br>好感度过低时附庸自动独立。附庸也可主动请求独立。`}
     ]
   },
 
@@ -1143,6 +1145,7 @@ function scheduleGameEndOverlay(delay, isVictory, winnerFid){
 
 /** 胜利/失败全屏遮罩 */
 function showGameEndOverlay(isVictory, winnerFid){
+  document.getElementById('gameEndOverlay')?.remove();
   const fid = isVictory ? G.playerFac : (winnerFid || G.playerFac);
   const facColor = getFactionDef(fid)?.color || '#2c2416';
   const facName = getFactionDef(fid)?.full || '?';
@@ -1173,7 +1176,8 @@ function showGameEndOverlay(isVictory, winnerFid){
   const mainTitle = isVictory ? '天下一统' : '大势已去';
   const subTitle = isVictory
     ? `${playerFacName}扫平四海，一统山河`
-    : (winnerFid ? `${facName}横扫天下，${playerFacName}已成旧梦` : `${playerFacName}城池尽失，兵马殆尽`);
+    : (winnerFid ? `${facName}横扫天下，${playerFacName}已成旧梦` : getFactionRuler(G.playerFac) === null
+      ? `${playerFacName}君主已亡，无人继位` : `${playerFacName}城池尽失，兵马殆尽`);
 
   const sealChar = isVictory ? '统' : '亡';
   const sealColor = isVictory ? facColor : '#8b2020';

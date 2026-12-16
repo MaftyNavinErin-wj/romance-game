@@ -1,0 +1,14 @@
+tests/audit/full/r57-turn-contract.cjs
+tests/audit/full/r28-fast-forward-event-recovery.cjs
+tests/audit/full/r28-events-stale-choice.cjs
+tests/audit/full/r22-siege-disposition-queue.cjs
+tests/audit/full/r25-event-queue.cjs
+tests/audit/full/r36-dip-scheme-cooldown.cjs
+tests/audit/full/r8-ai-siege-retreated-army.cjs
+tests/audit/full/r21-fog-march-animation.cjs
+tests/audit/full/r31-growth.cjs
+tests/audit/full/r31-ai-return.cjs
+tests/audit/full/r37-people-prefect-ledger.cjs
+tests/audit/full/r39-cooldown-ledger.cjs
+tests/audit/full/r36-dip-vassal-boundaries.cjs
+tests/audit/full/r34-ma-siege.cjs

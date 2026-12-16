@@ -34,11 +34,15 @@ function _showCeremonyPicker(allCands, fid, title){
 
 function _renderCeremonyPicker(){
   const ceremony = G._pendingCeremony;
-  if(!ceremony || ceremony.fid !== G.playerFac || G._eventFired?.general_ceremony){
+  const current = ceremony && ceremonyCandidates(ceremony.fid, ceremony.allCands);
+  if(!ceremony || ceremony.fid !== G.playerFac || G._eventFired?.general_ceremony || current.allCands.length < 5){
     delete G._pendingCeremony;
     document.getElementById('ceremonyModal')?.remove();
     return;
   }
+  ceremony.allCands = current.allCands;
+  ceremony.picked = current.allCands.filter(name => ceremony.picked.includes(name));
+  ceremony.title = current.isWuhu ? '五虎上将' : current.isWuzi ? '五子良将' : '五大将军';
   const {allCands, fid, title, picked} = ceremony;
   let m = document.getElementById('ceremonyModal');
   if(!m){
@@ -89,6 +93,12 @@ function _updateCeremonyBtn(){
 function _confirmCeremony(fid){
   const ceremony = G._pendingCeremony;
   if(!ceremony || ceremony.fid !== fid || ceremony.picked.length !== 5 || G._eventFired?.general_ceremony) return;
+  const {allCands} = ceremonyCandidates(fid, ceremony.allCands);
+  if(fid !== G.playerFac || new Set(ceremony.picked).size !== 5 ||
+     !ceremony.picked.every(name => allCands.includes(name))){
+    _renderCeremonyPicker();
+    return;
+  }
   _applyCeremony(ceremony.picked, fid);
   delete G._pendingCeremony;
   document.getElementById('ceremonyModal')?.remove();

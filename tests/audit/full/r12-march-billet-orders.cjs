@@ -149,19 +149,25 @@ async function run(launch = launchGame) {
       const assigned = issue('attack', { target_city: city.id });
       const order = snapshot();
 
-      // A halted attacker with an old encounter is released only at the ninth turn.
-      Object.assign(unit, { _aiHaltTurn: 1, status: 'halt', hexPath: [approach] });
+      // Stale orders against our own city are cancelled immediately, even with a route.
       const fac = G.factions[fid];
       fac._aiPlan = null;
       G.turn = 9;
+      Object.assign(unit, { _aiHaltTurn: 1, status: 'halt' });
+      aiExecuteOrders(fid);
+      const stale = snapshot();
+      // The ninth-turn timeout applies to a still hostile, distant target.
+      const enemy = G.cities.xuchang;
+      const issued = issue('attack', { target_city: enemy.id });
+      Object.assign(unit, { _aiHaltTurn: 1, status: 'halt' });
       aiExecuteOrders(fid);
       const beforeTimeout = snapshot();
       G.turn = 10;
       aiExecuteOrders(fid);
       const timedOut = snapshot();
       return { foreign, mobilizing, before, still, ready, invalid, rejected, assigned, order,
-        beforeTimeout, timedOut, cooldowns: [unit._aiCooldownTarget, unit._aiCooldownUntil,
-          fac._aiTargetCooldowns?.[city.id]], destination: city.id, targetHex: hkey(q, r) };
+        stale, issued, enemy: enemy.id, hostile: isHostile(fid, enemy.fac), beforeTimeout, timedOut, cooldowns: [unit._aiCooldownTarget, unit._aiCooldownUntil,
+          fac._aiTargetCooldowns?.[enemy.id]], destination: city.id, targetHex: hkey(q, r) };
     });
     assert.equal(ai.foreign, 0);
     assert.equal(ai.mobilizing, 0);
@@ -174,10 +180,13 @@ async function run(launch = launchGame) {
     assert.equal(ai.order.role, 'attack');
     assert.equal(ai.order.target, ai.destination);
     assert.equal(ai.order.path.at(-1), ai.targetHex);
-    assert.equal(ai.beforeTimeout.target, ai.destination);
+    assert.deepEqual([ai.stale.role, ai.stale.target, ai.stale.path], ['idle', null, []]);
+    assert.equal(ai.issued, 1);
+    assert.equal(ai.hostile, true);
+    assert.equal(ai.beforeTimeout.target, ai.enemy);
     assert.equal(ai.timedOut.role, null);
     assert.equal(ai.timedOut.target, null);
-    assert.deepEqual(ai.cooldowns, [ai.destination, 25, 16]);
+    assert.deepEqual(ai.cooldowns, [ai.enemy, 25, 16]);
 
     const billet = await page.evaluate(() => {
       const city = G.cities.xuchang;

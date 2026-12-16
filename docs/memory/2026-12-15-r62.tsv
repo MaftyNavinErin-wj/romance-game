@@ -1,0 +1,43 @@
+文件	行	列	判定	未见结果	初判	具体条件/证据
+src/chains/diplomacy.js	243	6	IfStatement	false	保护候选	拒绝求和先核对 _activePeaceOffer.from。规则 AI 在有 faction 资源记录且已扣 1000 后才排队。缺记录但仍有活动弹窗需旧档或异常状态证据。
+src/chains/diplomacy.js	285	6	IfStatement	false	保护候选	停战统一结算已进入后，发起方 fidA 不在 getScenarioFactions 时略过派系 truce。现有正常入口来自外交双方、已排队求和或附庸冲突，需旧档状态证据。
+src/chains/diplomacy.js	286	6	IfStatement	false	保护候选	同一停战中 fidB 不在 getScenarioFactions 时略过第二方 truce。停战 CD 和宣称清理位于成员判断之前。
+src/chains/diplomacy.js	373	8	IfStatement	false	已定向测试	旧档夹具只有 shu-wei 单向关系，读档后蜀成功结盟并扣 500，反向行保持缺失，读档后重试无额外扣款。
+src/chains/diplomacy.js	381	8	IfStatement	false	保护候选	玩家结盟成功才触发，玩家 fid 由剧本开局或档案恢复而来；缺剧本成员但仍有可用 faction 和外交行需异常存档证据。
+src/chains/diplomacy.js	383	8	IfStatement	false	保护候选	目标不在剧本才不会触发。外交面板通常仅列剧本势力，且 diploAlly 先要求现有中立关系。
+src/chains/diplomacy.js	449	8	IfStatement	false	保护候选	玩家在解盟后 6 旬内宣战触发背刺，只有玩家 fid 已脱离剧本名单才漏过派系派发；开局选角与正常剧本成员相符。
+src/chains/diplomacy.js	463	6	IfStatement	false	保护候选	任意成功玩家宣战的派系派发，需非剧本玩家 fid 加现有中立外交表项才走 false。
+src/chains/diplomacy.js	500	8	IfStatement	false	保护候选	AI 指令成功背刺后仅剧本能派发事件。正常 executeClaudeActions 的调用者为剧本 AI，另需在表中找到有效中立目标。
+src/chains/diplomacy.js	506	6	IfStatement	false	保护候选	AI 指令成功宣战后，若执行方 fid 不在剧本才跳过派系事件。正常指令入口先要求现有 G.factions[fid]。
+src/chains/diplomacy.js	531	9	IfStatement	false	已定向测试	旧档夹具只有 wu-wei 单向关系，AI 结盟指令扣 500 并改写正向行。读档重试因已结盟跳过。
+src/chains/diplomacy.js	535	8	IfStatement	false	保护候选	AI 缔盟成功后，发起方不在剧本名单时不派发 truce；正常 AI 调度发起方来自剧情名单。
+src/chains/diplomacy.js	536	8	IfStatement	false	保护候选	_resolveFacId 接受 G.factions 自有键，仍需现有中立外交行、关系至少 75；非剧本目标需运行或旧档证据。
+src/chains/diplomacy.js	686	8	IfStatement	true	已定向测试	旧档夹具移除 wei-shu，规则 AI 遇缺行跳过，原正向 CD 保持 4，其他表项仍结算宣战。
+src/chains/diplomacy.js	699	30	ConditionalExpression	false	保护候选	中立决策中 G.factions[fid] 或 ethos 缺失则扩张加成取 0。initGame 初始化 ethos，_deserializeG 会给有 faction 记录的剧本势力补齐。
+src/chains/diplomacy.js	741	29	ConditionalExpression	false	已定向测试	奉旨讨逆的曹魏对汉室宗亲发动规则 AI 宣战，高汉室死忠占比。无替代时无名，有血仇时取中等；对照信誉与豪族挂钩。
+src/chains/diplomacy.js	749	14	IfStatement	false	已定向测试	规则 AI 只存在 wei-nanman 正向行时成功宣战，反向行维持缺失，正向仍记录宣战旬与 CD。
+src/chains/diplomacy.js	755	16	IfStatement	false	已定向测试	同一例在解盟第 6 旬仍判背刺，有信誉损失和正向背刺标记，无反向行可写。
+src/chains/diplomacy.js	758	16	IfStatement	false	保护候选	规则 AI 在 6 旬背刺窗口宣战后，非剧本发起方才跳过事件；正常 aiDoDiplo 调度来自剧本名单。
+src/chains/diplomacy.js	766	14	IfStatement	false	保护候选	规则 AI 中立转敌后的 warDeclare 派发。正常调用中决策者属剧本名单，需非剧本发起方仍持有正向中立行的证据。
+src/chains/diplomacy.js	806	32	ConditionalExpression	false	保护候选	规则 AI 敌对求和决策中无 ethos 则 strategy 加成取 0；旧档读取会给有 faction 记录的剧本势力补 ethos。
+src/chains/diplomacy.js	879	8	IfStatement	false	保护候选	驱虎迫使有外交行的非剧本 declarer 在解盟窗口宣战才不派发 betray；通常目标来自外交面板或指令解析。
+src/chains/diplomacy.js	896	8	IfStatement	false	已定向测试	驱虎宣战会还原宣战者与主谋的原关系。旧档夹具缺少 shu-wei 时保存的反向值为空，正向仍维持 60。
+src/chains/diplomacy.js	898	6	IfStatement	false	保护候选	驱虎成功需 declarer 至 target 的正向关系已存在。只有非剧本 declarer 才跳过 warDeclare，正常剧本外交对不满足。
+src/chains/diplomacy.js	964	8	IfStatement	false	已定向测试	R62 单列红测：势力覆灭后仅余君主，面板仍启用反间。原行为点击、过期调用与 AI 指令均扣 1200 金、立 8 旬 CD、增加计谋次数，且无受害者。
+src/chains/diplomacy.js	967	10	IfStatement	false	已定向测试	读档夹具缺 loyaltyAccum 时玩家反间仍降低指定武将 15 忠诚，读档重试不再次扣款或降忠。
+src/chains/diplomacy.js	1226	6	IfStatement	true	已定向测试	addDiplo 拒绝同势力和空势力参数，外交表不变；有效蜀魏对照双向降低 20。
+src/chains/diplomacy.js	1398	6	IfStatement	false	保护候选	applyWarDeclarationEffects 前三项登记照常，只有非剧本发起方略过派系忠诚。需支持非剧本身份宣战的合法调用证据。
+src/chains/diplomacy.js	1423	6	IfStatement	true	已定向测试	读档夹具缺 genFactionMod 后由真实规则 AI 宣战重新建立，强度降无名后对汉室死忠产生负忠诚修正。
+src/chains/diplomacy.js	1463	6	IfStatement	false	已定向测试	持天子势力旧身份设为 warlord，普通城先投降不触发；天子所在城投降后旧持有者维持身份。
+src/chains/diplomacy.js	1467	6	IfStatement	false	已定向测试	皇帝身份攻方通过豪族开城得到天子，保持 emperor，且天子与城市持有方在读档后仍一致。
+src/chains/diplomacy.js	1544	10	IfStatement	false	保护候选	checkDiplo 的 a 直接来自同次 getScenarioFactions 遍历，自动结盟发起首方刚刚属于名单。
+src/chains/diplomacy.js	1545	10	IfStatement	false	保护候选	checkDiplo 的 b 也直接来自剧本名单，且在两次 truce 之间需有名单变动才会错过。
+src/chains/diplomacy.js	1561	12	IfStatement	false	保护候选	自然关系跌破阈值且 6 旬内背刺；a 来自同次剧本名单遍历，无名单替换路径证据。
+src/chains/diplomacy.js	1574	10	IfStatement	false	保护候选	自然宣战做联盟同步与宣称效果，随后才判断 a；a 来自该轮剧本名单，需中途替换剧本的证据。
+src/chains/diplomacy.js	1646	8	IfStatement	true	已定向测试	附庸冲突处理遇缺宗主对第三方的外交行及时跳过。读档后其余有效第三方关系仍按盟约、子附庸或战争结算。
+src/chains/diplomacy.js	1650	38	IfStatement	false	已定向测试	第三方旧同盟只有正向行，接受称臣时将其转中立而未补写反向。
+src/chains/diplomacy.js	1656	38	IfStatement	false	已定向测试	第三方旧子附庸只有正向行，接受称臣时转中立并清掉 suzerain，未补写反向。
+src/chains/diplomacy.js	1671	12	IfStatement	false	已定向测试	宗主与第三方敌对，附庸随战但缺反向行；验证正向敌对、关系少 10 和战争时间戳。
+src/chains/diplomacy.js	1713	8	IfStatement	false	已定向测试	宗主释放只存正向行的附庸，正向恢复中立、删除 suzerain、关系加 5，反向仍缺失，重放返回 false。
+src/chains/diplomacy.js	1741	22	ConditionalExpression	false	保护候选	powerIndex 返回 Math.max(1, …)，无 faction 记录也返回 1。正常有限数值无法使宗主战力 <=0；非有限状态需输入来源证据。
+src/chains/diplomacy.js	1992	11	IfStatement	false	已定向测试	读档夹具缺 loyaltyAccum 时 AI 反间仍降低同一武将 15 忠诚；第一次执行，读档重试因 CD 跳过。

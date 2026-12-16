@@ -587,6 +587,31 @@ function alliedFacs(fid){
   });
 }
 
+// E928 城池易主后 cityCount 可能尚未刷新。收附庸看当下归属，旧约只在征贡前清算。
+function canBeSuzerain(fid){
+  return !!G.factions[fid] && Object.values(G.cities).some(city => city.fac === fid);
+}
+
+function releaseLandlessVassals(){
+  const formerLords = new Set();
+  for(const vassal of getScenarioFactions()){
+    const lord = getSuzerain(vassal);
+    if(!lord || canBeSuzerain(lord)) continue;
+    for(const key of [`${vassal}-${lord}`, `${lord}-${vassal}`]){
+      const d = G.diplo[key];
+      if(!d) continue;
+      d.status = 'neutral';
+      delete d.suzerain;
+    }
+    formerLords.add(lord);
+    log(`🔓 ${getFactionDef(lord).name}已无城池，${getFactionDef(vassal).name}恢复独立`, 'diplo');
+  }
+  // 本旬 AI 在常规迷雾刷新之前行动。先撤去所有已独立势力提供的实时视野。
+  for(const lord of formerLords){
+    if(G.fog?.[lord]) updateFog(lord);
+  }
+}
+
 /** 辅助：fid 是否为 other 的宗主 */
 function isSuzerain(fid, other){
   const d = G.diplo[`${other}-${fid}`];
@@ -773,16 +798,10 @@ function aiDoDiplo(fid){
             log(`⚔️ ${getFactionDef(fid)?.name}${claimLabel}与${getFactionDef(other)?.name}爆发战争`,'diplo');
           }
           _syncAllyWarStatus(fid, other);
-          // D-095/D-122 fix: 删重复 ethosShock 'strategy' +6 — applyWarDeclarationEffects:1319 内部已调一次, 此处删避免双计 strategy +12
-          // mandate 维度的 strong/weak/none 强度差异是本路径独有 (与 _execDeclareWar / 玩家 diploWar 不同), applyWarDeclarationEffects 内不分 strength → 保留
-          if(ct){
-            if(ct.strength === 'strong') applyEthosShock(fid, 'mandate', -5, '正义宣称');
-            else if(ct.strength === 'weak') applyEthosShock(fid, 'mandate', 3, '弱宣称开战');
-          } else { applyEthosShock(fid, 'mandate', 4, '无宣称开战'); }
         }
       } else {
         // 宣战未触发时，检查称臣：极度劣势时主动投靠（powerIndex<对方15%）
-        if(!isVassal(fid) && !isVassal(other)){
+        if(!isVassal(fid) && !isVassal(other) && canBeSuzerain(other)){
           const myPow = powerIndex(fid), theirPow = powerIndex(other);
           if(myPow < theirPow * 0.15 && d.rel >= 20 && Math.random() < 0.35){
             // D-104 fix: 玩家介入(交互模式)时只设 _pendingVassalOffer，等玩家选择再 mutate（v179fix P15c 平行 bug 推广）
@@ -954,6 +973,10 @@ function getSpyBaseRate(fid){
   return 0.40 + jiaxuBonus;
 }
 
+function _spyCandidates(target){
+  return (G.generals[target] || []).filter(g => g.role !== 'ruler');
+}
+
 function stratSpy(target, genName){
   const fid = G.playerFac;
   if(!G.strategyCD[fid]) return;
@@ -961,24 +984,23 @@ function stratSpy(target, genName){
   const fac = G.factions[fid];
   if(!fac||fac.res.gold<1200){ log('⚠ 金币不足（需1200）','diplo'); return; }
   if(target===fid){ log('⚠ 目标无效','diplo'); return; }
+  const gens = _spyCandidates(target);
+  if(!gens.length){ log('⚠ 目标势力无可反间武将','diplo'); return; }
   safeSub(fac.res, 'gold', 1200);
   const rate = _useStrategyRate(fid, getSpyBaseRate(fid));
   if(Math.random()<rate){
-    const gens = (G.generals[target]||[]).filter(g=>g.role!=='ruler');
     // ★ v116fix: 优先使用指定武将，找不到则随机
     const victim = (genName && gens.find(g=>g.name===genName)) || gens[Math.floor(Math.random()*gens.length)];
-    if(victim){
-      const oldLoy = G.genLoyalty[victim.name] ?? (victim.loyalty||60);
-      G.genLoyalty[victim.name] = Math.max(0, oldLoy - 15);
-      if(G.loyaltyAccum) G.loyaltyAccum[victim.name] = G.genLoyalty[victim.name];
-      const fled = G.genLoyalty[victim.name] < 10 && Math.random()<0.4;
-      if(fled){
-        _removeGeneralToWild(target, victim);
-        addGenChronicle(victim.name, `受反间计挑拨，悄然离开${getFactionDef(target)?.full||target}，飘零江湖。`);
-        log(`🕵 反间计！${getFactionDef(target)?.name} ${victim.name} 忠诚骤降，愤而下野`,'diplo');
-      } else {
-        log(`🕵 反间计！${getFactionDef(target)?.name} ${victim.name} 忠诚 -15（现${Math.round(G.genLoyalty[victim.name]??0)}）`,'diplo');
-      }
+    const oldLoy = G.genLoyalty[victim.name] ?? (victim.loyalty||60);
+    G.genLoyalty[victim.name] = Math.max(0, oldLoy - 15);
+    if(G.loyaltyAccum) G.loyaltyAccum[victim.name] = G.genLoyalty[victim.name];
+    const fled = G.genLoyalty[victim.name] < 10 && Math.random()<0.4;
+    if(fled){
+      _removeGeneralToWild(target, victim);
+      addGenChronicle(victim.name, `受反间计挑拨，悄然离开${getFactionDef(target)?.full||target}，飘零江湖。`);
+      log(`🕵 反间计！${getFactionDef(target)?.name} ${victim.name} 忠诚骤降，愤而下野`,'diplo');
+    } else {
+      log(`🕵 反间计！${getFactionDef(target)?.name} ${victim.name} 忠诚 -15（现${Math.round(G.genLoyalty[victim.name]??0)}）`,'diplo');
     }
   } else {
     fac.res.gold += 600;
@@ -1004,7 +1026,9 @@ function stratRumor(target, cityId){
   if(!fac||fac.res.gold<600){ log('⚠ 金币不足（需600）','diplo'); return; }
   if(target===fid){ log('⚠ 目标无效','diplo'); return; }
   const targetCities = Object.values(G.cities).filter(c=>c.fac===target);
-  const city = G.cities[cityId] || targetCities.sort((a,b)=>b.pop-a.pop)[0];
+  const selectedCity = G.cities[cityId];
+  if(cityId && selectedCity?.fac !== target){ log('⚠ 所选城市已不属于目标势力','diplo'); return; }
+  const city = selectedCity || targetCities.sort((a,b)=>b.pop-a.pop)[0];
   if(!city){ log('⚠ 目标势力无城市','diplo'); return; }
   safeSub(fac.res, 'gold', 600);
   const rate = _useStrategyRate(fid, 0.45);
@@ -1026,8 +1050,7 @@ function stratScout(targetCityId){
   if(G.strategyCD[fid].scout > 0){ log(`⚠ 细作探报冷却中（剩${G.strategyCD[fid].scout}旬）`,'diplo'); return; }
   const fac = G.factions[fid];
   // SKILL_INLINE: xiantu — 张松·献图：当官时细作探报花费800→400
-  const _zhangsongDiscount = (hasFacGen(fid, '张松') && genHasOffice('张松', fid));
-  const _scoutCost = _zhangsongDiscount ? 400 : 800;
+  const _scoutCost = getSchemeScoutCost(fid);
   if(!fac||fac.res.gold<_scoutCost){ log(`⚠ 金币不足（需${_scoutCost}）`,'diplo'); return; }
   const targetCity = G.cities[targetCityId];
   if(!targetCity||targetCity.fac===fid){ log('⚠ 目标无效','diplo'); return; }
@@ -1198,10 +1221,13 @@ function stratEnvoy(targetFid){
 
 function tickStrategyCDs(){
   if(!G.strategyCD) return;
-  const fid = G.playerFac;
-  const cd = G.strategyCD[fid];
-  if(!cd) return;
-  ['driveWolf','twoTigers','spy','rumor','scout','envoy'].forEach(k=>{ if(cd[k]>0) cd[k]--; });
+  // 玩家和 AI 都在各自的势力记录里写入冷却，每旬各结算一次。
+  for(const cd of Object.values(G.strategyCD)){
+    if(!cd) continue;
+    for(const k of ['driveWolf','twoTigers','spy','rumor','scout','envoy']){
+      if(cd[k]>0) cd[k]--;
+    }
+  }
 }
 
 // ════════════════════════════════════════════════════════════════════
@@ -1459,12 +1485,13 @@ function checkEmperorCapture(cityId, oldFac, newFac){
   if(!G.emperor || G.emperor.cityId !== cityId) return;
   if(newFac === 'rebel') return; // 叛军夺城：天子仍归原持有者（叛军不配）
   const oldHolder = G.emperor.holder;
-  G.emperor.holder = newFac;
+  G.emperor.holder = newFac === 'none' ? null : newFac;
   // 旧持有者降级
   const oldIdent = getFactionIdentity(oldHolder);
   if(oldIdent?.type === 'emperor_holder'){
     setFactionIdentity(oldHolder, 'type', oldIdent._baseType || 'warlord');
   }
+  if(newFac === 'none') return;
   // 新持有者获得挟天子（emperor不受影响）
   if(getFactionIdentity(newFac)?.type !== 'emperor'){
     setFactionIdentity(newFac, 'type', 'emperor_holder');
@@ -1681,16 +1708,18 @@ function _resolveVassalDiploConflicts(vassalFid, suzerainFid){
 
 /** ★ v144: 统一设置附庸关系（确保所有入口走同一逻辑） */
 function _setVassalStatus(vassalFid, suzerainFid){
+  if(!canBeSuzerain(suzerainFid)) return false;
   // 先清理冲突（在设vassal之前，因为要读旧的getSuzerain）
   _resolveVassalDiploConflicts(vassalFid, suzerainFid);
   // 设置附庸关系
   [`${vassalFid}-${suzerainFid}`,`${suzerainFid}-${vassalFid}`].forEach(k=>{
     if(G.diplo[k]){ G.diplo[k].status='vassal'; G.diplo[k].suzerain=suzerainFid; G.diplo[k].rel=Math.max(G.diplo[k].rel||35,35); }
   });
+  return true;
 }
 
 function acceptVassalOffer(vassal, suzerain){
-  _setVassalStatus(vassal, suzerain);
+  if(!_setVassalStatus(vassal, suzerain)) return _checkPendingCourtAfterPopup();
   // D-104 fix: 双向 CD（原 aiDoDiplo 直 mutate 时立即设，P15c 模式推迟到 accept 才设）
   G[`_diploCD_${vassal}_${suzerain}`] = 10;
   G[`_diploCD_${suzerain}_${vassal}`] = 10;
@@ -1701,6 +1730,7 @@ function acceptVassalOffer(vassal, suzerain){
 }
 
 function rejectVassalOffer(vassal, suzerain){
+  if(!canBeSuzerain(suzerain)) return _checkPendingCourtAfterPopup();
   addDiplo(vassal, suzerain, -10);
   log(`❌ ${getFactionDef(suzerain)?.name}拒绝${getFactionDef(vassal)?.name}称臣请求`,'diplo');
   renderRight();
@@ -1767,6 +1797,7 @@ function requestVassalIndependence(suzerainFid){
 
 // ★ v144: 玩家要求对方称臣（我当宗主）
 function diploDemandVassal(fid, other){
+  if(!canBeSuzerain(fid)){ showNotif('我方无城，无法收纳附庸','warn'); return false; }
   const d = G.diplo[`${fid}-${other}`];
   if(!d || d.status !== 'neutral'){ showNotif('仅可对中立势力提出','warn'); return false; }
   if(G[`_diploActed_${fid}`]){ showNotif('本旬已行动','warn'); return false; }
@@ -1804,6 +1835,7 @@ function diploDemandVassal(fid, other){
 
 // ★ v144: 玩家主动请求称臣（我当附庸）
 function diploSubmitVassal(fid, other){
+  if(!canBeSuzerain(other)){ showNotif('对方无城，无法奉为宗主','warn'); return false; }
   const d = G.diplo[`${fid}-${other}`];
   if(!d || d.status !== 'neutral'){ showNotif('仅可对中立势力请求','warn'); return false; }
   if(G[`_diploActed_${fid}`]){ showNotif('本旬已行动','warn'); return false; }
@@ -1983,17 +2015,16 @@ function _execSchemeSpy(fid, act) {
   if (!G.strategyCD?.[fid] || G.strategyCD[fid].spy > 0) return false;
   const fac = G.factions[fid];
   if (fac.res.gold < 1200) return false;
+  const gens = _spyCandidates(target);
+  if (!gens.length) return false;
   safeSub(fac.res, 'gold', 1200);
   const rate = _useStrategyRate(fid, getSpyBaseRate(fid));
   if (Math.random() < rate) {
-    const gens = (G.generals[target] || []).filter(g => g.role !== 'ruler');
     const victim = (genName && gens.find(g => g.name === genName)) || gens[Math.floor(Math.random() * gens.length)];
-    if (victim) {
-      const oldLoy = G.genLoyalty[victim.name] ?? (victim.loyalty || 60);
-      G.genLoyalty[victim.name] = Math.max(0, oldLoy - 15);
-      if (G.loyaltyAccum) G.loyaltyAccum[victim.name] = G.genLoyalty[victim.name];
-      log(`🕵 [AI] ${getFactionDef(fid)?.name}反间计！${getFactionDef(target)?.name} ${victim.name} 忠诚-15`, 'diplo');
-    }
+    const oldLoy = G.genLoyalty[victim.name] ?? (victim.loyalty || 60);
+    G.genLoyalty[victim.name] = Math.max(0, oldLoy - 15);
+    if (G.loyaltyAccum) G.loyaltyAccum[victim.name] = G.genLoyalty[victim.name];
+    log(`🕵 [AI] ${getFactionDef(fid)?.name}反间计！${getFactionDef(target)?.name} ${victim.name} 忠诚-15`, 'diplo');
   } else {
     fac.res.gold += 600;
     log(`❌ [AI] ${getFactionDef(fid)?.name}反间计失败`, 'diplo');
@@ -2025,6 +2056,10 @@ function _execSchemeRumor(fid, act) {
   return true;
 }
 
+function getSchemeScoutCost(fid) {
+  return hasFacGen(fid, '张松') && genHasOffice('张松', fid) ? 400 : 800;
+}
+
 function _execSchemeScout(fid, act) {
   const cityId = _resolveCityId(act.city);
   if (!cityId) { console.warn('[ClaudeAI] scout: 城市无效', act.city); return false; }
@@ -2032,8 +2067,7 @@ function _execSchemeScout(fid, act) {
   if (!targetCity || targetCity.fac === fid) { console.warn('[ClaudeAI] scout: 目标是己方城市', cityId); return false; }
   if (!G.strategyCD?.[fid] || G.strategyCD[fid].scout > 0) { console.warn('[ClaudeAI] scout: CD中', G.strategyCD?.[fid]?.scout); return false; }
   const fac = G.factions[fid];
-  const _zhangsongDiscount = hasFacGen(fid, '张松') && genHasOffice('张松', fid);
-  const cost = _zhangsongDiscount ? 400 : 800;
+  const cost = getSchemeScoutCost(fid);
   if (fac.res.gold < cost) { console.warn('[ClaudeAI] scout: 金不足', fac.res.gold, '<', cost); return false; }
   const myCities = Object.values(G.cities).filter(c => c.fac === fid);
   const isAdj = myCities.some(c => (ROAD_ADJ[c.id] || []).includes(cityId));

@@ -86,7 +86,8 @@ function _restoreSavedEvent(evt){
   if(!evt?.ctx) return null;
   if(evt.def?.id === '_promise_reminder') return _restorePromiseReminder(evt);
   if(evt.def?.id === '_c4_riot') return _restoreRiotNotice(evt);
-  if(evt.fid !== G.playerFac) return null;
+  const fid = evt.fid ?? evt.ctx.fid;
+  if(fid !== G.playerFac) return null;
   const def = EVENT_DEFS.find(d => d.id === evt.def?.id);
   if(!def) return null;
   const ctx = evt.ctx;
@@ -100,14 +101,14 @@ function _restoreSavedEvent(evt){
     ctx[key] = G.units.find(u => u.id === id);
     if(!ctx[key]) return null;
   }
-  const findGen = saved => G.generals[evt.fid].find(g => g.name === saved.name);
+  const findGen = saved => G.generals[fid].find(g => g.name === saved.name);
   if(ctx.gen) ctx.gen = findGen(ctx.gen);
   if(ctx.wildGen) ctx.wildGen = getWildGenDef(ctx.wildName);
   for(const key of ['localGentryGens', 'humbleNoOffice']){
     if(ctx[key]) ctx[key] = ctx[key].map(findGen).filter(Boolean);
   }
   evt.def = def;
-  return evt;
+  return _isQueuedEventStillValid(evt) ? evt : null;
 }
 
 function _deserializeG(jsonStr){
@@ -142,7 +143,7 @@ function _deserializeG(jsonStr){
   // 恢复全局变量
   if(meta._unitIdCounter) _unitIdCounter = meta._unitIdCounter;
   _pendingPeaceOffer = meta._pendingPeaceOffer || null;
-  _pendingVassalOffer = meta._pendingVassalOffer || null;
+  _pendingVassalOffer = canBeSuzerain(meta._pendingVassalOffer?.suzerain) ? meta._pendingVassalOffer : null;
   G.tutorialDone = meta.tutorialDone || false;
   // 1d-c backing 兼容:
   //   - 新存档 (post-1d-c): snap.facIdentity / snap._wildGenDefs 已在 Object.assign(G, snap) 后存在.
@@ -188,11 +189,18 @@ function _deserializeG(jsonStr){
   if(G.units && G.units.length > 0){
     // 旧档的咬牙坚持可叠加且不随复供清除；只保留当前断粮的一次缓冲。
     for (const unit of G.units) {
+      if (unit.status === 'siege' && isUnitOnWater(unit)) {
+        unit.status = 'halt';
+        clearSiegeProgress(unit);
+        unit.hexPath = [];
+        unit.movePath = [];
+      }
       if (unit._noSupplyTurns > 0 && unit._extraRations > 0) unit._extraRations = 2;
       else delete unit._extraRations;
     }
     const maxId = G.units.reduce((mx, u) => {
-      const n = typeof u.id === 'string' ? parseInt(u.id.replace(/\D/g, ''), 10) : (u.id || 0);
+      // 仅普通部队 uN 和旧档数字占用序号。叛军 ID 末尾的数字是起义旬数。
+      const n = Number(/^u?(\d+)$/.exec(u.id)?.[1]);
       return Number.isFinite(n) && n > mx ? n : mx;
     }, 0);
     if(_unitIdCounter <= maxId) _unitIdCounter = maxId + 1;
@@ -203,6 +211,7 @@ function _deserializeG(jsonStr){
   _supplyCache = {};
   // ★ v149fix 中等3: 清理残留战斗状态，防止幽灵战报
   _battleReports = [];
+  _pendingBattleAnimations = [];
   _pendingBattleConfirms = [];
   _aiBattleProcessedThisTurn.clear();
   document.getElementById('siegeArrivalModal')?.remove();
@@ -217,7 +226,7 @@ function _deserializeG(jsonStr){
   _activeOverlay = null;
   window._pendingCourtCouncil = meta._pendingCourtCouncil ?? null;
   _activePeaceOffer = meta._activePeaceOffer ?? null;
-  _activeVassalOffer = meta._activeVassalOffer ?? null;
+  _activeVassalOffer = canBeSuzerain(meta._activeVassalOffer?.suzerain) ? meta._activeVassalOffer : null;
   _activeCourtCouncil = meta._activeCourtCouncil ?? null;
   _duelChallenger = null;
   _statsHistory.length = 0;
@@ -339,4 +348,8 @@ function _deserializeG(jsonStr){
   document.getElementById('_envoyModal')?.remove();
   _restoreDiplomacyDecisions();
   _resumeEnvoyIntel();
+  if(G.factions[G.playerFac]?._eliminated && getFactionRuler(G.playerFac) === null){
+    const alive = getScenarioFactions().filter(fid => !G.factions[fid]?._eliminated);
+    showGameEndOverlay(false, alive.length === 1 ? alive[0] : undefined);
+  }
 }

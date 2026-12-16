@@ -115,33 +115,32 @@ function runRebelAI(){
 
     // ★ v102 Bug6修复：叛军围城处理——围≥2旬后自动攻城（暴民不做胜率评估）
     if(unit.status === 'siege' && unit.siegeTarget){
-      unit._siegeTurnCount = (unit._siegeTurnCount || 0) + 1;
-      if(unit._siegeTurnCount >= 2){
-        const city = G.cities[unit.siegeTarget];
-        if(city && city.fac !== 'rebel' && isHostile('rebel', city.fac)){
-          const attackers = [unit];
-          const defenders = G.units.filter(u =>
-            u.fac === city.fac && getUnitNodeId(u) === city.id && getUnitTroops(u) > 0
-          );
-          const nodeLabel = city.name;
-          // ★ v175: 战前位置快照
-          const _siegePosSnap = {};
-          [...attackers, ...defenders].forEach(u => { _siegePosSnap[u.id] = { hq: u.hq, hr: u.hr, troops: getUnitTroops(u) }; });
-          const siegeReport = resolveSiegeBattle(attackers, defenders, city, nodeLabel);
-          if(siegeReport){
-            siegeReport.playerWasAttacker = false;
-            _battleReports.push(siegeReport);
-            _pendingBattleAnimations.push({
-              kind: 'siege', report: siegeReport,
-              attackers, defenders, posSnap: _siegePosSnap, city,
-            });
-            log('🔥 叛军攻打' + nodeLabel + '！' + (siegeReport.atkWins ? '城池沦陷！' : '被守军击退'), 'battle');
-          }
-        } else {
-          // 目标城已是叛军或不再敌对，解除围城
-          unit.status = 'halt';
-          unit.siegeTarget = null;
-          unit._siegeTurnCount = 0;
+      // 大乱可能先于攻城期限发生，城已易手时立即解除围城。
+      const city = G.cities[unit.siegeTarget];
+      if(!city || city.fac === 'rebel' || !isHostile('rebel', city.fac)){
+        unit.status = 'halt';
+        clearSiegeProgress(unit);
+        unit.movePath = [];
+      } else if(unit._siegeTurnCount >= 2){ // processSiegeDecay 在每旬末统一累计
+        const attackers = [unit];
+        const defenders = G.units.filter(u =>
+          u.fac === city.fac && getUnitNodeId(u) === city.id && getUnitTroops(u) > 0
+        );
+        const nodeLabel = city.name;
+        // ★ v175: 战前位置快照
+        const _siegePosSnap = {};
+        [...attackers, ...defenders].forEach(u => { _siegePosSnap[u.id] = { hq: u.hq, hr: u.hr, troops: getUnitTroops(u) }; });
+        const siegeReport = resolveSiegeBattle(attackers, defenders, city, nodeLabel);
+        if(siegeReport){
+          // 败退残部可能仍与守军相邻，不能在本旬移动后的接触检查里再次发起战斗。
+          _aiBattleProcessedThisTurn.add(unit.id);
+          siegeReport.playerWasAttacker = false;
+          _battleReports.push(siegeReport);
+          _pendingBattleAnimations.push({
+            kind: 'siege', report: siegeReport,
+            attackers, defenders, posSnap: _siegePosSnap, city,
+          });
+          log('🔥 叛军攻打' + nodeLabel + '！' + (siegeReport.atkWins ? '城池沦陷！' : '被守军击退'), 'battle');
         }
       }
       return; // siege状态下不走下面的行军逻辑
@@ -149,15 +148,14 @@ function runRebelAI(){
 
     // Bug4修复：叛军只攻打叛乱原城（rebelOrigin）
     const originCity = G.cities[unit.rebelOrigin];
-    const curNode = getUnitNodeId(unit) || unit.rebelOrigin;
 
     if(originCity && originCity.fac !== 'rebel'){
       // 原城已被收复，进军围城
-      const fromDef = CITY_MAP[curNode];
       const toDef = CITY_MAP[unit.rebelOrigin];
-      if(fromDef && toDef){
-        const hexR = hexAstar(fromDef.q, fromDef.r, toDef.q, toDef.r, 'light');
-        if(hexR){ unit.hexPath = hexR.path.slice(1); unit.movePath=[unit.rebelOrigin]; unit.status='march'; }
+      // 小乱出生在城外，不能将无城节点的起点回填为目标城。
+      if(toDef && unit.hq != null && unit.hr != null){
+        const hexR = hexAstar(unit.hq, unit.hr, toDef.q, toDef.r, 'light');
+        if(hexR && hexR.path.length > 1){ unit.hexPath = hexR.path.slice(1); unit.movePath=[unit.rebelOrigin]; unit.status='march'; }
       }
     } else {
       // 原城仍是叛军控制或不存在，随机游走骚扰
@@ -308,22 +306,29 @@ async function runAI(){
 function _hasUnresolvedPlayerDecision(){
   const ceremonyOpen = document.getElementById('ceremonyModal')?.style.display === 'flex';
   return !!G._pendingCeremony || ceremonyOpen || G._pendingPrisoners?.length > 0
-    || !!_currentBattleConfirm || _pendingBattleConfirms.length > 0;
+    || !!_currentBattleConfirm || _pendingBattleConfirms.length > 0
+    || !!_currentBattleReport || _battleReports.length > 0;
 }
 
 function _resetTurnOverlay(){
+  // 读档和返回标题都会替换当前局，旧编组窗口的部队编号可能在新局复用。
+  _resetRecruitOrders();
   document.getElementById('turnOv')?.classList.remove('show');
   const button = document.getElementById('btnTurn');
   if(button) button.disabled = false;
+  _fastForward = false;
+  const fastButton = document.getElementById('btnFastForward');
+  if(fastButton){ fastButton.disabled = false; fastButton.textContent = '⏩ 快进'; }
 }
 
 async function nextTurn(){
   const gameEpoch = _claudeAIGameEpoch;
+  if(G.factions[G.playerFac]?._eliminated && getFactionRuler(G.playerFac) === null) return;
   if(_marchAnimating) return; // ★ v99: 行军动画中不可推进
   // ★ v130: 事件弹窗阻塞
   if(G._pendingEvent){ showNotif('请先处理当前事件','warn'); return; }
   if(!_fastForward && _hasUnresolvedPlayerDecision()){
-    showNotif('请先完成册封、俘虏处置或战前确认','warn');
+    showNotif('请先完成册封、俘虏处置、战前确认或战报结算','warn');
     return;
   }
   if(_popEventQueue()) return;
@@ -443,6 +448,10 @@ async function nextTurn(){
   G._migratedThisTurn = false; // ★ v166: 重置迁民冷却
   _cleanTradeAgreements();   // ★ v165: 清理失效通商协定
   processFacEconomy();       // 非粮食资源
+  // 到期旬最后一笔粮金已入账，后续操作和预报应使用下一旬的有效加成。
+  for(const d of G.courtDecrees || []){
+    if(d.expiresAt === G.turn && (d.buffKey === 'goldProd' || d.buffKey === 'foodProd')) refreshPostBuffs(d.fid);
+  }
   processBuildQueues();
   processTransfers();
   rollEventsV2();            // ★ v130: 新事件系统
@@ -474,7 +483,7 @@ async function nextTurn(){
     });
     if(bestCity && bestHexPath){ u.hexPath=bestHexPath.slice(1); u.movePath=[bestCity.id]; u.status='march'; }
   });
-  processUnitMovement();
+  const marchAmbushUnits = processUnitMovement();
   // ★ v100: 旬末garrison校正——所有落在己方/友方城市hex上的部队自动进城
   // 不清hexPath，下旬processUnitMovement继续走剩余路径
   G.units.forEach(u => {
@@ -491,7 +500,7 @@ async function nextTurn(){
   // ★ C4: 更新所有势力迷雾（移动后、战斗前）
   getScenarioFactions().forEach(fid => updateFog(fid));
   // 不在旬初强清战报队列——玩家未看完的战报应保留到关闭后自然消化
-  checkAmbushTriggers();      // ★ v100: 只检测伏击（普通野战已由AI/玩家显式发起）
+  checkAmbushTriggers(marchAmbushUnits);
   // ★ v100: 叛军战斗检测（叛军不经过aiExecuteOrders，需独立处理）
   // 叛军march被敌军阻挡后halt在旁边 → 自动发起攻击（叛军永远是鹰派）
   G.units.filter(u => u.fac === 'rebel' && u.status === 'halt' && getUnitTroops(u) > 0).forEach(rebel => {
@@ -650,6 +659,12 @@ async function nextTurn(){
   }
 
 
+  // 叛乱和夺城可能使本旬已经打开的事件失效。
+  if(G._pendingEvent && !_isQueuedEventStillValid(G._pendingEvent, true)){
+    _clearPendingEvent();
+    if(!_fastForward) _popEventQueue();
+  }
+
   // 快进模式：静默消化所有待确认战斗，清空战报
   if(_fastForward){
     // ★ v149fix B07: 快进时自动处理阻塞事件（选默认选项0），避免卡死
@@ -666,8 +681,7 @@ async function nextTurn(){
       if(_ffEvt.def.oneTime){ if(!G._eventFired) G._eventFired={}; G._eventFired[_ffEvt.def.id]=G.turn; }
       // D-132 fix: 全局快进路径补 log, 跟 rollEventsV2 内 fastForward (event.js:427) / AI 静默 (line 405) / 玩家弹窗 (resolveEventChoice line 465) 三路径一致
       log(`${_ffEvt.def.icon} ${_ffEvt.ctx.city?.name||_ffEvt.ctx.genName||_ffEvt.ctx.facLabel||_ffEvt.ctx.complainerName||''}${_ffEvt.def.name}`,'event');
-      G._pendingEvent = null;
-      document.getElementById('eventModal').style.display = 'none';
+      _clearPendingEvent();
     }
     while(_pendingBattleConfirms.length){
       const conf = _pendingBattleConfirms.shift();
@@ -711,40 +725,17 @@ async function nextTurn(){
     return; // 玩家选择后由_siegeArrivalChoice触发后续战报
   }
   // 弹出战报（renderAll之后）——如果有待确认的玩家战斗，先弹确认框
-  if(_pendingBattleConfirms.length) setTimeout(()=>{ try{_showNextBattleConfirm();}catch(e){console.error('弹窗链异常:battleConfirm',e);} }, 300);
+  if(_pendingBattleConfirms.length){
+    // 行军已结算，恢复操作时第一场确认也应就绪。动画锁仍由弹窗入口处理。
+    try{ _showNextBattleConfirm(); }catch(e){ console.error('弹窗链异常:battleConfirm',e); }
+  }
   else if(_battleReports.length) setTimeout(()=>{ try{showNextBattleReport();}catch(e){console.error('弹窗链异常:battleReport',e);} }, 300);
-  // AI向玩家求和弹窗（战报之后处理）
-  let _hasPopupQueued = false; // ★ I3: 追踪是否有前序弹窗排队
-  if(_pendingPeaceOffer && !_pendingBattleConfirms.length && !_battleReports.length){
-    const offer = _pendingPeaceOffer;
-    _pendingPeaceOffer = null;
-    _activePeaceOffer = offer;
-    setTimeout(() => {
-      if(_activePeaceOffer !== offer) return;
-      try { showDiploSueForPeace(offer); }
-      catch(e) { console.error('弹窗链异常:peace', e); }
-    }, 500);
-    _hasPopupQueued = true;
-  }
-  // AI附庸弹窗
-  if(_pendingVassalOffer && !_pendingBattleConfirms.length && !_battleReports.length && !_hasPopupQueued){
-    const offer = _pendingVassalOffer;
-    _pendingVassalOffer = null;
-    _activeVassalOffer = offer;
-    setTimeout(() => {
-      if(_activeVassalOffer !== offer) return;
-      try { showDiploVassal(offer); }
-      catch(e) { console.error('弹窗链异常:vassal', e); }
-    }, 600);
-    _hasPopupQueued = true;
-  }
-  // ★ I3: 朝议弹窗（仅在无其他弹窗时直接弹出；有前序弹窗则由链式回调触发）
-  if(window._pendingCourtCouncil && !_pendingBattleConfirms.length && !_battleReports.length && !_hasPopupQueued){
+  // 战前确认出队后仍是活动项。战斗结束时由同一入口继续处理外交与朝议。
+  if(_pendingPeaceOffer || _pendingVassalOffer || window._pendingCourtCouncil){
     _checkPendingCourtAfterPopup(700);
-    _hasPopupQueued = true;
+    return;
   }
-  // ★ v164: 通使情报弹窗（使者上旬派出，本旬归来报告）
-  if(_hasPopupQueued || _pendingPeaceOffer || _pendingVassalOffer || window._pendingCourtCouncil) return;
+  // 通使沿用每旬只排一份、遇外交或朝议顺延的规则。
   const index = G._pendingEnvoyIntel?.findIndex(report => report.turn < G.turn);
   if(index >= 0){
     const {targetFid} = G._pendingEnvoyIntel[index];
@@ -761,11 +752,15 @@ async function nextTurn(){
  * 连续推进 n 旬，期间跳过所有 sleep 和弹窗，完成后统一 renderAll
  */
 async function fastForwardTurns(n){
+  if(G.factions[G.playerFac]?._eliminated && getFactionRuler(G.playerFac) === null) return;
+  if(_marchAnimating){ showNotif('行军中，请稍候','warn'); return; }
+  const gameEpoch = _claudeAIGameEpoch;
   if(_hasUnresolvedPlayerDecision()){
-    showNotif('请先完成册封、俘虏处置或战前确认','warn');
+    showNotif('请先完成册封、俘虏处置、战前确认或战报结算','warn');
     return;
   }
   const startTurn = G.turn;
+  const alreadyWon = G._victoryShown;
   const btn = document.getElementById('btnTurn');
   const ffBtn = document.getElementById('btnFastForward');
   if(btn) btn.disabled = true;
@@ -775,16 +770,24 @@ async function fastForwardTurns(n){
   for(let i=0;i<n;i++){
     const _tStart = performance.now();
     await nextTurn();
+    // A load or return to title has already reset the controls for another game.
+    if(gameEpoch !== _claudeAIGameEpoch) return;
+    // 静态伏击等战斗已结算。快进期间逐旬清掉动画，不让它们留到恢复手动操作。
+    if(_pendingBattleAnimations.length) _drainPendingBattleAnimations();
     // 安全阀：单旬超10秒视为卡死，强制中断
     if(performance.now() - _tStart > 10000) {
       console.error(`❌ Turn ${G.turn} exceeded 10s, aborting fast-forward`);
       break;
     }
     // 每5旬让出事件循环，防止浏览器判定脚本卡死
-    if(i % 5 === 4) await new Promise(r => setTimeout(r, 0));
+    if(i % 5 === 4){
+      await new Promise(r => setTimeout(r, 0));
+      if(gameEpoch !== _claudeAIGameEpoch) return;
+    }
     // ★ v119: 胜利/玩家淘汰时中断快进
     const alive = getScenarioFactions().filter(f => !G.factions[f]?._eliminated);
     if(alive.length <= 1) { log(`⏩ 快进中断：天下已定`, 'event'); break; }
+    if(G.factions[G.playerFac]?._eliminated) break;
   }
   _fastForward = false;
 
@@ -797,7 +800,8 @@ async function fastForwardTurns(n){
   else log(`⏩ 快进中断：实际推进 ${turnsAdvanced}/${n} 旬（第${G.turn}旬）`, 'economy');
   // ★ v119: 快进结束后若已有胜负，弹出结算画面
   const _aliveFF = getScenarioFactions().filter(f => !G.factions[f]?._eliminated);
-  if(_aliveFF.length <= 1 && !G._victoryShown){
+  // checkElimination sets the flag silently during the loop.
+  if(_aliveFF.length <= 1 && !alreadyWon){
     G._victoryShown = true;
     const winner = _aliveFF[0];
     if(winner === G.playerFac) scheduleGameEndOverlay(500, true);

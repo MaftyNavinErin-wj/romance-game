@@ -428,7 +428,7 @@ function _renderCityDetail(c){
   <div class="res-grid">
     <div class="ri" style="cursor:pointer" onclick="showBreakdown(event,'food','${city.id}')">
       <div class="ri-n">🌾 粮食 <span style="font-size:8px;color:rgba(92,74,50,.35)">▶</span></div>
-      <div class="ri-v">${fmt(prod.food)}</div>
+      <div class="ri-v">${fmt(getCityFoodProduction(city, prod.food))}</div>
       <div class="ri-d neg">消耗 -${fmt(Math.floor(costs.civil+costs.garrison))}</div>
     </div>
     <div class="ri" style="cursor:pointer" onclick="showBreakdown(event,'gold','${city.id}')">
@@ -754,7 +754,7 @@ function renderGenTab(c){
         </div>
         <div class="attrs">
           ${[['统',g.com,'com'],['武',g.war,'war'],['智',g.int,'int'],['政',g.pol,'pol'],['魅',g.cha,'cha']].map(([l,v,s])=>{
-            const wounded = isGenWounded(g.name) && (s==='war'||s==='int');
+            const wounded = hasWoundPenalty(g.name, s);
             const dispV = wounded ? Math.floor(v*0.8) : v;
             const col = wounded ? '#c03030' : ac(v);
             const baseV = G.genStatBase?.[g.name]?.[s];

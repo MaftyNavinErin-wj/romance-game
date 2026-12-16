@@ -236,6 +236,7 @@ function _triggerMajorRebellion(city){
   const prevFac = city.fac;
   const cityDef = CITY_MAP[city.id]; // v109 fix: 原代码缺失此变量导致ReferenceError
   city.fac = 'rebel';
+  delete city._yibingBuff; // 城池大乱，原主的强宣称优惠失效
   // ★ v132 F3/G3: 城市易手记录
   if(!G._cityChangeLog) G._cityChangeLog=[];
   G._cityChangeLog.push({turn:G.turn, cityId:city.id, from:prevFac, to:'rebel'});
@@ -441,18 +442,34 @@ function _autoResolvePlayerEvent(evt){
   log(`${evt.def.icon} ${evt.ctx.city?.name||evt.ctx.genName||evt.ctx.facLabel||evt.ctx.complainerName||''}${evt.def.name}`,'event');
 }
 
-function _isQueuedEventStillValid(evt){
+function _isQueuedEventStillValid(evt, active = false){
   if(!evt || !evt.def || !evt.ctx) return false;
-  if(evt.fid !== G.playerFac) return false;
+  if((evt.fid ?? evt.ctx.fid) !== G.playerFac) return false;
   // 系统通知的显示名称可能是多名武将或城名。
   if(evt.def === PROMISE_REMINDER_DEF || evt.def === C4_RIOT_DEF) return true;
   const ctx = evt.ctx;
   if(ctx.city && (!G.cities[ctx.city.id] || G.cities[ctx.city.id].fac !== G.playerFac)) return false;
-  if(ctx.cityId && !G.cities[ctx.cityId]) return false;
+  if(ctx.cityId){
+    const city = G.cities[ctx.cityId];
+    // 水淹围城可能在等候前一事件时失去原目标。旧档没有 targetFac，仍复核当前围城。
+    if(!city || (evt.def.id === 'reckless_trouble' && city.fac !== G.playerFac)) return false;
+    if(evt.def.id === 'flood_siege'){
+      const army = G.units.find(u => u.id === ctx.unitId);
+      if(!army || army.fac !== G.playerFac || army.status !== 'siege' || army.siegeTarget !== city.id ||
+         city.fac === army.fac || (ctx.targetFac != null && city.fac !== ctx.targetFac) ||
+         (ctx.wasHostile && !isHostile(army.fac, city.fac))) return false;
+    }
+  }
+  // 已弹出的断粮事件在目标消失时仍可选“不必”，转入埋伏则和诱敌事件一样失效。
+  const starving = evt.def.id === 'enemy_starving';
   const unitRefs = [ctx.unit, ctx.enemyUnit].filter(Boolean);
   for(const unit of unitRefs){
     const live = G.units.find(u => u === unit || (unit.id != null && u.id === unit.id));
-    if(!live || getUnitTroops(live) <= 0) return false;
+    if(!live || getUnitTroops(live) <= 0){
+      if(active && starving) continue;
+      return false;
+    }
+    if((starving || evt.def.id==='lure_ambush') && unit===ctx.enemyUnit && isEnemyAmbushHidden(live)) return false;
   }
   const unitIds = [ctx.unitId, ctx.enemyUnitId].filter(id => id != null);
   for(const unitId of unitIds){
@@ -460,6 +477,26 @@ function _isQueuedEventStillValid(evt){
     if(!live || getUnitTroops(live) <= 0) return false;
   }
   const names = [ctx.genName, ctx.complainerName, ctx.genA, ctx.genB].filter(Boolean);
+  if(evt.def.id === 'gentry_offer' || evt.def.id === 'gentry_unrest'){
+    // 与读档恢复一致，候选人离职只撤销相应人选，其余选项仍可结算。
+    const candidates = ctx.localGentryGens || [];
+    ctx.localGentryGens = candidates.filter(g => hasFacGen(G.playerFac, g.name));
+    if(active && candidates.length !== ctx.localGentryGens.length) _showEventToPlayer(evt);
+  }
+  if(evt.def.id === 'scholar_visit'){
+    // 只保留原受邀者中的本势力现役武将。无人听讲时城市收益仍按选项结算。
+    ctx.nearbyGens = (ctx.nearbyGens || []).filter(name => hasFacGen(G.playerFac, name));
+  }
+  if(evt.def.id === 'general_ceremony'){
+    if(G._eventFired?.general_ceremony) return false;
+    Object.assign(ctx, ceremonyCandidates(G.playerFac, ctx.allCands));
+    if(ctx.allCands.length < 5) return false;
+  }
+  // 士族逼宫请封者可在本旬后续忠诚结算时下野。
+  if(evt.def.id === 'gentry_pressure'){
+    if(!Array.isArray(ctx.noOfficeGens) || ctx.noOfficeGens.length !== 3) return false;
+    names.push(...ctx.noOfficeGens);
+  }
   for(const name of names){
     if(!(G.generals[G.playerFac]||[]).some(g=>g.name===name)) return false;
   }
@@ -483,6 +520,10 @@ function _popEventQueue(){
 function resolveEventChoice(idx){
   const evt = G._pendingEvent;
   if(!evt) return;
+  if(!_isQueuedEventStillValid(evt, true)){
+    _finishEventChoice();
+    return;
+  }
   const {def, ctx} = evt;
   const choices = def.choices(ctx);
   if(idx<0 || idx>=choices.length || choices[idx].disabled) return;
@@ -502,8 +543,16 @@ function resolveEventChoice(idx){
   log(`${def.icon} ${ctx.city?.name||ctx.genName||ctx.facLabel||ctx.complainerName||''}${def.name}——${choices[idx].label}`,'event');
 
   // 关闭弹窗
+  _finishEventChoice();
+}
+
+function _clearPendingEvent(){
   G._pendingEvent = null;
   document.getElementById('eventModal').style.display = 'none';
+}
+
+function _finishEventChoice(){
+  _clearPendingEvent();
 
   // 同一旬内串行处理队列事件，不拖到下旬
   const queue = G._eventQueue;

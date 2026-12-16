@@ -374,7 +374,8 @@ function applyBattleExp(report){
   // ★ v149fix B01: 按参战ID精确筛选；若无ID字段（旧存档兼容）降级为全势力
   const getUnits = (fac, ids) => {
     if(!fac) return [];
-    if(ids && ids.length > 0){
+    // 空城战报明确记录无人参战。只有缺少名单的旧战报才按势力回退。
+    if(Array.isArray(ids)){
       const idSet = new Set(ids);
       return G.units.filter(u => idSet.has(u.id) && getUnitTroops(u) > 0);
     }
@@ -1108,16 +1109,8 @@ function aiDefendResponse(fid) {
   G.units.filter(u => u.fac === fid && u._aiRole === 'defend').forEach(unit => {
     const targetId = unit._aiTarget;
     const targetCity = G.cities[targetId];
-    // 城丢了 → idle
-    if (!targetCity || targetCity.fac !== fid) {
-      unit._aiRole = 'idle';
-      unit._aiTarget = null;
-      return;
-    }
-    // 检查目标城领土内是否还有威胁（★ v146: 领土范围替代6hex固定圈）
-    const cdef = CITY_MAP[targetId];
-    if (!cdef) { unit._aiRole = 'idle'; unit._aiTarget = null; return; }
-    const threatNearby = G.units.some(eu => {
+    // 失城和威胁消失走同一撤令路径，避免旧援防路线变成攻城令。
+    const threatNearby = targetCity?.fac === fid && CITY_MAP[targetId] && G.units.some(eu => {
       if(eu.fac === fid || !isHostile(fid, eu.fac) || getUnitTroops(eu) <= 0) return false;
       if(!_aiIsVisibleToFac(eu, fid, aiFog)) return false;
       const ek = hkey(eu.hq ?? 0, eu.hr ?? 0);
@@ -1129,9 +1122,11 @@ function aiDefendResponse(fid) {
       unit._aiRole = 'idle';
       unit._aiTarget = null;
       delete unit._aiAmbushTarget;
-      // 如果在行军中，停下来
-      if (unit.status === 'march' && unit.hexPath?.length) {
-        unit.status = 'halt';
+      // 途经己城的部队保持驻城，下一旬不再接续已撤销的路线。
+      const blockedRelief = unit.status === 'halt' && targetCity?.fac !== fid && unit.movePath?.at(-1) === targetId;
+      if (unit.status === 'march' || unit._transitCity || blockedRelief) {
+        if (unit.status === 'march') unit.status = 'halt';
+        delete unit._transitCity;
         unit.hexPath = [];
         unit.movePath = [];
       }
@@ -1210,7 +1205,7 @@ function aiDefendResponse(fid) {
             dUnit.hq = ah.col; dUnit.hr = ah.row;
             dUnit.status = 'ambush';
             dUnit.hexPath = []; dUnit.movePath = [];
-            log(`🌿 [AI-${fid}] ${gname}部 出城设伏于${ah.terrain==='forest'?'林地':'丘陵'}（防守${city.name}）`, 'battle');
+            log(`🌿 [AI-${fid}] ${gname}部 出城设伏于${AMBUSH_SITE_LABEL[ah.terrain] || ah.terrain}（防守${city.name}）`, 'battle');
           } else {
             const hexResult = hexAstar(dUnit.hq??0, dUnit.hr??0, ah.col, ah.row, 'light', fid);
             if (hexResult && hexResult.path.length > 1) {
@@ -1268,6 +1263,7 @@ function aiDefendResponse(fid) {
       u.fac === fid &&
       u._aiRole === 'defend' &&
       u._aiTarget === threat.cityId &&
+      !threat.currentDefenders.includes(u) && // 到达城旁后已经计入守军
       getUnitTroops(u) > 0
     );
     const allDefenders = [...threat.currentDefenders, ...incomingDefenders];
@@ -1301,14 +1297,16 @@ function aiDefendResponse(fid) {
 
     // 逐步分配直到预估胜率够
     const reinforcements = [];
+    let reliefWR = 0;
     for (const cand of candidates) {
       // 进攻部队：领土受入侵时更积极召回（★ v146: 3hex→5hex, WR 0.30→0.50）
       if (cand.isAttacking) {
         const isUrgent = threat.minDist <= 5;
         if (!isUrgent) continue;
+        // 原本无人守城时沿用刚算出的援军胜率，兵力不变时不额外抽样。
         const currentWR = allDefenders.length > 0
           ? fuzzyEstimateWinRate([...allDefenders, ...reinforcements.map(r => r.unit)], threat.enemyUnits, fid)
-          : 0;
+          : reliefWR;
         if (currentWR >= 0.50) continue; // 守方胜率尚可，不急于召回
       }
 
@@ -1320,8 +1318,8 @@ function aiDefendResponse(fid) {
 
       // 检查是否够了
       const testDef = [...allDefenders, ...reinforcements.map(r => r.unit)];
-      const testWR = fuzzyEstimateWinRate(testDef, threat.enemyUnits, fid);
-      if (testWR >= 0.55) break;
+      reliefWR = fuzzyEstimateWinRate(testDef, threat.enemyUnits, fid);
+      if (reliefWR >= 0.55) break;
 
       // 最多调4支部队回防一座城
       if (reinforcements.length >= 4) break;
@@ -1715,6 +1713,13 @@ function aiExecuteOrders(fid) {
         unit.hexPath = [];
         if (!unit._aiHaltTurn) unit._aiHaltTurn = G.turn;
       } else {
+        // 水上遇到城内守军时仍需先登陆。未找到落脚格，保留对峙计时。
+        if (isUnitOnWater(unit) && hexDist(unit.hq, unit.hr, targetCdef.q, targetCdef.r) === 1 &&
+            nearbyEnemies.some(eu => getUnitNodeId(eu) === targetId) &&
+            !nearbyEnemies.some(eu => unitsContact(unit, eu) && getUnitNodeId(eu) !== targetId)) {
+          _aiTrySiege(unit, targetId, fid);
+          return;
+        }
         // 鹰 → 清除等待标记
         delete unit._aiHaltTurn;
         delete unit._aiBlockedCount;
@@ -1723,7 +1728,7 @@ function aiExecuteOrders(fid) {
           unitsContact(unit, eu)
         );
         if (contactEnemy) {
-          aiInitiateBattle(unit);
+          aiInitiateBattle(unit, null, nearbyEnemies);
           return; // 战斗已发起，不再发行军命令
         }
         // v111: 鹰派但不贴脸（2-4格距离）→ 主动走向最近敌军
@@ -1796,6 +1801,17 @@ function aiExecuteOrders(fid) {
     u.status === 'halt'
   ).forEach(unit => {
     const targetId = unit._aiTarget;
+    // 有残余路径的停军会跳过上面的出发检查，恢复进攻前重新核实外交关系。
+    const targetCity = G.cities[targetId];
+    if (!targetCity || targetCity.fac === fid || !isHostile(fid, targetCity.fac)) {
+      unit._aiTarget = null;
+      unit._aiRole = 'idle';
+      unit.hexPath = [];
+      unit.movePath = [];
+      delete unit._aiHaltTurn;
+      delete unit._aiBlockedCount;
+      return;
+    }
     const targetCdef = CITY_MAP[targetId];
     if (!targetCdef) return;
     const dist = hexDist(unit.hq ?? 0, unit.hr ?? 0, targetCdef.q, targetCdef.r);
@@ -1805,14 +1821,16 @@ function aiExecuteOrders(fid) {
     }
     // ★ v100: 被敌军阻挡而halt（有残留hexPath）→ 检查是否与敌军相邻并发起攻击
     if (unit.hexPath && unit.hexPath.length > 0) {
-      const contactEnemy = G.units.find(eu =>
+      const fog = G.fog?.[fid];
+      const contacts = G.units.filter(eu =>
         eu.fac !== fid && isHostile(fid, eu.fac) &&
         getUnitTroops(eu) > 0 &&
-        eu.status !== 'ambush' && unitsContact(unit, eu)
+        eu.status !== 'ambush' && unitsContact(unit, eu) &&
+        (!fog || (fog[hkey(eu.hq, eu.hr)] ?? 0) >= FOG_VISIBLE)
       );
-      if (contactEnemy) {
+      if (contacts.length) {
         // ★ v101 Bug3修复：用collectBattleSides收集实际参战双方再评估胜率
-        const sides = collectBattleSides(unit);
+        const sides = collectBattleSides(unit, null, G.units, contacts);
         const personality = getAiPersonality(fid);
         if (sides) {
           const wr = fuzzyEstimateWinRate(sides.attackers, sides.defenders, fid);
@@ -1820,7 +1838,7 @@ function aiExecuteOrders(fid) {
           const haltTurns = unit._aiHaltTurn ? (G.turn - unit._aiHaltTurn) : 0;
           const effThreshold = personality.atkThreshold * (haltTurns >= 5 ? 0.70 : 1.0);
           if (wr >= effThreshold) {
-            aiInitiateBattle(unit);
+            aiInitiateBattle(unit, null, contacts);
             return;
           }
         }
@@ -1884,7 +1902,7 @@ function aiExecuteOrders(fid) {
       const wr = fuzzyEstimateWinRate(allDefenders, contactEnemies, fid);
       const personality = getAiPersonality(fid);
       if (wr >= personality.atkThreshold) {
-        aiInitiateBattle(unit);
+        aiInitiateBattle(unit, null, contactEnemies);
         return;
       }
     }
@@ -1892,6 +1910,8 @@ function aiExecuteOrders(fid) {
     const dist = hexDist(unit.hq ?? 0, unit.hr ?? 0, targetCdef.q, targetCdef.r);
     if (dist <= 1) {
       // ★ AI伏击/扎营：到达防守目标后评估姿态
+      // 在城旁就位不等于进城；防守姿态无法执行时，按实际所在格停留。
+      const stationaryStatus = G.cities[getUnitNodeId(unit)]?.fac === fid ? 'garrison' : 'halt';
       const aiFog = G.fog?.[fid];
       const nearbyThreats = G.units.filter(eu =>
         eu.fac !== fid && isHostile(fid, eu.fac) && getUnitTroops(eu) > 0 &&
@@ -1911,7 +1931,7 @@ function aiExecuteOrders(fid) {
           unit.status = 'ambush';
           unit.hexPath = [];
           unit.movePath = [];
-          log(`🌿 [AI-${fid}] ${gname}部 于${ah.terrain==='forest'?'林地':'丘陵'}设伏（防守${targetCity.name}）`, 'battle');
+          log(`🌿 [AI-${fid}] ${gname}部 于${AMBUSH_SITE_LABEL[ah.terrain] || ah.terrain}设伏（防守${targetCity.name}）`, 'battle');
         } else {
           // 需要先走到伏击点
           const hexResult = hexAstar(unit.hq??0, unit.hr??0, ah.col, ah.row, 'light', fid);
@@ -1921,8 +1941,8 @@ function aiExecuteOrders(fid) {
             unit.status = 'march';
             unit._aiAmbushTarget = { col: ah.col, row: ah.row }; // 到达后自动设伏
           } else {
-            // 寻路失败，fallback garrison
-            unit.status = 'garrison'; unit.hexPath = []; unit.movePath = [];
+            // 寻路失败，原地待命
+            unit.status = stationaryStatus; unit.hexPath = []; unit.movePath = [];
           }
         }
       } else if (posture === 'camp') {
@@ -1936,13 +1956,13 @@ function aiExecuteOrders(fid) {
           unit.hexPath = []; unit.movePath = [];
           log(`🏕 [AI-${fid}] ${gname}部 于${targetCity.name}旁立寨扎营（防守）`, 'battle');
         } else {
-          // 资源不够，fallback garrison
-          unit.status = 'garrison';
+          // 资源不够，原地待命
+          unit.status = stationaryStatus;
           unit.hexPath = []; unit.movePath = [];
         }
       } else {
         // halt 或 garrison
-        unit.status = 'garrison';
+        unit.status = stationaryStatus;
         unit.hexPath = []; unit.movePath = [];
       }
       // 保持defend角色直到aiDefendResponse的清理逻辑判断威胁消失
@@ -2034,11 +2054,28 @@ function _aiTrySiege(unit, targetId, fid) {
     }
   }
 
-  // v110: 检查2（重写）：围城完成后能否攻下？
-  // 用projectedDecay=1.0预估城防完全消除后的攻城胜率
-  const projectedWR = _aiEstimateSiegeWinRate(nearbyAllies, targetId, 1.0);
+  // 仍在水上时只下达普通的一步登陆命令。行动点和水陆切换由行军入口处理。
+  if (isUnitOnWater(unit)) {
+    const shore = hexNeighbors(unit.hq, unit.hr).find(({col, row}) =>
+      hexDist(col, row, targetCdef.q, targetCdef.r) === 1 && !HEX_CITY[hkey(col, row)] &&
+      !isWaterHex(col, row) && getHexMoveCost(col, row, getMainTroopType(unit), true) <= calcUnitAP(unit) &&
+      !G.units.some(other => other.hq === col && other.hr === row));
+    if (shore) {
+      unit.hexPath = [shore];
+      unit.movePath = [targetId];
+      unit.status = 'march';
+      delete unit._aiHaltTurn;
+    } else {
+      unit.status = 'halt';
+      if (!unit._aiHaltTurn) unit._aiHaltTurn = G.turn;
+    }
+    return;
+  }
+
+  // 预估城防完全消除后的胜率，只计已在陆地的部队。
+  const landAllies = nearbyAllies.filter(u => !isUnitOnWater(u));
+  const projectedWR = _aiEstimateSiegeWinRate(landAllies, targetId, 1.0);
   if (projectedWR < effectiveThreshold) {
-    // 即使围完城防也打不过 → halt等援军
     unit.status = 'halt';
     if (!unit._aiHaltTurn) unit._aiHaltTurn = G.turn;
     return;
@@ -2047,8 +2084,6 @@ function _aiTrySiege(unit, targetId, fid) {
   // 野战安全 + 围完打得过 → 进入siege状态
   delete unit._aiHaltTurn; // 清除对峙计时
   if (unit.status !== 'siege') {
-    // ★ v162fix: 水上部队不可围城
-    if(isUnitOnWater(unit)) return;
     unit.status = 'siege';
     unit.siegeTarget = targetId;
     unit._siegeTurnCount = 0;
@@ -2122,6 +2157,7 @@ function aiDefenderDecision(fid) {
 
 
     // 在能立即接敌的出口中，优先选择远离攻方中心的空格。
+    const sortieOrigins = recordSortieOrigins(defenders);
     const moved = [];
     if (!overwhelming) {
       const targets = attackers.filter(u => u.status !== 'ambush');
@@ -2146,7 +2182,7 @@ function aiDefenderDecision(fid) {
 
     // 没有可用出口时，仍可从城格迎击相邻敌军。
     const guard = defenders[0];
-    if (!aiInitiateBattle(guard)) {
+    if (!aiInitiateBattle(guard, null, null, sortieOrigins)) {
       for (const { u, ...position } of moved) Object.assign(u, position);
       return;
     }
@@ -2164,7 +2200,7 @@ function aiDoSiege(fid){
   const siegeUnits = G.units.filter(u =>
     u.fac === fid &&
     u.status === 'siege' &&
-    u.siegeTarget
+    u.siegeTarget && !isUnitOnWater(u)
   );
 
   const personality = getAiPersonality(fid);
@@ -2199,19 +2235,13 @@ function aiDoSiege(fid){
       return;
     }
 
+    if(!isSiegeAssaultParticipant(unit, fid, cityId)) return;
     // 已处理过此城 → 跳过（避免同城多次resolveSiegeBattle）
     if(processedCities.has(cityId)) return;
     processedCities.add(cityId);
 
-    // 收集攻方（siege + 附近己方halt部队，2格内）
-    const targetCdef = CITY_MAP[cityId];
-    const attackers = G.units.filter(u => {
-      if(u.fac !== fid) return false;
-      if(u.status === 'siege' && u.siegeTarget === cityId) return true;
-      if((u.status === 'halt' || u.status === 'garrison') && targetCdef &&
-         hexDist(u.hq??0, u.hr??0, targetCdef.q, targetCdef.r) <= 2) return true;
-      return false;
-    });
+    // 沿用玩家直接攻城、围城后攻城的参战条件。
+    const attackers = G.units.filter(u => isSiegeAssaultParticipant(u, fid, cityId));
     const defenders = G.units.filter(u => {
       if(u.fac !== city.fac) return false;
       return getUnitNodeId(u) === cityId;
@@ -2259,6 +2289,7 @@ function aiDoDisband(fid){
   const tinyUnits = G.units.filter(u => u.fac === fid && getUnitTroops(u) < 100 && getUnitTroops(u) > 0);
   if(tinyUnits.length) {
     tinyUnits.forEach(u => {
+      u.squads.forEach(sq => setRetainers(sq.genName, 0));
       const genNames = u.squads.map(sq=>sq.genName).join('、');
       log(`✂ [AI-${fid}] ${genNames}部残兵(${getUnitTroops(u)}人)就地遣散`, 'event');
     });
@@ -2328,6 +2359,7 @@ function aiDoDisband(fid){
         continue;
       }
     }
+    unit.squads.forEach(sq => setRetainers(sq.genName, 0));
     removedSet.add(unit);
     log(`✂ [AI-${fid}] 欠饷${fac._salaryDebtTurns}旬→裁军：${genNames}部(${getUnitTroops(unit)}兵)`, 'event');
   }
@@ -2381,7 +2413,7 @@ function aiDoExpand(fid){
       // ★ v136: 征兵惩罚大幅加重——质量×100，民心×120
       const rcRatio = expandAmt / atCity.pop;
       atCity.popQuality = calcRecruitPopQuality(atCity, rcRatio);
-      atCity.morale = Math.max(0, (atCity.morale||50) - rcRatio * 120);
+      atCity.morale = Math.max(0, (atCity.morale??50) - rcRatio * 120);
 
       // 等级加权（★ v121fix: 基于部队总兵力而非单分队）
       // ★ v116: 特色兵种扩编eliteLevel
@@ -2491,7 +2523,7 @@ function aiDoAddSquad(fid){
     // ★ v136: 征兵惩罚大幅加重——质量×100，民心×120
     const rcRatio = amt / atCity.pop;
     atCity.popQuality = calcRecruitPopQuality(atCity, rcRatio);
-    atCity.morale = Math.max(0, (atCity.morale||50) - rcRatio * 120);
+    atCity.morale = Math.max(0, (atCity.morale??50) - rcRatio * 120);
 
     // 等级加权（基于部队总兵力）
     const _eliteLv = TROOP_TYPES[bestType]?.eliteLevel || 0;
@@ -2592,7 +2624,14 @@ function aiDoRecruit(fid){
       if(!pool || !pool.length) continue;
       if(availableGens.length < 1) break;
       if(G.units.filter(u=>u.fac===fid).length >= MAX_FIELD_UNITS_ABS) break;
-      const readyPool = pool.map((e,i)=>({e,i})).filter(({e})=>!e.readyTurn || e.readyTurn <= G.turn);
+      const readyPool = pool.map((e,i)=>({e,i})).filter(({e})=>{
+        if(e.readyTurn && e.readyTurn > G.turn) return false;
+        const td = TROOP_TYPES[e.type];
+        if(!td?.elite) return true;
+        // 部曲和同种辅兵合为一个分队，满额时两者都留在屯田池。
+        const active = currentUnits.flatMap(u=>u.squads).filter(sq=>sq.type===e.type).length;
+        return active < (td.maxSquads || 3);
+      });
       if(!readyPool.length) continue;
       // AI: 先看有没有某武将的部曲条目，优先用那个武将
       const retainerEntries = readyPool.filter(({e})=>e.genName);
@@ -2704,13 +2743,15 @@ function aiDoRecruit(fid){
 
   // ── Step 4: 选兵种组合（适性×混编乘数 最优化）──
   // ★ v116: 动态兵种列表——含势力可用的特色兵种
+  const eliteRoom = new Map();
   const combatTypes = Object.entries(TROOP_TYPES)
     .filter(([tid, td]) => tid !== 'siege' && (!td.elite || td.homeCity === city.id))
     .filter(([tid, td]) => {
       if (!td.elite) return true;
       // 特色兵种上限检查（单势力maxSquads）
       const cur = G.units.filter(u => u.fac === fid).flatMap(u => u.squads).filter(sq => sq.type === tid).length;
-      return cur < (td.maxSquads || 3);
+      eliteRoom.set(tid, (td.maxSquads || 3) - cur);
+      return eliteRoom.get(tid) > 0;
     })
     .map(([tid]) => tid);
   const gradeScore = {'S':1.20,'A':1.10,'B':1.00,'C':0.88};
@@ -2723,14 +2764,21 @@ function aiDoRecruit(fid){
   };
 
   // 获取每将适性≥B的候选兵种（至少保留最高适性那个）
+  const roomFor = type => eliteRoom.get(type) ?? Infinity;
+  const gens = [mainGen, secondGen, thirdGen].filter(Boolean);
   const getCandidates = (gen) => {
     if(!gen) return ['light'];
     const scored = combatTypes.map(t=>({t, s:getAptMult(gen,t)})).sort((a,b)=>b.s-a.s);
     const candidates = scored.filter(x=>x.s>=1.0).map(x=>x.t);
+    // 只适合一种限额兵种时，同时保留最适合的普通兵种，避免因名额不足而整单失败。
+    if(candidates.length === 1 && roomFor(candidates[0]) < gens.length){
+      for(const {t} of scored){
+        if(!eliteRoom.has(t)){ candidates.push(t); break; }
+      }
+    }
     return candidates.length ? candidates : [scored[0].t];
   };
 
-  const gens = [mainGen, secondGen, thirdGen].filter(Boolean);
   const candidatesByGen = gens.map(getCandidates);
 
   let bestScore = -1, bestTypes = null;
@@ -2741,6 +2789,7 @@ function aiDoRecruit(fid){
       if(score > bestScore){ bestScore=score; bestTypes=[t0]; }
     } else if(gens.length === 2){
       for(const t1 of candidatesByGen[1]){
+        if(t0 === t1 && roomFor(t1) < 2) continue;
         const comboMult = getMixedComboMult([t0,t1]);
         const aptScore = getAptMult(gens[0],t0) * getAptMult(gens[1],t1);
         const score = aptScore * comboMult;
@@ -2748,7 +2797,9 @@ function aiDoRecruit(fid){
       }
     } else {
       for(const t1 of candidatesByGen[1]){
+        if(t0 === t1 && roomFor(t1) < 2) continue;
         for(const t2 of candidatesByGen[2]){
+          if(1 + Number(t0 === t2) + Number(t1 === t2) > roomFor(t2)) continue;
           const comboMult = getMixedComboMult([t0,t1,t2]);
           const aptScore = getAptMult(gens[0],t0) * getAptMult(gens[1],t1) * getAptMult(gens[2],t2);
           const score = aptScore * comboMult;
@@ -2779,7 +2830,7 @@ function aiDoRecruit(fid){
   // ★ v136: 征兵惩罚大幅加重——质量×100，民心×120（AI同等适用）
   const _aiRcRatio = totalNew / city.pop;
   city.popQuality = calcRecruitPopQuality(city, _aiRcRatio);
-  city.morale     = Math.max(0,  (city.morale||50)     - _aiRcRatio * 120);
+  city.morale     = Math.max(0,  (city.morale??50)     - _aiRcRatio * 120);
 
   // ★ v114: AI征兵——当旬立即集结第一批兵
   const aiMRate = getMusterRate(city.id);
@@ -3178,8 +3229,110 @@ function createUnit({fac, spawnCityId, squads}) {
 // ── MIL5 turn processor (v181 L10343-L11090) ──
 // ════════════════════════════════════════════════════════════════════
 
+function getMarchStepCost(unit, pos, troopType, fromWater, toWater, turnEnd){
+  const cost = getHexMoveCost(pos.col, pos.row, troopType, fromWater);
+  // SKILL_INLINE: guozhan_ap — 旬末邓艾裹毡，全地形AP消耗×0.85（水域除外）
+  if(turnEnd && unit.squads[0]?.genName === '邓艾' && !fromWater && !toWater && cost >= 1 && cost < 999){
+    return Math.max(1, Math.floor(cost * 0.85));
+  }
+  return cost;
+}
+
+function clearUnitMarchRoute(unit){
+  const cityId = getUnitNodeId(unit);
+  unit.hexPath = [];
+  unit.movePath = cityId ? [cityId] : [];
+  unit.status = G.cities[cityId]?.fac === unit.fac ? 'garrison' : 'halt';
+  delete unit._transitCity;
+  delete unit._marchTarget;
+}
+
+function invalidatePlayerMarch(unit, reason){
+  clearUnitMarchRoute(unit);
+  const message = `${unit.squads[0]?.genName || '?'}部${reason}，已取消行军`;
+  log(message, 'economy');
+  if(!_fastForward) showNotif(message, 'warn');
+}
+
+function getMarchTargetInvalidReason(unit, destination){
+  if(getHexMoveCost(destination.col, destination.row, getMainTroopType(unit)) >= 999){
+    return '目标地点已不可通行';
+  }
+  const target = unit._marchTarget;
+  if(!target || target.col !== destination.col || target.row !== destination.row) return null;
+  if(target.cityId){
+    const city = G.cities[target.cityId];
+    if(!city || HEX_CITY[hkey(target.col, target.row)] !== target.cityId || city.fac !== target.fac){
+      return '目标城市已变更';
+    }
+    if(target.relation !== null && getDiploStatus(unit.fac, city.fac) !== target.relation){
+      return '目标城市的外交关系已变更';
+    }
+  } else {
+    const enemy = G.units.find(u => u.id === target.unitId);
+    if(!enemy || getUnitTroops(enemy) <= 0 || enemy.hq !== target.col || enemy.hr !== target.row){
+      return '目标部队已失效';
+    }
+    if(enemy.fac !== target.fac || !isHostile(unit.fac, enemy.fac)) return '目标部队已非原敌对目标';
+  }
+  return null;
+}
+
+// 先找能在本旬抵达的落脚格，再进入连续被友军占据的格子。
+function getFriendlyPassageStop(unit, path, ap, troopType, turnEnd){
+  let fromWater = isUnitOnWater(unit);
+  const isPlayerUnit = unit.fac === G.playerFac;
+  const playerMarch = isPlayerUnit && !_fastForward;
+  for(const pos of path){
+    const toWater = isWaterHex(pos.col, pos.row);
+    const cost = getMarchStepCost(unit, pos, troopType, fromWater, toWater, turnEnd);
+    if(cost >= 999) return playerMarch ? 'unreachable' : 'blocked';
+    if(cost > ap) return 'wait';
+    const city = G.cities[HEX_CITY[hkey(pos.col, pos.row)]];
+    if(city && city.fac !== unit.fac && city.fac !== 'none') return 'blocked';
+    const occupants = G.units.filter(u => u !== unit && u.hq === pos.col && u.hr === pos.row);
+    const ownCity = city?.fac === unit.fac;
+    const visibleBlocker = occupants.some(u => u.fac !== unit.fac &&
+      (!isPlayerUnit || isUnitVisibleOnMap(u, G.fog?.[unit.fac])) &&
+      (!ownCity || (isHostile(unit.fac, u.fac) && (turnEnd || getUnitTroops(u) > 0))));
+    if(visibleBlocker) return 'blocked';
+    if(ownCity || !occupants.some(u => u.fac === unit.fac)) return null;
+    if(fromWater !== toWater) return 'wait';
+    ap -= cost;
+    fromWater = toWater;
+  }
+  return playerMarch ? 'wait' : 'blocked';
+}
+
+// 只有实际中断才退回连续穿越前的落脚点，不在预览中暴露隐蔽部队。
+// 已走步数、伏击位置和战损仍以接触时的实值结算。保留的路径须从落脚点接续。
+function finishFriendlyPassage(unit, entry) {
+  if (!entry || !G.units.includes(unit)) return;
+  unit.hq = entry.hq;
+  unit.hr = entry.hr;
+  if (unit.hexPath?.length) unit.hexPath = entry.path;
+  const node = getUnitNodeId(unit);
+  if (node && G.cities[node]?.fac === unit.fac) {
+    unit.status = 'garrison';
+    unit.movePath = [node];
+  } else {
+    unit.status = 'halt';
+  }
+}
+
 function processUnitMovement(){
+  const marchAmbushUnits = new Set();
   G.units.forEach(unit=>{
+    // 旬末驻城校正保留途经路线。仅接续上旬未中断的行军，受阻或改令不自动出城。
+    if(unit._transitCity){
+      const cityId = unit._transitCity;
+      delete unit._transitCity;
+      if(unit.status === 'garrison' && unit.hexPath?.length && !(unit.mobilizingTurns > 0) &&
+          getUnitNodeId(unit) === cityId && G.cities[cityId]?.fac === unit.fac &&
+          !G.units.some(other => other.status === 'siege' && other.siegeTarget === cityId && other.fac !== unit.fac)){
+        unit.status = 'march';
+      }
+    }
     // ★ v99: 玩家部队已通过即时移动消耗AP，跳过旬末统一移动
     // 但仍处理hexPath剩余路径（跨旬行军的续走部分由nextTurn重置AP后生效）
     if(unit.fac === G.playerFac && unit._apSpentThisTurn) return;
@@ -3196,19 +3349,25 @@ function processUnitMovement(){
     const _unitOnWater = isUnitOnWater(unit); // ★ v138: 记录本旬开始时水陆状态
     let ap = calcUnitAP(unit);
     unit._apRemaining = ap; // ★ v99: 追踪剩余AP（供撤退疲劳判定）
+    const playerMarch = unit.fac === G.playerFac && !_fastForward;
+    if(playerMarch){
+      const invalid = getMarchTargetInvalidReason(unit, unit.hexPath.at(-1));
+      if(invalid){ invalidatePlayerMarch(unit, invalid); return; }
+    }
 
+    let passage = null;
+    const stepsBefore = unit.hexPath.length;
     // 沿hexPath逐格前进
     while(ap > 0 && unit.hexPath.length > 0) {
       const next = unit.hexPath[0];
       const _curOnWater = isWaterHex(unit.hq, unit.hr);
       const _nextIsWater = isWaterHex(next.col, next.row);
-      const rawCost = getHexMoveCost(next.col, next.row, troopType, _curOnWater);
-      // SKILL_INLINE: guozhan_ap — 邓艾裹毡：主将邓艾时全地形AP消耗×0.85（水域除外）
-      const useDengAiBonus = unit.squads[0]?.genName === '邓艾' && !_curOnWater && !_nextIsWater;
-      const cost = useDengAiBonus && rawCost >= 1 && rawCost < 999
-        ? Math.max(1, Math.floor(rawCost * 0.85))
-        : rawCost;
-      if(cost >= 999) { unit.hexPath = []; break; } // 不可通行
+      const cost = getMarchStepCost(unit, next, troopType, _curOnWater, _nextIsWater, true);
+      if(cost >= 999) {
+        if(playerMarch) invalidatePlayerMarch(unit, '行军路线已不可通行');
+        else unit.hexPath = [];
+        break;
+      }
 
       const nextKey = hkey(next.col, next.row);
       const isCityHex = !!HEX_CITY[nextKey];
@@ -3220,7 +3379,7 @@ function processUnitMovement(){
         const destCity = G.cities[cityId];
         if(destCity && destCity.fac !== unit.fac && destCity.fac !== 'none' && isHostile(unit.fac, destCity.fac)) {
           // ★ v138: 水上部队不可围城
-          if(isUnitOnWater(unit)) { unit.status = 'halt'; unit.hexPath = []; return; }
+          if(isUnitOnWater(unit)) { unit.status = 'halt'; unit.hexPath = []; delete unit._marchTarget; return; }
           // 不进入城市hex，在当前位置围城
           if(unit.fac === G.playerFac) endUnitMuster(unit);
           unit.status = 'siege';
@@ -3228,13 +3387,14 @@ function processUnitMovement(){
           unit._siegeTurnCount = 0;
           unit.hexPath = [];
           unit.movePath = [cityId];
+          delete unit._marchTarget;
          
           const gname = unit.squads[0]?.genName||'?';
           log('🏰 '+gname+'部 兵临'+destCity.name+'城下，开始围城', 'battle');
 
           // ★ v86: 玩家部队到达敌城旁 → 弹窗选择直接攻城/围而不攻
           if(unit.fac === G.playerFac && !_fastForward){
-            _pendingSiegeArrival = { unitId: unit.id, cityId };
+            queueSiegeArrival(unit.id, cityId);
           }
           return;
         }
@@ -3242,6 +3402,7 @@ function processUnitMovement(){
         if(destCity && destCity.fac !== unit.fac && destCity.fac !== 'none') {
           unit.status = 'halt';
           unit.hexPath = [];
+          delete unit._marchTarget;
           const gname = unit.squads[0]?.genName||'?';
           log('⛺ '+gname+'部 抵达'+destCity.name+'城外（非己方领土，就地驻扎）', 'economy');
           return;
@@ -3261,6 +3422,7 @@ function processUnitMovement(){
         break;
       }
 
+      let crossingFriend = false;
       // ★ v103→v112: 堆叠检查——野外hex友军可穿越但不可停留；城市hex同势力可共存
       {
         const occupied = G.units.some(u =>
@@ -3278,24 +3440,20 @@ function processUnitMovement(){
               u.id !== unit.id && u.hq === next.col && u.hr === next.row && u.fac === unit.fac
             );
             if(isFriendly) {
-              // 友军占位：如果是路径终点→不能停→halt；如果还有后续路径→穿越
-              if(unit.hexPath.length <= 1) {
+              // AI 维持原有停军决策。玩家等候友军让出落脚格。
+              if(!playerMarch && unit.hexPath.length <= 1) {
                 // 最后一格被友军占→停在当前格
                 unit.hexPath = [];
                 unit.status = 'halt';
                 break;
               }
-              // ★ v114: 穿越前检查AP是否够走过这格到下一格——不够就别进去
-              const nextNext = unit.hexPath[1]; // 穿越后的下一格
-              if(nextNext) {
-                const nnCost = getHexMoveCost(nextNext.col, nextNext.row, troopType);
-                if(ap < cost + nnCost) {
-                  // AP不够穿越+走下一格→停在当前格等下旬
-                  unit.status = 'halt';
-                  break;
-                }
+              crossingFriend = true;
+              const stop = getFriendlyPassageStop(unit, unit.hexPath, ap, troopType, true);
+              if(stop){
+                if(stop === 'unreachable') invalidatePlayerMarch(unit, '行军路线已不可通行');
+                else if(stop !== 'wait' || !playerMarch) unit.status = 'halt';
+                break;
               }
-              // AP够→允许穿越（继续走，不break）
             } else {
               // 敌方/中立占位→堵住
               unit.hexPath = [];
@@ -3307,6 +3465,8 @@ function processUnitMovement(){
       }
 
       if(ap >= cost) {
+        if (!crossingFriend) passage = null;
+        else if (!passage) passage = {hq: unit.hq, hr: unit.hr, path: unit.hexPath.slice()};
         ap -= cost;
         unit._apRemaining = ap; // ★ v99: 同步剩余AP
         unit.hexPath.shift();
@@ -3319,6 +3479,19 @@ function processUnitMovement(){
         if(_curOnWater !== _nextIsWater) {
           ap = 0; unit._apRemaining = 0;
           // 不改status——保持march，hexPath保留，下旬继续
+        }
+
+        const ambusher = findMarchAmbusher(unit, marchAmbushUnits);
+        if(ambusher){
+          marchAmbushUnits.add(unit);
+          marchAmbushUnits.add(ambusher);
+          _aiBattleProcessedThisTurn.add(unit.id);
+          _aiBattleProcessedThisTurn.add(ambusher.id);
+          unit.status = 'halt';
+          const animation = triggerAmbush(ambusher, unit, passage);
+          finishFriendlyPassage(unit, passage);
+          if(animation && !_fastForward) _pendingBattleAnimations.push(animation);
+          return;
         }
 
         // 检查是否到达城市（己方）
@@ -3334,6 +3507,7 @@ function processUnitMovement(){
               unit._arrivedThisTurn = true;
               unit.hexPath = [];
               unit.movePath = [cityId];
+              delete unit._marchTarget;
              
               const gname = unit.squads[0]?.genName||'?';
               log('🗺 '+gname+'部 抵达'+(destCity?.name||cityId), 'economy');
@@ -3342,26 +3516,21 @@ function processUnitMovement(){
           }
         }
       } else {
-        // ★ v114: AP不足停下——检查是否停在友军hex上（穿越后卡住）
-        const stuckKey = hkey(unit.hq, unit.hr);
-        const stuckCityId = HEX_CITY[stuckKey];
-        const stuckCity = stuckCityId ? G.cities[stuckCityId] : null;
-        const isOwnCity = stuckCity && stuckCity.fac === unit.fac;
-        if (!isOwnCity) {
-          const stuckOnFriendly = G.units.some(u =>
-            u.id !== unit.id && u.hq === unit.hq && u.hr === unit.hr
-          );
-          if (stuckOnFriendly) {
-            // 停在友军hex上——这是穿越后AP不足的情况，halt等下旬继续
-            // 不回退（回退也可能重叠），但标记halt让下旬重新寻路
-            unit.status = 'halt';
-            unit.hexPath = [];
-          }
-        }
         break; // AP不足
       }
     }
 
+    finishFriendlyPassage(unit, passage);
+    const advanced = unit.hexPath.length < stepsBefore;
+    if(unit.status === 'march' && unit.hexPath.length && (playerMarch || advanced)){
+      const via = getUnitNodeId(unit);
+      if(via && G.cities[via]?.fac === unit.fac){
+        unit._transitCity = via;
+        // 原地等候的驻军没有抵达城市，不能按新到援军结算解围。
+        if(!advanced) unit.status = 'garrison';
+      }
+    }
+    if(!unit.hexPath.length || (unit.status !== 'march' && !unit._transitCity)) delete unit._marchTarget;
     // hexPath耗尽
     if(unit.hexPath.length <= 0) {
       // ★ AI伏击：到达伏击目标hex后自动设伏
@@ -3373,7 +3542,7 @@ function processUnitMovement(){
           delete unit._aiAmbushTarget;
           const gname = unit.squads[0]?.genName || '?';
           const terrain = getTerrainAt(at.col, at.row);
-          log(`🌿 [AI-${unit.fac}] ${gname}部 抵达伏击点（${terrain==='forest'?'林地':'丘陵'}），设伏`, 'battle');
+          log(`🌿 [AI-${unit.fac}] ${gname}部 抵达伏击点（${AMBUSH_SITE_LABEL[terrain] || terrain}），设伏`, 'battle');
           return;
         }
         delete unit._aiAmbushTarget; // 没到预定点，清除标记
@@ -3394,6 +3563,7 @@ function processUnitMovement(){
      
     }
   });
+  return marchAmbushUnits;
 }
 
 // ─── 围城衰减处理 ───
@@ -3425,7 +3595,7 @@ function processSiegeDecay(){
   // 找所有正在被围攻的城市
   const siegedCities = new Set();
   G.units.forEach(u => {
-    if(u.status === 'siege' && u.siegeTarget){
+    if(u.status === 'siege' && u.siegeTarget && !isUnitOnWater(u)){
       siegedCities.add(u.siegeTarget);
       u._siegeTurnCount = (u._siegeTurnCount || 0) + 1;
     }
@@ -3441,7 +3611,7 @@ function processSiegeDecay(){
     const maxTurns = SIEGE_MAX_TURNS[size] || 9;
 
     // 计算攻城部队兵力
-    const siegeUnits = G.units.filter(u => u.status === 'siege' && u.siegeTarget === city.id);
+    const siegeUnits = G.units.filter(u => u.status === 'siege' && u.siegeTarget === city.id && !isUnitOnWater(u));
     const defUnits = G.units.filter(u => {
       if(u.fac !== city.fac) return false;
       const nodeId = getUnitNodeId(u);
@@ -3682,10 +3852,11 @@ function applyUnitSupplyStatus(unit, supplied) {
   const turns = unit._noSupplyTurns;
   const gname = unit.squads[0]?.genName || '?';
 
+  const visible = isUnitVisibleOnMap(unit, G.fog?.[G.playerFac]);
   const _rations = getUnitRationTurns(unit);
   if (turns <= _rations) {
     // 存粮期，仅提示
-    if (turns === 1) log(`⚠ ${gname}部 补给断绝，开始消耗存粮（剩余${_rations - turns}旬）`, 'economy');
+    if (visible && turns === 1) log(`⚠ ${gname}部 补给断绝，开始消耗存粮（剩余${_rations - turns}旬）`, 'economy');
     return;
   }
 
@@ -3694,7 +3865,7 @@ function applyUnitSupplyStatus(unit, supplied) {
   if (penaltyTurns >= 4) {
     // 断粮惩罚满4旬（总断粮7旬）：全军饿死/溃散
     unit.squads.forEach(sq => { sq.troops = 0; });
-    log(`💀 ${gname}部 断粮第${turns}旬，全军饿殍溃散`, 'economy');
+    if (visible) log(`💀 ${gname}部 断粮第${turns}旬，全军饿殍溃散`, 'economy');
     return;
   }
 
@@ -3709,12 +3880,12 @@ function applyUnitSupplyStatus(unit, supplied) {
   // 逃兵：每旬maxTroops的10%
   let totalDeserted = 0;
   unit.squads.forEach(sq => {
-    const deserted = Math.ceil(sq.maxTroops * 0.10);
-    sq.troops = Math.max(0, sq.troops - deserted);
-    totalDeserted += deserted;
+    const before = sq.troops;
+    sq.troops = Math.max(0, before - Math.ceil(sq.maxTroops * 0.10));
+    totalDeserted += before - sq.troops;
   });
 
-  if (totalDeserted > 0) {
+  if (visible && totalDeserted > 0) {
     log(`🍚 ${gname}部 断粮第${turns}旬，士气-${moralePenalty}，逃散${totalDeserted}人`, 'economy');
   }
 }
@@ -3941,7 +4112,8 @@ function processMuster() {
       const prev = sq._mustered || 0;
       const added = Math.min(rate, sq._musterTarget - prev);
       sq._mustered = prev + added;
-      sq.troops = sq._mustered;
+      // 累计集结人数只决定批次进度。已到兵员的战损由补员结算。
+      sq.troops += added;
     });
 
     if (anyMustering && unit.fac === G.playerFac) {
@@ -3949,7 +4121,8 @@ function processMuster() {
       const allDone = unit.squads.every(sq => !sq._musterTarget || (sq._mustered || 0) >= sq._musterTarget);
       if (allDone) {
         const name = unit.squads[0]?.genName || '?';
-        log(`🔔 ${name}部集结完毕，满编可战`, 'event');
+        const full = unit.squads.every(sq => sq.troops >= sq.maxTroops);
+        log(`🔔 ${name}部集结完毕${full ? '，满编可战' : ''}`, 'event');
         showNotif(`${name}部集结完毕！`, 'info');
         // 清理所有集结标记
         unit.squads.forEach(sq => { sq._musterTarget = null; sq._mustered = null; });
@@ -4246,6 +4419,7 @@ function aiDecideFireAttack(attackers, defenders, terrain, fid){
  * victimUnits: 撞入的一方（受害方，单支部队，1v1）
  * 返回 ambushReport 对象
  */
+const AMBUSH_SITE_LABEL = { mountain: '山地', forest: '林地', hill: '丘陵' };
 const AMBUSH_BASE_CHANCE={mountain:0.65,forest:0.55,hill:0.40,plain:0.15,road:0.15,water:0.05,river:0.10,impassable:0,deep_water:0,coastal_water:0};
 
 function applyBattleLoss(units, rate, rand, multiplier = 1, limit = Infinity){
@@ -4570,6 +4744,11 @@ function calcRaidChance(attackers, defenders){
   return chance;
 }
 
+function getRaidMoralePenalty(defenders) {
+  const leader = defenders[0]?.squads[0]?.genName;
+  return GEN_TAGS[leader]?.temperament === 'steady' ? 25 : 30;
+}
+
 function getCampDefenseEffects(attackers) {
   const fireCamp = attackers.some(u => u.squads.some(sq => sq.genName === '陆逊'));
   return fireCamp ? { defenseMultiplier: 1, moralePenalty: 5 } : { defenseMultiplier: 1.10, moralePenalty: 0 };
@@ -4579,15 +4758,24 @@ function getCampDefenseEffects(attackers) {
  * 营寨战结算
  * mode: 'assault'（强攻）| 'raid'（劫营夜袭）
  * 强攻：守方战力×1.10，走完整野战流程
- * 劫营：成功→守方士气-30、战力加成失效，攻方先手×1.10；失败→攻方士气-20、战力×0.80，强制撤退
+ * 劫营：成功→守方士气-30（沉稳主将-25）、战力加成失效，攻方先手×1.10；失败→攻方士气-20、战力×0.80，强制撤退
  */
-function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack){
+function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack, sortieOrigins){
   const atkFac = attackers[0].fac;
   const defFac = defenders[0].fac;
   const atkNames = attackers.map(u=>u.squads[0]?.genName+'部').join('、');
   const defNames = defenders.map(u=>u.squads[0]?.genName+'部').join('、');
 
   const camps = new Map(defenders.filter(u => u.status === 'camp').map(u => [u, { q: u.hq, r: u.hr }]));
+  // 战报单列追击损失。只读撤退前后的兵数，保留被追歼的部队引用，不重复抽取损失。
+  function campRetreat(units, chasers, advance) {
+    if (!units.length) return 0;
+    const troops = () => units.reduce((n,u) => n + getUnitTroops(u), 0);
+    const before = troops();
+    doRetreat(units, chasers, 'partial', { advance, sortieOrigins });
+    return before - troops();
+  }
+
   function settleWinner(unit) {
     if (unit.fac === G.playerFac) return;
     const node = getUnitNodeId(unit);
@@ -4620,12 +4808,9 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
     const raidSuccess = raidRoll < raidChance;
 
     if(raidSuccess){
-      // 劫营成功：守方士气-30（每squad），攻方先手加成×1.10
-      // TEMPERAMENT: steady(守方主将) → 士气惩罚-5
-      const _raidDefTemper = (GEN_TAGS[defenders[0]?.squads[0]?.genName]||{}).temperament;
-      const _raidMoralePen = _raidDefTemper === 'steady' ? 25 : 30;
+      const raidMoralePenalty = getRaidMoralePenalty(defenders);
       defenders.forEach(u => u.squads.forEach(sq => {
-        sq.morale = Math.max(10, sq.morale - _raidMoralePen);
+        sq.morale = Math.max(10, sq.morale - raidMoralePenalty);
       }));
       const campTerrain1 = attackers[0] ? getTerrainAt(attackers[0].hq||0, attackers[0].hr||0) : 'plain';
       const raidBonus = 1.10;
@@ -4640,7 +4825,8 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
         if(G.selUnitId===u.id) G.selUnitId=null;
       });
       const survivors = losers.filter(u=>u.squads.some(sq=>sq.troops>0));
-      if(survivors.length > 0) doRetreat(survivors, winners, 'partial'); // ★ v101: 传chasers
+      // 守住营寨时仍结算追击损失，守军不离营。
+      const pursuitLost = campRetreat(survivors, winners, battleReport.atkWins);
       winners.forEach(settleWinner);
       // 攻方胜利则营寨被摧毁
       if(battleReport.atkWins){
@@ -4654,14 +4840,12 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
       }
 
       // 小传
-      const winSide = battleReport.atkWins ? attackers : defenders;
-      const loseSide = battleReport.atkWins ? defenders : attackers;
-      winSide.forEach(u=>u.squads.forEach(sq=>{
+      attackers.forEach(u=>u.squads.forEach(sq=>{
         addGenChronicle(sq.genName, battleReport.atkWins
           ? '趁夜劫营，奇袭得手，破营歼敌，威震三军。'
           : '劫营得手，然守方殊死抵抗，终以落败，铩羽而归。');
       }));
-      loseSide.forEach(u=>u.squads.forEach(sq=>{
+      defenders.forEach(u=>u.squads.forEach(sq=>{
         addGenChronicle(sq.genName, battleReport.atkWins
           ? '营寨遭夜袭，士卒惊溃，营寨被破，损兵折将。'
           : '营寨遭夜袭，士卒奋力死战，终将敌军击退，保全营垒。');
@@ -4669,7 +4853,8 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
 
       clearFireDebuff(defenders);
       return {
-        type: 'camp', mode: 'raid', raidSuccess: true, raidBonus,
+        type: 'camp', mode: 'raid', raidSuccess: true, raidBonus, raidMoralePenalty,
+        captureReports: battleReport.captureReports, deathReports: battleReport.deathReports,
         raidChancePct: Math.round(raidChance * 100),
         atkFac, defFac, atkNames, defNames, node: nodeLabel,
         atkWins: battleReport.atkWins,
@@ -4677,7 +4862,7 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
         atkLost: battleReport.atkLost, defLost: battleReport.defLost,
         cpRatio: battleReport.cpRatio, annihilated: battleReport.annihilated,
         passiveDuel: battleReport.passiveDuel || null,
-        pursued: battleReport.pursued || false,
+        pursued: pursuitLost > 0, pursuitLost,
         fireResult: fireResult || null,
         skillLogs: battleReport.skillLogs || null,
         // ★ v149fix B01: 参战部队ID
@@ -4690,7 +4875,7 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
       attackers.forEach(u => u.squads.forEach(sq => {
         sq.morale = Math.max(10, sq.morale - 20);
       }));
-      doRetreat(attackers, defenders, 'partial'); // ★ v101: 传chasers
+      const pursuitLost = campRetreat(attackers, defenders, false);
 
       // 小传
       attackers.forEach(u=>u.squads.forEach(sq=>{
@@ -4703,6 +4888,7 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
       clearFireDebuff(defenders);
       return {
         type: 'camp', mode: 'raid', raidSuccess: false,
+        pursued: pursuitLost > 0, pursuitLost,
         raidChancePct: Math.round(raidChance * 100),
         atkFac, defFac, atkNames, defNames, node: nodeLabel,
         atkWins: false,
@@ -4737,7 +4923,7 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
       if(G.selUnitId===u.id) G.selUnitId=null;
     });
     const survivors = losers.filter(u=>u.squads.some(sq=>sq.troops>0));
-    if(survivors.length > 0) doRetreat(survivors, winners, 'partial'); // ★ v101: 传chasers
+    const pursuitLost = campRetreat(survivors, winners, battleReport.atkWins);
     winners.forEach(settleWinner);
     // 攻方胜利则营寨被摧毁
     if(battleReport.atkWins){
@@ -4767,6 +4953,7 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
 
     return {
       type: 'camp', mode: 'assault', campEffects,
+      captureReports: battleReport.captureReports, deathReports: battleReport.deathReports,
       atkFac, defFac, atkNames, defNames, node: nodeLabel,
       atkWins: battleReport.atkWins,
       atkTroops: battleReport.atkTroops, defTroops: battleReport.defTroops,
@@ -4775,7 +4962,7 @@ function resolveCampBattle(attackers, defenders, mode, nodeLabel, useFireAttack)
       passiveDuel: battleReport.passiveDuel || null,
       activeDuel: battleReport.activeDuel || null,
       fireResult: fireResult || null,
-      pursued: battleReport.pursued || false,
+      pursued: pursuitLost > 0, pursuitLost,
       skillLogs: battleReport.skillLogs || null,
       // ★ v149fix B01: 参战部队ID
       _atkUnitIds: attackers.map(u => u.id).filter(Boolean),
@@ -5133,7 +5320,7 @@ function resolveBattle(attackers, defenders, terrain, { attackMultiplier = 1, si
 
   const atkRollFinal = (atkATK_val / Math.max(1, defDEF_val)) * passiveCPMult.atk * rand(0.50,1.50);
   const defRollFinal = (defATK_val / Math.max(1, atkDEF_val)) * passiveCPMult.def * rand(0.50,1.50);
-  const atkWins = atkRollFinal >= defRollFinal;
+  const atkWins = !G.factions[attackers[0]?.fac]?._eliminated && atkRollFinal >= defRollFinal;
   const cpRatio = atkWins ? atkRollFinal/Math.max(1,defRollFinal) : defRollFinal/Math.max(1,atkRollFinal);
 
   function calcLossRates(winnerATK, winnerDEF, loserATK, loserDEF){
@@ -5342,8 +5529,8 @@ function resolveNavalBattle(attackers, defenders, useFireAttack) {
  * 估算sideA vs sideB的胜率（0~1，>0.5=sideA优势）
  * 复用战斗结算的ATK/DEF公式，不含随机roll
  */
-function estimateWinRate(sideA, sideB) {
-  const ter = getTerrainAt(sideA[0]?.hq||0, sideA[0]?.hr||0) || 'plain';
+function estimateWinRate(sideA, sideB, lead = sideA[0]) {
+  const ter = getTerrainAt(lead?.hq||0, lead?.hr||0) || 'plain';
   const atkA = sideA.reduce((s,u)=>s+calcUnitATK(u, sideB, ter), 0);
   const defA = sideA.reduce((s,u)=>s+calcUnitDEF(u, ter), 0);
   const atkB = sideB.reduce((s,u)=>s+calcUnitATK(u, sideA, ter), 0);
@@ -5367,8 +5554,8 @@ function estimateWinRate(sideA, sideB) {
  * 在精确estimateWinRate结果上按己方最高INT武将加噪声
  * INT阈值沿用v95统一规则：90+→±10%, 75-89→±20%, 60-74→±30%, <60→±40%
  */
-function fuzzyEstimateWinRate(sideA, sideB, fid) {
-  const trueWR = estimateWinRate(sideA, sideB);
+function fuzzyEstimateWinRate(sideA, sideB, fid, lead = sideA[0]) {
+  const trueWR = estimateWinRate(sideA, sideB, lead);
   let maxInt = 0;
   sideA.forEach(u => (u.squads || []).forEach(sq => {
     const g = GEN_MAP[sq.genName];
@@ -5392,7 +5579,7 @@ function fuzzyEstimateWinRate(sideA, sideB, fid) {
  * partial = 部分脱离（退1格，追击损失）
  * failed = 脱离失败（强制交战，士气debuff）
  */
-function calcRetreatResult(fleeSide, chaseSide){
+function calcRetreatResult(fleeSide, chaseSide, lead = fleeSide[0]){
   // 叛军永不撤退
   if(fleeSide.some(u => u.fac === 'rebel')) return {canRetreat:false, retreatResult:null};
   // 本旬已撤退过 → 不可再撤
@@ -5402,11 +5589,12 @@ function calcRetreatResult(fleeSide, chaseSide){
   // SKILL_INLINE: rende_retreat — 刘备仁德：撤退阈值放宽至50%
   const _hasLiuBei = fleeSide.some(u => u.squads.some(sq => sq.genName === '刘备'));
   const _retreatThreshold = _hasLiuBei ? 0.50 : 0.35;
-  const winRate = estimateWinRate(fleeSide, chaseSide);
+  const winRate = estimateWinRate(fleeSide, chaseSide, lead);
   if(winRate >= _retreatThreshold) return {canRetreat:false, retreatResult:null};
 
   // 机动力对比
-  const battleTerrain = getTerrainAt(fleeSide[0]?.hq ?? 0, fleeSide[0]?.hr ?? 0);
+  // 撤退方有明确接战部队时，不能用排在前面的援军所在地形。
+  const battleTerrain = getTerrainAt(lead?.hq ?? 0, lead?.hr ?? 0);
   const restrictedTerrain = battleTerrain === 'mountain' || battleTerrain === 'swamp' ||
     battleTerrain === 'water' || battleTerrain === 'river' || battleTerrain === 'deep_water' || battleTerrain === 'coastal_water';
 
@@ -5439,6 +5627,7 @@ function calcRetreatResult(fleeSide, chaseSide){
   if(roll < pFull)                retreatResult = 'full';
   else if(roll < pFull + pPartial) retreatResult = 'partial';
   else                             retreatResult = 'failed';
+  if(retreatResult !== 'failed' && !planRetreats(fleeSide, chaseSide, retreatResult)) retreatResult = 'failed';
 
   return { canRetreat: retreatResult !== 'failed', retreatResult };
 }
@@ -5487,13 +5676,70 @@ function calcPursuitLoss(fleeSide, chaseSide){
   return loss;
 }
 
+function isHostileRetreatCity(fac, city, enemies){
+  const owner = city?.fac;
+  return owner && owner !== fac && owner !== 'none' &&
+    (isHostile(fac, owner) || enemies.some(u => u.fac === owner));
+}
+
+function findRetreatDestination(u, chasers, retreatResult, destinations, breakout = u._breakoutRetreat){
+  const enemyCenter = chasers.length ? {
+    col: Math.round(chasers.reduce((s,e) => s+(e.hq||0), 0) / chasers.length),
+    row: Math.round(chasers.reduce((s,e) => s+(e.hr||0), 0) / chasers.length)
+  } : null;
+  const fullAP = u._apRemaining === undefined ? 0 : calcUnitAP(u);
+  const bonusSteps = fullAP > 0 ? Math.floor(u._apRemaining / fullAP * 2) : 0;
+  const steps = retreatResult === 'full' ? 2 + bonusSteps : 1 + Math.floor(bonusSteps / 2);
+  let destination = null;
+  for(let step = 0; step < steps; step++){
+    const col = destination?.col ?? u.hq, row = destination?.row ?? u.hr;
+    const onWater = isWaterHex(col, row);
+    let best = null, bestDist = -1, fallback = null, fallbackDist = -1;
+    for(const nb of hexNeighbors(col, row)){
+      // 下一步无路时停在已经抵达的安全格。
+      if(nb.col === u.hq && nb.row === u.hr) continue;
+      const key = hkey(nb.col, nb.row), terrain = HEX_TERRAIN[key];
+      if(terrain === 'impassable' || terrain === 'deep_water' || terrain === 'coastal_water') continue;
+      const city = G.cities[HEX_CITY[key]];
+      if(isHostileRetreatCity(u.fac, city, chasers)) continue;
+      if(G.units.some(other => {
+        if(other.id === u.id) return false;
+        const planned = destinations?.get(other);
+        if((planned?.col ?? other.hq) !== nb.col || (planned?.row ?? other.hr) !== nb.row) return false;
+        if(!breakout && city?.fac !== u.fac) return true;
+        return other.fac !== u.fac && (chasers.includes(other) || isHostile(u.fac, other.fac));
+      })) continue;
+      const dist = enemyCenter ? hexDist(nb.col, nb.row, enemyCenter.col, enemyCenter.row) : 0;
+      if(onWater === WATER_TERRAINS.has(terrain)){
+        if(dist > bestDist){ best = nb; bestDist = dist; }
+      } else if(dist > fallbackDist){
+        fallback = nb; fallbackDist = dist;
+      }
+    }
+    if(!best) return fallback || destination;
+    destination = best;
+  }
+  return destination;
+}
+
+// 战前全队必须有退路。按结算顺序预留落点，避免两队争用同一野外格。
+function planRetreats(units, chasers, result, breakout){
+  const destinations = new Map();
+  for(const u of units){
+    const destination = findRetreatDestination(u, chasers, result, destinations, breakout);
+    if(!destination) return null;
+    destinations.set(u, destination);
+  }
+  return destinations;
+}
+
 /**
  * 撤退执行（重写）
  * @param {Array} units - 撤退方部队
  * @param {Array} chasers - 追击方部队（用于方向计算和追击）
  * @param {string} retreatResult - 'full'|'partial'|'failed'
  */
-function doRetreat(units, chasers, retreatResult){
+function doRetreat(units, chasers, retreatResult, { advance = true, destinations, sortieOrigins } = {}){
   // 兼容旧调用（无chasers参数时按旧逻辑处理）
   if(!chasers || !retreatResult){
     retreatResult = retreatResult || 'partial';
@@ -5513,89 +5759,10 @@ function doRetreat(units, chasers, retreatResult){
       return;
     }
 
-    // 计算撤退方向：远离追击方
-    const enemyCenter = chasers.length ? {
-      col: Math.round(chasers.reduce((s,e) => s+(e.hq||0), 0) / chasers.length),
-      row: Math.round(chasers.reduce((s,e) => s+(e.hr||0), 0) / chasers.length)
-    } : null;
-
-    // ★ v99: 撤退距离受AP余量影响——体力充沛跑得更远
-    let bonusSteps = 0;
-    if(u._apRemaining !== undefined){
-      const fullAP = calcUnitAP(u);
-      const freshness = fullAP > 0 ? u._apRemaining / fullAP : 0;
-      bonusSteps = Math.floor(freshness * 2);
-    }
-    const baseSteps = retreatResult === 'full' ? 2 : 1;
-    const steps = baseSteps + (retreatResult === 'full' ? bonusSteps : Math.floor(bonusSteps / 2));
-    for(let step = 0; step < steps; step++){
-      const nbs = hexNeighbors(u.hq, u.hr);
-      const _retOnWater = isWaterHex(u.hq, u.hr); // ★ v138: 每步判断
-      let bestNb = null, bestDist = -1;
-      let landFallback = null, landFallbackDist = -1; // ★ v138: 水上退无路时上岸fallback
-      for(const nb of nbs){
-        const t = HEX_TERRAIN[hkey(nb.col, nb.row)];
-        if(t === 'impassable' || t === 'deep_water' || t === 'coastal_water') continue;
-        // ★ v102: 排斥所有部队（不只是敌军），防止撤退堆叠
-        // ★ v162fix: 突围撤退豁免堆叠检测（拼死冲出）
-        const nbCityId = HEX_CITY[hkey(nb.col, nb.row)];
-        const isOwnCity = nbCityId && G.cities[nbCityId] && G.cities[nbCityId].fac === u.fac;
-        if(!u._breakoutRetreat && !isOwnCity && G.units.some(ou => ou.id !== u.id && ou.hq === nb.col && ou.hr === nb.row)) continue;
-        const dist = enemyCenter ? hexDist(nb.col, nb.row, enemyCenter.col, enemyCenter.row) : 0;
-        const nbIsWater = WATER_TERRAINS.has(t);
-        if(_retOnWater) {
-          // 水上撤退：优先走水路
-          if(nbIsWater) { if(dist > bestDist){ bestDist = dist; bestNb = nb; } }
-          else { if(dist > landFallbackDist){ landFallbackDist = dist; landFallback = nb; } }
-        } else if(u._breakoutRetreat) {
-          // ★ v162fix: 突围撤退——陆地优先，水路也可接受
-          if(!nbIsWater) { if(dist > bestDist){ bestDist = dist; bestNb = nb; } }
-          else { if(dist > landFallbackDist){ landFallbackDist = dist; landFallback = nb; } }
-        } else {
-          // 陆上撤退：不走水路
-          if(!nbIsWater && dist > bestDist){ bestDist = dist; bestNb = nb; }
-        }
-      }
-      if(bestNb){
-        u.hq = bestNb.col; u.hr = bestNb.row;
-      } else if((_retOnWater || u._breakoutRetreat) && landFallback) {
-        // ★ v138: 水上退无路→上岸 / v162fix: 突围陆地退无路→入水
-        u.hq = landFallback.col; u.hr = landFallback.row;
-        break;
-      } else if(!_retOnWater) {
-        // ★ v146: 陆上退无路（周围全是水域/部队）→ 尝试任意可通行邻居（含水路）作为最终退路
-        let anyFallback = null, anyFallbackDist = -1;
-        for(const nb of nbs){
-          const t = HEX_TERRAIN[hkey(nb.col, nb.row)];
-          if(t === 'impassable' || t === 'deep_water' || t === 'coastal_water') continue;
-          const nbCityId = HEX_CITY[hkey(nb.col, nb.row)];
-          const isOwnCity = nbCityId && G.cities[nbCityId] && G.cities[nbCityId].fac === u.fac;
-          if(!isOwnCity && G.units.some(ou => ou.id !== u.id && ou.hq === nb.col && ou.hr === nb.row)) continue;
-          // 排除敌城hex（不能退回敌城里）
-          if(nbCityId && G.cities[nbCityId] && G.cities[nbCityId].fac !== u.fac && isHostile(u.fac, G.cities[nbCityId].fac)) continue;
-          const dist = enemyCenter ? hexDist(nb.col, nb.row, enemyCenter.col, enemyCenter.row) : 0;
-          if(dist > anyFallbackDist){ anyFallbackDist = dist; anyFallback = nb; }
-        }
-        if(anyFallback){
-          u.hq = anyFallback.col; u.hr = anyFallback.row;
-          break; // 紧急退路，停止继续移动
-        } else if(u._breakoutRetreat) {
-          // ★ v162fix: 突围最终退路——忽略堆叠限制，允许水路，只排除impassable和敌城
-          let lastResort = null, lastResortDist = -1;
-          for(const nb of nbs){
-            const t = HEX_TERRAIN[hkey(nb.col, nb.row)];
-            if(t === 'impassable' || t === 'deep_water' || t === 'coastal_water') continue;
-            const nbCityId2 = HEX_CITY[hkey(nb.col, nb.row)];
-            if(nbCityId2 && G.cities[nbCityId2] && G.cities[nbCityId2].fac !== u.fac && isHostile(u.fac, G.cities[nbCityId2].fac)) continue;
-            const dist = enemyCenter ? hexDist(nb.col, nb.row, enemyCenter.col, enemyCenter.row) : 0;
-            if(dist > lastResortDist){ lastResortDist = dist; lastResort = nb; }
-          }
-          if(lastResort){
-            u.hq = lastResort.col; u.hr = lastResort.row;
-            break;
-          } else break;
-        } else break; // 真的无路可退
-      } else break; // 无路可退
+    const destination = destinations ? destinations.get(u) : findRetreatDestination(u, chasers, retreatResult);
+    if(destination){
+      u.hq = destination.col;
+      u.hr = destination.row;
     }
 
     // 追击损失（部分脱离）
@@ -5618,10 +5785,16 @@ function doRetreat(units, chasers, retreatResult){
       u.squads.forEach(sq => { sq.morale = Math.max(10, (sq.morale||80) - 8); });
       const genName = u.squads[0]?.genName || '?';
       log(`🏃 ${genName}部撤退被追击，损失${loss}人`, 'battle');
+      // 追击至少损失一人，可能消灭战斗结算时仍有兵的部队。
+      if(totalTroops > 0 && loss === totalTroops){
+        G.units = G.units.filter(x => x.id !== u.id);
+        if(G.selUnitId === u.id) G.selUnitId = null;
+        log(`💀 ${genName}部追击中全军覆没`, 'battle');
+      }
     }
 
     // 记录第一个撤退者的原位置（供胜方前进用）
-    if(!_retreatOrigPos) _retreatOrigPos = { col: origCol, row: origRow };
+    if(!_retreatOrigPos && (destination || getUnitTroops(u) <= 0)) _retreatOrigPos = { col: origCol, row: origRow };
 
     u.hexPath = [];
     u.movePath = [];
@@ -5629,22 +5802,53 @@ function doRetreat(units, chasers, retreatResult){
     u._retreatedThisTurn = true; // 本旬已撤退，不可再撤
   });
 
+  // 沿用野战路线结算追击损失，再让仍有兵的出城部队归城。
+  if(sortieOrigins && retreatResult !== 'failed') returnSortieUnits(units, sortieOrigins);
+
   // ★ v102: 胜方前进到败方原位置（移到forEach外，只执行一次，加堆叠检查）
-  if(_retreatOrigPos && chasers.length > 0 && (retreatResult === 'full' || retreatResult === 'partial')){
+  if(advance && _retreatOrigPos && chasers.length > 0 && (retreatResult === 'full' || retreatResult === 'partial')){
     const chaser = chasers[0];
     const oc = _retreatOrigPos.col, or = _retreatOrigPos.row;
-    if(chaser && (chaser.hq !== oc || chaser.hr !== or)){
+    // 双方首队可能分别是不同方向的援军，不能跨格占领败军原位。
+    if(chaser && hexDist(chaser.hq, chaser.hr, oc, or) === 1){
       const origKey = hkey(oc, or);
       const origTerrain = HEX_TERRAIN[origKey];
       if(origTerrain && origTerrain !== 'impassable' && origTerrain !== 'deep_water' && origTerrain !== 'coastal_water'){
         const origCityId = HEX_CITY[origKey];
         const origCity = origCityId ? G.cities[origCityId] : null;
-        const isHostileCity = origCity && origCity.fac !== chaser.fac && origCity.fac !== 'none' && isHostile(chaser.fac, origCity.fac);
         // 堆叠检查：目标hex不能有其他部队（己方城市hex除外）
         const isOwnCity = origCity && origCity.fac === chaser.fac;
         const hasUnit = G.units.some(ou => ou.id !== chaser.id && ou.hq === oc && ou.hr === or);
-        if(!isHostileCity && (!hasUnit || isOwnCity)){
+        if(!isHostileRetreatCity(chaser.fac, origCity, units) && (!hasUnit || isOwnCity)){
           chaser.hq = oc; chaser.hr = or;
+          // 野战追击仍在原城陆地邻格才可继续围城，不能隔格削减城防。
+          // 破城突围过程中，攻方已进目标城，留给攻城结算统一入城和清 AP。
+          if(chaser.status === 'siege' && !(isOwnCity && origCityId === chaser.siegeTarget)){
+            const target = CITY_MAP[chaser.siegeTarget];
+            if(!target || hexDist(oc, or, target.q, target.r) !== 1 || isUnitOnWater(chaser)){
+              chaser.status = isOwnCity ? 'garrison' : 'halt';
+              clearSiegeProgress(chaser);
+              chaser.movePath = isOwnCity ? [origCityId] : [];
+              chaser.hexPath = [];
+            }
+          }
+          // 追击可能把行军者带离原路线，不能从新位置直接跳到旧的第一格。
+          const next = chaser.hexPath?.[0];
+          if(next && hexDist(oc, or, next.col, next.row) !== 1){
+            const end = chaser.hexPath[chaser.hexPath.length - 1];
+            const route = chaser.status === 'march' &&
+              hexAstar(oc, or, end.col, end.row, getMainTroopType(chaser), chaser.fac);
+            chaser.hexPath = route ? route.path.slice(1) : [];
+            if(!chaser.hexPath.length){
+              chaser.movePath = isOwnCity ? [origCityId] : [];
+              if(chaser.status === 'march') chaser.status = isOwnCity ? 'garrison' : 'halt';
+            }
+          }
+          // 野战追击离城后不能继续享有驻城状态；坚守胜利不进入此前进分支。
+          if(chaser.status === 'garrison' && !isOwnCity){
+            chaser.status = 'halt';
+            if(!chaser.hexPath?.length) chaser.movePath = [];
+          }
         }
       }
     }
@@ -5684,35 +5888,36 @@ let _pendingBattleAnimations = [];
 function autoResolvePendingBattle(conf){
   if(!conf || !refreshBattleConfirm(conf)) return;
   const { playerSide, enemySide, nodeLabel, campBattle, campRole,
-          siegeBattle, siegeCity, siegeInterdict } = conf;
+          siegeBattle, siegeCity, siegeInterdict, sortieOrigins } = conf;
   _duelChallenger = null;
 
   if(conf.ambushBattle){
     // 伏击战：快进时不使用火攻（避免资源消耗）
-    const r = resolveAmbush(playerSide, enemySide, conf.ambushTerrain, false);
-    r.node = nodeLabel; _battleReports.push(r);
+    const restorePosition = placeAmbushVictimAtContact(conf);
+    try {
+      const r = resolveAmbush(playerSide, enemySide, conf.ambushTerrain, false);
+      r.node = nodeLabel; _battleReports.push(r);
+    } finally {
+      restorePosition();
+    }
   } else if(siegeBattle && siegeCity){
     // 快进处理确认前，城池可能已易主，排队的攻方也可能已败退。
     if(siegeCity.fac !== conf.siegeDefFac) return;
     const playerWasAttacker = conf.playerIsAttacker !== false;
-    const queuedAttackers = playerWasAttacker ? playerSide : enemySide;
-    const attackers = queuedAttackers.filter(u =>
-      G.units.includes(u) && getUnitTroops(u) > 0 && !u._retreatedThisTurn
-    );
-    if(!attackers.length) return;
+    const attackers = playerWasAttacker ? playerSide : enemySide;
     const defenders = playerWasAttacker ? enemySide : playerSide;
     const r = resolveSiegeBattle(attackers, defenders, siegeCity, nodeLabel);
     if(r){ r.playerWasAttacker = playerWasAttacker; _battleReports.push(r); }
   } else if(campBattle && campRole==='attacker'){
     // 营寨战：直接强攻（快进时不劫营，规避概率波动）
-    const r = resolveCampBattle(playerSide, enemySide, 'assault', nodeLabel);
+    const r = resolveCampBattle(playerSide, enemySide, 'assault', nodeLabel, false, sortieOrigins);
     r.playerWasAttacker = true; _battleReports.push(r);
   } else {
     // 普通野战 / siegeInterdict：直接迎战
     const ffAtk = (conf.playerIsAttacker !== false) ? playerSide : enemySide;
     const ffDef = (conf.playerIsAttacker !== false) ? enemySide : playerSide;
     _withSortieDefensePenalty(siegeInterdict ? enemySide : null, () =>
-      _resolveBattleEngagement(ffAtk, ffDef, nodeLabel, null));
+      _resolveBattleEngagement(ffAtk, ffDef, nodeLabel, null, false, conf.namedBattle || conf.fieldContact, sortieOrigins));
   }
 }
 
@@ -5724,7 +5929,22 @@ let _pendingBattleConfirms = [];
 let _currentBattleConfirm = null;
 
 // ★ v86: 围城到达弹窗
-let _pendingSiegeArrival = null; // { unitId, cityId }
+let _pendingSiegeArrival = null; // { unitId, cityId, following? }，沿用单城存档格式
+
+function queueSiegeArrival(unitId, cityId){
+  const arrival = { unitId, cityId };
+  if(!_pendingSiegeArrival) _pendingSiegeArrival = arrival;
+  else (_pendingSiegeArrival.following ??= []).push(arrival);
+}
+
+function advanceSiegeArrival(resolved){
+  const head = _pendingSiegeArrival;
+  const queue = head.following || [];
+  // 一次攻围选择覆盖同城围军。失效的发令者不能替同城其他有效部队做选择。
+  const rest = resolved ? queue.filter(item => item.cityId !== head.cityId) : queue;
+  _pendingSiegeArrival = rest.shift() || null;
+  if(rest.length) _pendingSiegeArrival.following = rest;
+}
 
 function _getSiegeArrivalTarget(){
   if(!_pendingSiegeArrival) return null;
@@ -5733,36 +5953,30 @@ function _getSiegeArrivalTarget(){
   const city = G.cities[cityId];
   if(!unit || unit.fac !== G.playerFac || !city || city.fac === 'none' ||
      !isHostile(unit.fac, city.fac) || unit.status !== 'siege' ||
-     unit.siegeTarget !== cityId || getUnitTroops(unit) <= 0) return null;
+     unit.siegeTarget !== cityId || !isSiegeAssaultParticipant(unit, unit.fac, cityId)) return null;
   return { unit, city };
 }
 
 function _checkSiegeArrival(){
   if(!_pendingSiegeArrival) return false;
-  const target = _getSiegeArrivalTarget();
-  if(!target){
-    _pendingSiegeArrival = null;
+  let target = _getSiegeArrivalTarget();
+  while(!target){
+    advanceSiegeArrival(false);
     document.getElementById('siegeArrivalModal')?.remove();
-    return false;
+    if(!_pendingSiegeArrival) return false;
+    target = _getSiegeArrivalTarget();
   }
   if(document.getElementById('siegeArrivalModal')) return true;
   const { unit, city } = target;
   const { cityId } = _pendingSiegeArrival;
 
-  const cityDef = CITY_MAP[cityId];
   const defMult = getSiegeDefMult(city);
   const maxTurns = SIEGE_MAX_TURNS[city.size||'medium'] || 9;
   const decayPct = Math.round((city.siegeDecay||0)*100);
   const turnsToFull = Math.max(0, Math.ceil((1-(city.siegeDecay||0))*maxTurns));
 
   // 收集攻守方（与launchSiegeAttack一致）
-  const attackers = G.units.filter(u => {
-    if(u.fac !== unit.fac) return false;
-    if(u.status === 'siege' && u.siegeTarget === cityId) return true;
-    if(!cityDef) return false;
-    return hexDist(u.hq??0, u.hr??0, cityDef.q, cityDef.r) <= 2 &&
-      (u.status === 'halt' || u.status === 'garrison');
-  });
+  const attackers = G.units.filter(u => isSiegeAssaultParticipant(u, unit.fac, cityId));
   const defenders = G.units.filter(u => {
     if(u.fac !== city.fac) return false;
     return getUnitNodeId(u) === cityId;
@@ -5841,8 +6055,10 @@ function getSiegeDefenseForDefenders(city, defenders){
 }
 
 function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
+  attackers = attackers.filter(u => !isUnitOnWater(u));
   if(!attackers.length) return null;
   const atkFac = attackers[0].fac;
+  const siegeAttackers = attackers.filter(u => u.status === 'siege');
   // defenders 可能为空（守城方只有城防军无野战部队）
   const defFac = defenders.length ? defenders[0].fac : city.fac;
   const atkNames = attackers.map(u => u.squads[0]?.genName + '部').join('、');
@@ -5880,12 +6096,6 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
     };
     defenders = defenders.concat([garrisonUnit]);
   }
-
-  // ★ v167: 武将四类 — 统帅buff（攻城战双方均适用）
-  [...attackers, ...defenders].forEach(u => {
-    const cb = getUnitClassBuffs(u);
-    if(cb.morale > 0) u.squads.forEach(sq => { sq.morale = Math.min(100, sq.morale + cb.morale); });
-  });
 
   const lejinActive = hasGenInUnits('乐进', attackers);
 
@@ -5959,7 +6169,7 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
   const winners = battleReport.atkWins ? attackers : defenders;
 
   // 虚拟守城 unit 战后：按兵力损耗同步回写 garrison，然后移除
-  if(garrisonUnit){
+  if(garrisonUnit && city.fac === defFac){
     const sqAfter = garrisonUnit.squads[0];
     const remaining = sqAfter ? sqAfter.troops : 0;
     city.garrison = remaining;  // 守城伤亡扣减（攻方赢则下面直接清零）
@@ -5991,6 +6201,7 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
     city.occupied = Math.max(1, Math.floor(_occBase * (1 + getTechEffect(atkFac, 'occupiedMult')))); // ★ v115: 士族联姻
     // ★ v113: 强宣称→义兵buff（9旬征兵费-30%）
     if(_warStr === 'strong') city._yibingBuff = { expiresAt: G.turn + 9 };
+    else delete city._yibingBuff; // 新城主不能沿用前一方的强宣称优惠
     city.prefect = null; // 易主时清除旧太守（敌将不能继续担任太守）
     city._supplyRestoreTurns = SUPPLY_CITY_RESTORE_TURNS; // v88: 新占城市需恢复才能提供补给
     _aiInvalidateThreatCache(); // ★ GT1: 城市易主 → 刷新威胁缓存
@@ -6021,23 +6232,32 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
 
     // 城内守方野战部队触发突围判定
     // ★ v126fix: 排除已在resolveBattle中被俘获的武将（避免双重俘获）
-    const _alreadyCaptured = new Set((battleReport.captureReports||[]).map(p=>p.name));
+    const siegeCaptureReports = [...(battleReport.captureReports || [])];
+    const _alreadyCaptured = new Set(siegeCaptureReports.map(p => p.name));
     const cityDefUnits = G.units.filter(u => !u._isGarrisonUnit && u.fac === oldFac && getUnitNodeId(u) === city.id);
     const breakoutReports = [];
     cityDefUnits.forEach(u => {
       const chance = calcBreakoutChance(u);
-      const success = Math.random() < chance;
+      const destinations = Math.random() < chance && planRetreats([u], attackers, 'full', true);
       const gname = u.squads[0]?.genName || '?';
-      if(success){
+      if(destinations){
         // 突围成功：损失25%~40%兵力后撤退
         const lossRate = 0.25 + Math.random() * 0.15;
         u.squads.forEach(sq => { sq.troops = Math.max(0, Math.floor(sq.troops * (1 - lossRate))); });
-        u._breakoutRetreat = true; // ★ v162fix: 标记突围撤退，放宽退路规则
-        doRetreat([u], attackers, 'full'); // ★ v162fix: 传入围城方为chasers，full=不受追击额外损失
-        delete u._breakoutRetreat;
-        breakoutReports.push({name: gname, success: true, lossRate: Math.round(lossRate * 100)});
-        log('🏃 ' + gname + '部 突围成功，损失' + Math.round(lossRate * 100) + '%兵力', 'battle');
-        addGenChronicle(gname, '城破之际，力战突围，损兵' + Math.round(lossRate * 100) + '%，保全部分兵力撤退。');
+        // 攻城战损或突围扣损均可能使守军归零，空队不能撤退。
+        if(getUnitTroops(u) <= 0){
+          G.units = G.units.filter(x => x.id !== u.id);
+          if(G.selUnitId === u.id) G.selUnitId = null;
+          return;
+        }
+        doRetreat([u], attackers, 'full', { destinations });
+        // 战斗中已被俘的将领不能同时记为本人突围，残部仍按原判定撤退。
+        const captured = _alreadyCaptured.has(gname);
+        const subject = captured ? gname + '部残兵' : gname;
+        breakoutReports.push({name: subject, success: true, lossRate: Math.round(lossRate * 100)});
+        log('🏃 ' + (captured ? subject : gname + '部') + ' 突围成功，损失' + Math.round(lossRate * 100) + '%兵力', 'battle');
+        addGenChronicle(gname, captured ? '城破被俘，所部残兵突围撤退。'
+          : '城破之际，力战突围，损兵' + Math.round(lossRate * 100) + '%，保全部分兵力撤退。');
       } else {
         // 突围失败：全军覆没
         u.squads.forEach(sq => { sq.troops = 0; });
@@ -6053,7 +6273,7 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
           const captureRate = Math.min(CAPTURE_RATE_CAP, calcCaptureRate('city_fall', 1.0));
           if(Math.random() < captureRate){
             const rpts = resolvePrisoners([sq.genName], atkFac, atkFac===G.playerFac);
-            if(rpts.length) breakoutReports.forEach(r=>{});  // 已有报告，不额外记录
+            siegeCaptureReports.push(...rpts);
             log('⛓ ' + sq.genName + '被' + (getFactionDef(atkFac)?.name||atkFac) + '俘获', 'battle');
           }
         });
@@ -6061,7 +6281,6 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
     });
 
     // 攻方siege部队进城变garrison
-    const siegeAttackers = attackers.filter(u => u.status === 'siege');
     siegeAttackers.forEach(u => {
       u.status = 'garrison';
       u.siegeTarget = null;
@@ -6070,6 +6289,17 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
       const cityDef = CITY_MAP[city.id];
       if(cityDef){ u.hq = cityDef.q; u.hr = cityDef.r; }
     });
+    // 城池易手后，只有仍敌对的第三方可以继续围城。
+    for(const u of G.units){
+      if(u.status !== 'siege' || u.siegeTarget !== city.id) continue;
+      if(u.fac !== atkFac && isHostile(u.fac, atkFac)) continue;
+      u.status = G.cities[getUnitNodeId(u)]?.fac === u.fac ? 'garrison' : 'halt';
+      clearSiegeProgress(u);
+      if(u._aiRole === 'attack' && u._aiTarget === city.id){
+        u._aiTarget = null;
+        u._aiRole = 'idle';
+      }
+    }
     // 其他攻方（非siege野战部队）也停下来
     winners.forEach(u => {
       if(u.status !== 'garrison'){
@@ -6094,6 +6324,8 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
       atkLost: battleReport.atkLost, defLost: battleReport.defLost,
       passiveDuel: battleReport.passiveDuel || null,
       breakoutReports,
+      siegeCaptureReports,
+      deathReports: battleReport.deathReports?.length ? battleReport.deathReports : undefined,
       annihilated: battleReport.annihilated,
       skillLogs: battleReport.skillLogs || null,
       // ★ v149fix B01: 参战部队ID
@@ -6109,7 +6341,8 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
       if(G.selUnitId === u.id) G.selUnitId = null;
     });
     const survivors = losers.filter(u => u.squads.some(sq => sq.troops > 0));
-    if(survivors.length > 0) doRetreat(survivors, winners, 'partial'); // ★ v101: 传chasers
+    // 坚守获胜时仍结算追击损失和退路，守军留城，不前进到攻方原格。
+    if(survivors.length > 0) doRetreat(survivors, winners, 'partial', { advance: false });
     survivors.forEach(u => {
       u.status = u.status === 'siege' ? 'halt' : u.status;
       u.siegeTarget = null;
@@ -6132,6 +6365,8 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
       atkLost: battleReport.atkLost, defLost: battleReport.defLost,
       passiveDuel: battleReport.passiveDuel || null,
       breakoutReports: [],
+      siegeCaptureReports: battleReport.captureReports,
+      deathReports: battleReport.deathReports?.length ? battleReport.deathReports : undefined,
       annihilated: battleReport.annihilated,
       skillLogs: battleReport.skillLogs || null,
       // ★ v149fix B01: 参战部队ID
@@ -6148,13 +6383,14 @@ function resolveSiegeBattle(attackers, defenders, city, nodeLabel){
 // 收集规则：
 //   守方 = 与发起者相邻的敌军 + 这些敌军各自1格内的同阵营友军（守方支援）
 //   攻方 = 与发起者相邻的友军（攻方支援）+ 与任一守方单位相邻的友军（围攻/夹击）
-function collectBattleSides(aggressorUnit, targetUnit = null, units = G.units) {
+function collectBattleSides(aggressorUnit, targetUnit = null, units = G.units, contacts = null) {
   const allUnits = units.filter(u => u.squads.some(s => s.troops > 0));
   const fid = aggressorUnit.fac;
 
   // 第一步：找与发起者直接接触的敌军（种子守方）
+  // AI 下令时只从当时可见的敌军中选交战对象；后续同阵营支援按原范围收集。
   const seedEnemies = allUnits.filter(u =>
-    (!targetUnit || u === targetUnit) &&
+    (!contacts || contacts.includes(u)) && (!targetUnit || u === targetUnit) &&
     u.fac !== fid &&
     isHostile(fid, u.fac) &&
     u.status !== 'ambush' &&
@@ -6204,10 +6440,29 @@ function collectBattleSides(aggressorUnit, targetUnit = null, units = G.units) {
 // 收集双方 → 营寨战/普通野战 → 弹窗或自动结算
 // 返回true=战斗已触发，false=未触发
 let _aiBattleProcessedThisTurn = new Set(); // 每旬去重
-function _prepareBattleEngagement(aggressorUnit, targetUnit = null) {
+function collectPlayerContact(unit, target) {
+  if (!target) return collectBattleSides(unit);
+  if (target.status === 'ambush' || !isHostile(unit.fac, target.fac) ||
+      getUnitTroops(target) <= 0 || !unitsContact(unit, target)) return null;
+  // 点名限制阵营，不丢掉发起者另一侧的同阵营守方支援。
+  const forces = G.units.filter(u => u.fac === unit.fac || u.fac === target.fac);
+  const sides = collectBattleSides(unit, null, forces);
+  if(target.status !== 'camp' && sides?.defenders.some(u => u.status === 'camp')){
+    // 按点名交战规则复核：不能把点选的野战部队替换成另一支扎营部队。
+    const named = collectBattleSides(unit, target, forces);
+    if(!named || named.defenders.some(u => u.status === 'camp')){
+      return null;
+    }
+    // 另一侧的营寨不在点名守军的支援范围，保留其余普通援军。
+    return collectBattleSides(unit, null, forces.filter(u => u.fac !== target.fac || u.status !== 'camp'));
+  }
+  return sides;
+}
+
+function _prepareBattleEngagement(aggressorUnit, targetUnit = null, contacts = null) {
   if(!aggressorUnit || getUnitTroops(aggressorUnit) <= 0) return null;
 
-  const sides = collectBattleSides(aggressorUnit, targetUnit);
+  const sides = collectBattleSides(aggressorUnit, targetUnit, G.units, contacts);
   if(!sides) return null;
   const { attackers, defenders, defFac } = sides;
   // 营寨战只接收扎营的守军，点名的守军必须能进入实际战斗。
@@ -6238,19 +6493,59 @@ function _prepareBattleEngagement(aggressorUnit, targetUnit = null) {
 
 function refreshBattleConfirm(conf) {
   // An earlier battle in this turn may remove or move some of the armies that were queued.
-  if(conf.fieldAggressor){
-    const attacker = conf.fieldAggressor;
+  if(conf.ambushBattle){
+    const [ambusher] = conf.playerSide;
+    const [victim] = conf.enemySide;
+    const { marchContact, passage } = conf;
+    return G.units.includes(ambusher) && G.units.includes(victim)
+      && getUnitTroops(ambusher) > 0 && getUnitTroops(victim) > 0
+      && ambusher.status === 'ambush' && victim.status !== 'ambush'
+      && ambusher.fac !== victim.fac && isHostile(ambusher.fac, victim.fac)
+      && (!passage || (victim.hq === passage.hq && victim.hr === passage.hr))
+      && unitsContact(marchContact || victim, ambusher);
+  }
+  if(conf.fieldContact || conf.fieldAggressor){
+    const attacker = conf.fieldAggressor || conf.fieldContact.attacker;
+    const target = conf.fieldContact?.target;
     const original = new Set([...conf.playerSide, ...conf.enemySide]);
     const present = G.units.filter(u => original.has(u));
     if(!present.includes(attacker) || getUnitTroops(attacker) <= 0 || attacker.status === 'ambush') return false;
-    const sides = collectBattleSides(attacker, null, present);
+    // 点名 AI 只从目标展开，地图接战保留发起者两侧的同阵营支援。
+    // 两者均只复核原名单，不能临时换目标或招入新援军。
+    const sides = collectBattleSides(attacker, conf.namedBattle?.target, present);
     if(!sides || sides.defenders.some(u => u.status === 'camp')) return false;
+    if(target && (!sides.defenders.includes(target) || !unitsContact(attacker, target))) return false;
     conf.playerSide = conf.playerIsAttacker ? sides.attackers : sides.defenders;
     conf.enemySide = conf.playerIsAttacker ? sides.defenders : sides.attackers;
   }
   if(conf.siegeBattle && conf.siegeCity){
     const city = conf.siegeCity;
     if(city.fac !== conf.siegeDefFac) return false;
+    // “立即攻城”排队时，前一场战斗可能已经改变主攻和援军。只复核原阵容。
+    if(conf.siegeLeader){
+      const leader = conf.siegeLeader;
+      if(leader.fac !== G.playerFac || leader.status !== 'siege' || leader.siegeTarget !== city.id ||
+         !isHostile(leader.fac, city.fac)) return false;
+      conf.playerSide = conf.playerSide.filter(u => G.units.includes(u) &&
+        isSiegeAssaultParticipant(u, leader.fac, city.id));
+      if(!conf.playerSide.includes(leader)) return false;
+    } else {
+      // 接战触发的攻城也可能排队。坚守、出城、快进均只保留仍能参战的原攻方。
+      const side = conf.playerIsAttacker === false ? 'enemySide' : 'playerSide';
+      conf[side] = conf[side].filter(u =>
+        G.units.includes(u) && getUnitTroops(u) > 0 && !u._retreatedThisTurn && !isUnitOnWater(u)
+      );
+      if(!conf[side].length) return false;
+      // 接战转攻城沿用原接战范围：主攻仍须接城，原援军仍须接触主攻或城格。
+      const lead = conf.siegeAggressor;
+      if(lead){
+        const gate = cityToGrid(city.id);
+        if(!conf[side].includes(lead) || !unitsContact(lead, gate) ||
+           lead.status === 'ambush' || !isHostile(lead.fac, city.fac)) return false;
+        conf[side] = conf[side].filter(u => u.fac === lead.fac && u.status !== 'ambush' &&
+          (unitsContact(u, lead) || unitsContact(u, gate)));
+      }
+    }
     const defenders = G.units.filter(u => u.fac === city.fac && getUnitNodeId(u) === city.id && getUnitTroops(u) > 0);
     if(conf.playerIsAttacker === false) conf.playerSide = defenders;
     else conf.enemySide = defenders;
@@ -6269,10 +6564,11 @@ function refreshBattleConfirm(conf) {
       && getUnitNodeId(target) === conf.siegeCity.id));
 }
 
-function aiInitiateBattle(aggressorUnit, targetUnit = null) {
-  const engagement = _prepareBattleEngagement(aggressorUnit, targetUnit);
+function aiInitiateBattle(aggressorUnit, targetUnit = null, contacts = null, sortieOrigins) {
+  const engagement = _prepareBattleEngagement(aggressorUnit, targetUnit, contacts);
   if(!engagement) return false;
   const { attackers, defenders, defFac, atkNode, defNode, dedupKey } = engagement;
+  if(sortieOrigins) recordSortieOrigins(attackers, sortieOrigins);
   const fid = aggressorUnit.fac;
   _aiBattleProcessedThisTurn.add(dedupKey);
   const nodeLabel = G.cities[atkNode || defNode]?.name || '野外';
@@ -6285,7 +6581,7 @@ function aiInitiateBattle(aggressorUnit, targetUnit = null) {
     const playerIsAttacker = attackers.some(u => u.fac === G.playerFac);
     const playerIsDefender = campDefenders.some(u => u.fac === G.playerFac);
     if(playerIsAttacker){
-      _pendingBattleConfirms.push({ playerSide: attackers, enemySide: campDefenders, nodeLabel, campBattle: true, campRole: 'attacker', namedBattle });
+      _pendingBattleConfirms.push({ playerSide: attackers, enemySide: campDefenders, nodeLabel, campBattle: true, campRole: 'attacker', namedBattle, sortieOrigins });
       if(namedBattle && !_fastForward && !_currentBattleConfirm) _showNextBattleConfirm();
     } else if(playerIsDefender){
       const atkMaxInt = getMaxInt(attackers);
@@ -6295,7 +6591,7 @@ function aiInitiateBattle(aggressorUnit, targetUnit = null) {
       // ★ v175: 战前位置快照（fire-and-forget 动画用）
       const _campSnap = {};
       [...attackers, ...campDefenders].forEach(u => { _campSnap[u.id] = { hq: u.hq, hr: u.hr, troops: getUnitTroops(u) }; });
-      const campReport = resolveCampBattle(attackers, campDefenders, mode, nodeLabel, aiFireCampDef);
+      const campReport = resolveCampBattle(attackers, campDefenders, mode, nodeLabel, aiFireCampDef, sortieOrigins);
       campReport.playerWasAttacker = false;
       _battleReports.push(campReport);
       log('🏕 ' + (attackers[0]?.squads[0]?.genName||'?') + '部 对' + nodeLabel + '营寨发动' + (mode==='raid'?'劫营夜袭':'强攻') + (aiFireCampDef?'（火攻）':''), 'battle');
@@ -6317,7 +6613,7 @@ function aiInitiateBattle(aggressorUnit, targetUnit = null) {
       // ★ v175: 位置快照
       const _campSnap2 = {};
       [...attackers, ...campDefenders].forEach(u => { _campSnap2[u.id] = { hq: u.hq, hr: u.hr, troops: getUnitTroops(u) }; });
-      const campReport = resolveCampBattle(attackers, campDefenders, mode, nodeLabel, aiFireCamp);
+      const campReport = resolveCampBattle(attackers, campDefenders, mode, nodeLabel, aiFireCamp, sortieOrigins);
       _battleReports.push(campReport);
       log('🏕 AI营寨战于' + nodeLabel + '（' + (mode==='raid'?'劫营':'强攻') + '）' + (aiFireCamp?'🔥火攻':''), 'battle');
       // ★ v175: push 到队列（shouldSkip 会判断迷雾）
@@ -6345,30 +6641,36 @@ function aiInitiateBattle(aggressorUnit, targetUnit = null) {
     && !defenders.some(u => u.status === 'siege'); // ★ v133fix: 围城方不是守城方
 
   if(_isSiegeBattle){
-    const playerInvolved = attackers.some(u => u.fac === G.playerFac) || defenders.some(u => u.fac === G.playerFac);
+    if(isUnitOnWater(aggressorUnit)){
+      _aiBattleProcessedThisTurn.delete(dedupKey);
+      return false;
+    }
+    const siegeAttackers = attackers.filter(u => !isUnitOnWater(u));
+    const playerInvolved = siegeAttackers.some(u => u.fac === G.playerFac) || defenders.some(u => u.fac === G.playerFac);
     if(playerInvolved){
-      const playerIsAttacker = attackers.some(u => u.fac === G.playerFac);
-      const playerSide = playerIsAttacker ? attackers : defenders;
-      const enemySide  = playerIsAttacker ? defenders : attackers;
+      const playerIsAttacker = siegeAttackers.some(u => u.fac === G.playerFac);
+      const playerSide = playerIsAttacker ? siegeAttackers : defenders;
+      const enemySide  = playerIsAttacker ? defenders : siegeAttackers;
       _pendingBattleConfirms.push({
         playerSide, enemySide,
         nodeLabel: _defCitySiege.name,
         siegeBattle: true, siegeCity: _defCitySiege, siegeDefFac: _defCitySiege.fac,
+        siegeAggressor: aggressorUnit,
         playerIsAttacker, namedBattle,  // ★ v130fix: 记录玩家是攻方还是守方
       });
     } else {
       // AI vs AI 攻城
       // ★ v175: 战前位置快照
       const _siegePosSnap = {};
-      [...attackers, ...defenders].forEach(u => { _siegePosSnap[u.id] = { hq: u.hq, hr: u.hr, troops: getUnitTroops(u) }; });
-      const siegeReport = resolveSiegeBattle(attackers, defenders, _defCitySiege, _defCitySiege.name);
+      [...siegeAttackers, ...defenders].forEach(u => { _siegePosSnap[u.id] = { hq: u.hq, hr: u.hr, troops: getUnitTroops(u) }; });
+      const siegeReport = resolveSiegeBattle(siegeAttackers, defenders, _defCitySiege, _defCitySiege.name);
       _battleReports.push(siegeReport);
       // push 动画队列（shouldSkip 内按迷雾判断是否真播）
       _pendingBattleAnimations.push({
         kind: 'siege', report: siegeReport,
-        attackers, defenders, posSnap: _siegePosSnap, city: _defCitySiege,
+        attackers: siegeAttackers, defenders, posSnap: _siegePosSnap, city: _defCitySiege,
       });
-      log('⚔ [AI] ' + (attackers[0]?.squads[0]?.genName||'?') + '部 攻城' + _defCitySiege.name, 'battle');
+      log('⚔ [AI] ' + (siegeAttackers[0]?.squads[0]?.genName||'?') + '部 攻城' + _defCitySiege.name, 'battle');
     }
     if(_pendingBattleConfirms.length && !_fastForward && (!namedBattle || !_currentBattleConfirm)) _showNextBattleConfirm();
     return true;
@@ -6380,12 +6682,13 @@ function aiInitiateBattle(aggressorUnit, targetUnit = null) {
     const playerIsAttacker = attackers.some(u => u.fac === G.playerFac);
     const playerSide = playerIsAttacker ? attackers : defenders;
     const enemySide  = playerIsAttacker ? defenders : attackers;
-    _pendingBattleConfirms.push({ playerSide, enemySide, nodeLabel, playerIsAttacker, namedBattle,
-      fieldAggressor: namedBattle ? null : aggressorUnit });
+    _pendingBattleConfirms.push({ playerSide, enemySide, nodeLabel, playerIsAttacker, namedBattle, sortieOrigins,
+      fieldAggressor: namedBattle ? null : aggressorUnit,
+      fieldContact: namedBattle || {attacker: aggressorUnit} });
   } else {
     // AI vs AI：叫阵（水战禁叫阵）
     let aiAiDuel = null;
-    const _aiNavalBattle = defenders.some(u => isUnitOnWater(u)); // ★ v138
+    const _aiNavalBattle = isNavalEngagement(defenders, namedBattle); // ★ v138
     const atkChallenger = _aiNavalBattle ? null : aiDecideDuelChallenger(attackers, 'attacker', defenders);
     if(atkChallenger){
       const defCandidates = getDuelCandidates(defenders, false);
@@ -6405,61 +6708,77 @@ function aiInitiateBattle(aggressorUnit, targetUnit = null) {
         }
       }
     }
-    _resolveBattleEngagement(attackers, defenders, nodeLabel, aiAiDuel);
+    _resolveBattleEngagement(attackers, defenders, nodeLabel, aiAiDuel, false, namedBattle || {attacker: aggressorUnit}, sortieOrigins);
   }
   if(_pendingBattleConfirms.length && !_fastForward && (!namedBattle || !_currentBattleConfirm)) _showNextBattleConfirm();
   return true;
 }
 
-// ★ v100: 只保留伏击扫描（原checkBattleTriggers第一轮）
-// 普通野战已改为AI/玩家显式发起，不再被动扫描
-function checkAmbushTriggers(){
+function findMarchAmbusher(victim, marchAmbushUnits){
+  return G.units.find(u =>
+    (!marchAmbushUnits || !marchAmbushUnits.has(u)) &&
+    u.fac !== victim.fac && isHostile(u.fac, victim.fac) &&
+    u.status === 'ambush' && getUnitTroops(u) > 0 && unitsContact(victim, u)
+  );
+}
+
+// 玩家确认时，过友军的部队已退回合法落脚点。同步结算仍使用实际接触位置。
+function placeAmbushVictimAtContact(conf){
+  if(!conf.passage) return () => {};
+  const victim = conf.enemySide[0];
+  const { hq, hr } = conf.marchContact;
+  victim.hq = hq;
+  victim.hr = hr;
+  return () => {
+    if(victim.hq === hq && victim.hr === hr) finishFriendlyPassage(victim, conf.passage);
+  };
+}
+
+function triggerAmbush(ambusher, victim, passage = null){
+  const node = getUnitNodeId(ambusher) || getUnitNodeId(victim);
+  const nodeLabel = G.cities[node]?.name || '野外';
+  const ambushTerrain = getTerrainAt(ambusher.hq, ambusher.hr);
+  if(ambusher.fac === G.playerFac){
+    _pendingBattleConfirms.push({
+      playerSide: [ambusher], enemySide: [victim],
+      nodeLabel, ambushBattle: true, ambushTerrain,
+      passage, marchContact: passage ? { hq: victim.hq, hr: victim.hr } : null,
+    });
+    return;
+  }
+
+  const aiUseFire = aiDecideFireAttack([ambusher], [victim], ambushTerrain, ambusher.fac);
+  const posSnap = {};
+  [ambusher, victim].forEach(u => { posSnap[u.id] = { hq: u.hq, hr: u.hr, troops: getUnitTroops(u) }; });
+  const report = resolveAmbush([ambusher], [victim], ambushTerrain, aiUseFire);
+  report.node = nodeLabel;
+  _battleReports.push(report);
+  log(`🎯 ${ambusher.squads[0]?.genName||'?'}部 于${nodeLabel}设伏，${report.ambushHit?'奇袭得手！':'伏兵被识破！'}`, 'battle');
+  return { kind: 'ambush', report, attackers: [ambusher], defenders: [victim], posSnap };
+}
+
+// 过旬保留对停驻部队的伏击扫描。
+function checkAmbushTriggers(marchAmbushUnits){
   const processed = new Set();
-  const allUnits = G.units.filter(u=>u.squads.some(s=>s.troops>0));
+  const allUnits = G.units.filter(u => getUnitTroops(u) > 0 && !marchAmbushUnits?.has(u));
 
   allUnits.forEach(victim => {
-    if(victim.status === 'ambush') return;
+    if(victim.status === 'ambush' || !G.units.includes(victim)) return;
 
-    const ambushEnemies = allUnits.filter(u =>
+    const ambusher = allUnits.find(u =>
       u.fac !== victim.fac &&
       isHostile(u.fac, victim.fac) &&
       u.status === 'ambush' &&
       unitsContact(victim, u)
     );
-    if(!ambushEnemies.length) return;
+    if(!ambusher) return;
 
-    const ambusher = ambushEnemies[0];
     const node = getUnitNodeId(ambusher) || getUnitNodeId(victim) || '?';
     const pairKey = ['ambush', ambusher.fac, victim.fac, node].join('|');
     if(processed.has(pairKey)) return;
     processed.add(pairKey);
-    processed.add([ambusher.fac, victim.fac, node].join('|'));
-    processed.add([victim.fac, ambusher.fac, node].join('|'));
-
-    const nodeLabel = G.cities[node]?.name || '野外';
-    const ambushTerrain=getTerrainAt(ambusher.hq,ambusher.hr);
-
-    if(ambusher.fac === G.playerFac){
-      _pendingBattleConfirms.push({
-        playerSide:[ambusher], enemySide:[victim],
-        nodeLabel, ambushBattle:true, ambushTerrain,
-      });
-    } else {
-      const aiUseFireAmb = aiDecideFireAttack([ambusher],[victim],ambushTerrain,ambusher.fac);
-      // ★ v175: 战前位置快照（供动画定位 — 必须在 resolveAmbush 之前，因 resolveAmbush 可能改 hq/hr）
-      const _ambushPosSnap = {};
-      [ambusher, victim].forEach(u => { _ambushPosSnap[u.id] = { hq: u.hq, hr: u.hr, troops: getUnitTroops(u) }; });
-      const report=resolveAmbush([ambusher],[victim],ambushTerrain,aiUseFireAmb);
-      report.node = nodeLabel;
-      _battleReports.push(report);
-      // ★ v175: push 到动画队列（shouldSkip 内判断玩家可见/迷雾等）
-      _pendingBattleAnimations.push({
-        kind: 'ambush', report,
-        attackers: [ambusher], defenders: [victim],
-        posSnap: _ambushPosSnap,
-      });
-      log(`🎯 ${ambusher.squads[0]?.genName||'?'}部 于${nodeLabel}设伏，${report.ambushHit?'奇袭得手！':'伏兵被识破！'}`, 'battle');
-    }
+    const animation = triggerAmbush(ambusher, victim);
+      if(animation) _pendingBattleAnimations.push(animation);
   });
 
   if(_pendingBattleConfirms.length && !_fastForward) _showNextBattleConfirm();
@@ -6763,12 +7082,12 @@ function _doRetreat2Hex(unit, enemies){
     const nbs = hexNeighbors(unit.hq, unit.hr);
     let bestNb = null, bestDist = -1;
     for(const nb of nbs){
-      const t = HEX_TERRAIN[hkey(nb.col, nb.row)];
+      const key = hkey(nb.col, nb.row), t = HEX_TERRAIN[key];
       if(t === 'impassable' || t === 'water' || t === 'deep_water' || t === 'coastal_water') continue;
+      const city = G.cities[HEX_CITY[key]];
+      if(isHostileRetreatCity(unit.fac, city, enemies)) continue;
       // ★ v102: 排斥所有部队，防止撤退堆叠（己方城市hex除外）
-      const nbCityId = HEX_CITY[hkey(nb.col, nb.row)];
-      const isOwnCity = nbCityId && G.cities[nbCityId] && G.cities[nbCityId].fac === unit.fac;
-      if(!isOwnCity && G.units.some(ou => ou.id !== unit.id && ou.hq === nb.col && ou.hr === nb.row)) continue;
+      if(city?.fac !== unit.fac && G.units.some(ou => ou.id !== unit.id && ou.hq === nb.col && ou.hr === nb.row)) continue;
       // 优先远离敌方
       const dist = enemyCenter ? hexDist(nb.col, nb.row, enemyCenter.col, enemyCenter.row) : 0;
       if(dist > bestDist){ bestDist = dist; bestNb = nb; }
@@ -6786,7 +7105,19 @@ function _doRetreat2Hex(unit, enemies){
 // ── MIL7.d _resolveBattleEngagement (v181 L18420-L18629) ──
 // ════════════════════════════════════════════════════════════════════
 
-function _resolveBattleEngagement(attackers, defenders, nodeLabel, activeDuel, navalFire){
+function fieldBattleTerrain(attackers, contact, naval) {
+  if (naval) return 'water';
+  // 陆战取发起者的位置，不能由列表中排在发起者前面的支援军改写。
+  const lead = contact?.attacker ?? attackers[0];
+  return lead ? getTerrainAt(lead.hq ?? 0, lead.hr ?? 0) : 'plain';
+}
+
+function isNavalEngagement(defenders, namedBattle) {
+  // 点名的守军决定水陆，支援部队的排列不改变战斗类别。未点名时沿用结算的首队。
+  return isUnitOnWater(namedBattle?.target ?? defenders[0]);
+}
+
+function _resolveBattleEngagement(attackers, defenders, nodeLabel, activeDuel, navalFire, namedBattle, sortieOrigins){
   const atkFac0 = attackers[0].fac;
   const defFac = defenders[0].fac;
 
@@ -6872,26 +7203,24 @@ function _resolveBattleEngagement(attackers, defenders, nodeLabel, activeDuel, n
   }
   // 共同抗敌加成：攻方打击了第三方的共同敌人，双方友好度+1
   applyCommonEnemyDiploBonus(atkFac0, defFac, 1);
-  const defRetResult = calcRetreatResult(defenders, attackers);
-  const defRetreated = defRetResult.canRetreat && defenders.every(u=>u.fac!==G.playerFac);
+  const defRetResult = calcRetreatResult(defenders, attackers, namedBattle?.target);
+  const retreatDestinations = defRetResult.canRetreat && defenders.every(u=>u.fac!==G.playerFac) &&
+    planRetreats(defenders, attackers, defRetResult.retreatResult);
 
   // 推断交战地形（取攻方当前位置）
-  const atkUnit = attackers[0];
-  const defUnit = defenders[0];
-  // ★ v138: 水战判定——按被攻击方位置
-  const _defOnWater = defUnit ? isWaterHex(defUnit.hq??0, defUnit.hr??0) : false;
-  const battleTerrain = _defOnWater ? 'water' : (atkUnit ? getTerrainAt(atkUnit.hq??0, atkUnit.hr??0) : 'plain');
+  const _defOnWater = isNavalEngagement(defenders, namedBattle);
+  const battleTerrain = fieldBattleTerrain(attackers, namedBattle, _defOnWater);
 
   let report;
-  if(defRetreated){
+  if(retreatDestinations){
     const besiegers = defenders.filter(u => u.status === 'siege');
-    doRetreat(defenders, attackers, defRetResult.retreatResult);
+    doRetreat(defenders, attackers, defRetResult.retreatResult, { destinations: retreatDestinations });
     besiegers.forEach(u => { if(u.status !== 'siege') clearSiegeProgress(u); });
     // doRetreat内部处理追击损失+撤退方向+胜方前进
     report = {
       type:'retreat', atkFac:attackers[0].fac, defFac,
       atkNames: attackers.map(u=>u.squads[0]?.genName+'部').join('、'),
-      defNames: defenders.map(u=>u.squads[0]?.genName+'部').join('、'),
+      defNames: defenders.filter(u => getUnitTroops(u) > 0).map(u=>u.squads[0]?.genName+'部').join('、'),
       node: nodeLabel,
       activeDuel: activeDuel||null,
       retreatResult: defRetResult.retreatResult,
@@ -6927,7 +7256,7 @@ function _resolveBattleEngagement(attackers, defenders, nodeLabel, activeDuel, n
 
     if(survivors.length > 0){
       // ★ v101修复：传入winners作为追击方，确保撤退方向正确（远离胜方）+追击损失统一在doRetreat内处理+胜方前进占据战场
-      doRetreat(survivors, winners, 'partial');
+      doRetreat(survivors, winners, 'partial', { sortieOrigins });
       report.pursued = true; // partial撤退必有追击损失，标记供战报显示
     }
     winners.forEach(u=>{
@@ -6959,8 +7288,8 @@ function _resolveBattleEngagement(attackers, defenders, nodeLabel, activeDuel, n
   // ★ v99: 撤退（没打起来）不弹战报弹窗，只写日志+小传
   if(report.type === 'retreat'){
     const retreatDesc = report.retreatResult === 'partial' ? '且战且退，遭敌追击' : '从容撤退，保全部众';
-    log(`🏃 ${report.defNames}成功撤退，避开${report.atkNames}`, 'battle');
-    defenders.forEach(u=>u.squads.forEach(sq=>{
+    if(report.defNames) log(`🏃 ${report.defNames}成功撤退，避开${report.atkNames}`, 'battle');
+    defenders.filter(u => getUnitTroops(u) > 0).forEach(u=>u.squads.forEach(sq=>{
       addGenChronicle(sq.genName,`与${attackers[0]?.squads[0]?.genName||'敌军'}战于${report.node}，审时度势，${retreatDesc}。`);
     }));
   } else {
@@ -7165,13 +7494,21 @@ let _marchAnimating = false; // 行军动画锁，防止重入+禁用UI
 // ── MIL8.a issueUnitMove (v181 L19839-L19969) ──
 // ════════════════════════════════════════════════════════════════════
 
-function issueUnitMove(unit, destCol, destRow, destLabel, attackIntent){
+function issueUnitMove(unit, destCol, destRow, destLabel, attackIntent, targetUnitId = null){
   if(_marchAnimating){ showNotif('行军中，请稍候','warn'); return false; }
   // ★ v99: 非可移动状态检查
   if(unit.mobilizingTurns > 0){ showNotif(`整备中，还需${unit.mobilizingTurns}旬`,'warn'); return false; }
   if(unit.status === 'camp'){ showNotif('扎营中，请先拔营','warn'); return false; }
   if(unit.status === 'ambush'){ showNotif('埋伏中，请先解除','warn'); return false; }
   if(unit.status === 'siege'){ showNotif('围城中，请先撤围','warn'); return false; }
+  // 堆叠旗号可向城内守军传入攻击意图，水上部队仍按城市行军处理。
+  if(attackIntent && isUnitOnWater(unit)){
+    const city = G.cities[HEX_CITY[hkey(destCol, destRow)]];
+    if(city && city.fac !== 'none' && isHostile(unit.fac, city.fac)){
+      destLabel = city.id;
+      attackIntent = false;
+    }
+  }
   // ★ v133: 被围城部队不能自由移动出城（只能通过出城迎击按钮打围城方）
   if(unit.status === 'garrison'){
     const _nodeId = getUnitNodeId(unit);
@@ -7206,31 +7543,46 @@ function issueUnitMove(unit, destCol, destRow, destLabel, attackIntent){
   const fullPath = result.path.slice(1);
   if(!fullPath.length){ showNotif('已在目标位置','warn'); return false; }
 
+  let marchTarget;
+  const cityId = HEX_CITY[hkey(destCol, destRow)];
+  const city = G.cities[cityId];
+  if(city){
+    const relation = city.fac === unit.fac || city.fac === 'none' ? null : getDiploStatus(unit.fac, city.fac);
+    marchTarget = { col: destCol, row: destRow, cityId, fac: city.fac, relation };
+  }
+
   // ★ v99: 已与敌军相邻且有攻击意图时，直接触发战斗（不走行军动画）
   if(attackIntent){
     const destHostile = G.units.find(u =>
-      u.id !== unit.id && u.hq === destCol && u.hr === destRow &&
+      u.id !== unit.id && (targetUnitId === null || u.id === targetUnitId) &&
+      u.hq === destCol && u.hr === destRow &&
       u.fac !== unit.fac && isHostile(unit.fac, u.fac) && getUnitTroops(u) > 0
     );
-    if(destHostile && hexDist(unit.hq??0, unit.hr??0, destCol, destRow) <= 1){
+    if(!destHostile){ showNotif('所选目标无法攻击','warn'); return false; }
+    marchTarget = { col: destCol, row: destRow, unitId: destHostile.id, fac: destHostile.fac };
+    if(hexDist(unit.hq??0, unit.hr??0, destCol, destRow) <= 1){
       G.selUnitId = null;
       clearMovePreview();
-      const sides = collectBattleSides(unit);
+      const sides = collectPlayerContact(unit, targetUnitId === null ? null : destHostile);
       if(!sides || !sides.defenders.length){ showNotif('附近未发现可攻击的敌军','warn'); renderAllLight(); return false; }
+      // 相邻点将打开接战确认，还没有下达替代行军令。追击后按原目的地重算路径。
       endUnitMuster(unit);
       const { attackers: sideA, defenders: sideB } = sides;
-      const nodeLabel = G.cities[getUnitNodeId(unit)]?.name || '野外';
+      const city = G.cities[getUnitNodeId(unit)];
+      const nodeLabel = city?.name || '野外';
+      const sortieOrigins = city?.fac === unit.fac ? recordSortieOrigins(sideA) : undefined;
       const hasCampDef = sideB.some(u => u.status === 'camp');
       if(hasCampDef){
         _pendingBattleConfirms.push({
           playerSide: sideA, enemySide: sideB.filter(u => u.status === 'camp'),
-          nodeLabel, campBattle: true, campRole: 'attacker',
+          nodeLabel, campBattle: true, campRole: 'attacker', sortieOrigins,
         });
       } else {
         // ★ v133cleanup: 野战（此路径不再处理攻城——攻城统一走围城系统）
         _pendingBattleConfirms.push({
           playerSide: sideA, enemySide: sideB, nodeLabel,
-          playerIsAttacker: true,
+          playerIsAttacker: true, sortieOrigins,
+          fieldContact: {attacker: unit, target: sideB.includes(destHostile) ? destHostile : null},
         });
       }
       setTimeout(_showNextBattleConfirm, 100);
@@ -7242,6 +7594,9 @@ function issueUnitMove(unit, destCol, destRow, destLabel, attackIntent){
   if(unit._apRemaining === undefined) unit._apRemaining = calcUnitAP(unit);
   if(unit._apRemaining <= 0){ showNotif('本旬行动力已耗尽，请推进下一旬','warn'); return false; }
 
+  delete unit._transitCity;
+  if(marchTarget) unit._marchTarget = marchTarget;
+  else delete unit._marchTarget;
   unit.movePath = destLabel ? [destLabel] : [];
   unit.status = 'march';
   unit._apSpentThisTurn = true;
@@ -7288,13 +7643,21 @@ function issueUnitMove(unit, destCol, destRow, destLabel, attackIntent){
   }
 
   // 启动逐格行军动画
-  _execInstantMarch(unit, walkPath, apSim, remainPath, attackIntent);
+  _execInstantMarch(unit, walkPath, apSim, remainPath, attackIntent, targetUnitId);
   return true;
 }
 
 // ════════════════════════════════════════════════════════════════════
 // ── MIL8.b launchSiegeAttack (v181 L21134-L21170) ──
 // ════════════════════════════════════════════════════════════════════
+
+function isSiegeAssaultParticipant(unit, fid, cityId){
+  const target = CITY_MAP[cityId];
+  if(!target || unit.fac !== fid || unit._retreatedThisTurn || isUnitOnWater(unit) || getUnitTroops(unit) <= 0) return false;
+  const distance = hexDist(unit.hq, unit.hr, target.q, target.r);
+  if(unit.status === 'siege') return unit.siegeTarget === cityId && distance === 1;
+  return distance <= 2 && (unit.status === 'halt' || unit.status === 'garrison');
+}
 
 function launchSiegeAttack(uid){
   const unit = G.units.find(x => x.id === uid);
@@ -7305,14 +7668,11 @@ function launchSiegeAttack(uid){
   if(city.fac === unit.fac){ showNotif('目标已是己方城市', 'warn'); return; }
 
   // 攻方：siege部队 + 附近己方halt/garrison部队（城市2格hex内）
-  const cityDef = CITY_MAP[cityId];
-  const attackers = G.units.filter(u => {
-    if(u.fac !== unit.fac) return false;
-    if(u.status === 'siege' && u.siegeTarget === cityId) return true;
-    if(!cityDef) return false;
-    return hexDist(u.hq??0, u.hr??0, cityDef.q, cityDef.r) <= 2 &&
-      (u.status === 'halt' || u.status === 'garrison');
-  });
+  const attackers = G.units.filter(u => isSiegeAssaultParticipant(u, unit.fac, cityId));
+  if(!attackers.includes(unit) || !isHostile(unit.fac, city.fac)){
+    showNotif('当前无法对该城发起攻城', 'warn');
+    return;
+  }
 
   // 守方：城内garrison（用虚拟单位代表）+ 城内野战部队
   const defenders = G.units.filter(u => {
@@ -7329,6 +7689,7 @@ function launchSiegeAttack(uid){
     nodeLabel: city.name,
     siegeBattle: true,
     siegeCity: city,
+    siegeLeader: unit, // 记录发令者，不改变参战顺序
     siegeDefFac: city.fac,
     playerIsAttacker: true,  // ★ v133fix: 玩家主动攻城必须标记为攻方，否则走守城弹窗导致攻守反转
   });
@@ -7378,11 +7739,7 @@ function startMoveFromPanel(uid){
 function cancelUnitMove(uid){
   const u=G.units.find(x=>x.id===uid);
   if(!u) return;
-  u.hexPath = [];
-  const curNode=getUnitNodeId(u);
-  u.movePath=curNode?[curNode]:[];
-  
-  u.status=G.cities[curNode]?.fac===u.fac?'garrison':'halt';
+  clearUnitMarchRoute(u);
   log(`${u.squads[0]?.genName}部 取消移动指令`,'economy');
   renderAllLight();
 }
@@ -7390,6 +7747,28 @@ function cancelUnitMove(uid){
 // ════════════════════════════════════════════════════════════════════
 // ── MIL8.f sortieFromCity (v181 L21289-L21329) ──
 // ════════════════════════════════════════════════════════════════════
+
+function recordSortieOrigins(units, origins = new Map()){
+  for(const unit of units){
+    const cityId = getUnitNodeId(unit);
+    if(G.cities[cityId]?.fac === unit.fac && !origins.has(unit)) origins.set(unit, cityId);
+  }
+  return origins;
+}
+
+function returnSortieUnits(units, origins){
+  for(const unit of units){
+    const cityId = origins.get(unit);
+    const city = CITY_MAP[cityId];
+    if(!city || G.cities[cityId]?.fac !== unit.fac || unit.fac === 'rebel' ||
+       !G.units.includes(unit) || getUnitTroops(unit) <= 0) continue;
+    const { q, r } = city;
+    if(getHexMoveCost(q, r, getMainTroopType(unit), isUnitOnWater(unit)) >= 999 ||
+       G.units.some(other => other.hq === q && other.hr === r && other.fac !== unit.fac &&
+         isHostile(unit.fac, other.fac) && getUnitTroops(other) > 0)) continue;
+    Object.assign(unit, { hq: q, hr: r, status: 'garrison', hexPath: [], movePath: [cityId] });
+  }
+}
 
 function _withSortieDefensePenalty(besiegers, resolve){
   if(!besiegers) return resolve();
@@ -7418,20 +7797,26 @@ function sortieFromCity(cityId){
   if(!enemySiegeUnits.length){ showNotif('已无围城之敌', 'info'); return; }
 
   const nodeLabel = city.name + '（守方出城）';
+  const sortieOrigins = recordSortieOrigins(myUnits);
   if(myUnits.some(u => u.fac === G.playerFac)){
-    _pendingBattleConfirms.push({ playerSide: myUnits, enemySide: enemySiegeUnits, nodeLabel, siegeInterdict: true });
+    _pendingBattleConfirms.push({ playerSide: myUnits, enemySide: enemySiegeUnits, nodeLabel, siegeInterdict: true, sortieOrigins });
     _showNextBattleConfirm();
   } else {
-    // AI守方出城决策（此处已由玩家触发，应不会走到这里）
-    enemySiegeUnits.forEach(u => u.squads.forEach(sq => { sq.morale = Math.max(10, sq.morale - 5); }));
-    _withSortieDefensePenalty(enemySiegeUnits, () =>
-      _resolveBattleEngagement(myUnits, enemySiegeUnits, nodeLabel, null));
-    enemySiegeUnits.forEach(u => {
-      u.squads.forEach(sq => { sq.morale = Math.min(100, sq.morale + 5); delete sq._siegeDebuff; });
-      if(u.squads.some(sq => sq.troops > 0) && u.status !== 'garrison'){
-        u.siegeTarget = null; u._siegeTurnCount = 0;
+    // 非玩家城市的备用入口。只返还实际扣掉的士气，保留交战本身的变化。
+    const penalties = new Map();
+    for(const unit of enemySiegeUnits){
+      for(const sq of unit.squads){
+        const penalty = Math.max(0, Math.min(5, sq.morale - 10));
+        penalties.set(sq, penalty);
+        sq.morale -= penalty;
       }
-    });
+    }
+    try {
+      _withSortieDefensePenalty(enemySiegeUnits, () =>
+        _resolveBattleEngagement(myUnits, enemySiegeUnits, nodeLabel, null, false, undefined, sortieOrigins));
+    } finally {
+      for(const [sq, penalty] of penalties) sq.morale = Math.min(100, sq.morale + penalty);
+    }
     renderAll();
     if(_battleReports.length && !_fastForward) setTimeout(showNextBattleReport, 300);
   }

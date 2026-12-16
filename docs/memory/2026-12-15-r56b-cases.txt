@@ -1,0 +1,43 @@
+tests/audit/full/r54-turn-support.cjs
+tests/audit/full/r54-support-orders.cjs
+tests/audit/full/r54-three-cities.cjs
+tests/audit/full/r54-field-anchor.cjs
+tests/audit/full/r7-battle-queue.cjs
+tests/audit/full/r30-modal-restored-controls.cjs
+tests/audit/full/r49-naval-controls.cjs
+tests/audit/full/r50-siege-defense-roster.cjs
+tests/audit/full/r50-contact-queue.cjs
+tests/audit/full/r50-retreat-recontact.cjs
+tests/audit/full/r19-reused-controls.cjs
+tests/audit/full/r20-battle-ambush-outcomes.cjs
+tests/audit/full/r9-battle-duels.cjs
+tests/audit/full/r27-fast-forward-guards.cjs
+tests/audit/full/r27-fast-forward-load.cjs
+tests/audit/full/r31-debut.cjs
+tests/audit/full/r31-people-natural-death.cjs
+tests/audit/full/r31-turn-load.cjs
+tests/audit/full/r34-core-tick-fallbacks.cjs
+tests/audit/full/r28-final-turn.cjs
+tests/audit/full/r4-game-end.cjs
+tests/audit/full/r4-succession.cjs
+tests/audit/full/r4-ai-stale-response.cjs
+tests/audit/full/r5-envoy-slot.cjs
+tests/audit/full/r7-battle-succession.cjs
+tests/audit/full/r53-economy-ledger.cjs
+tests/audit/full/r56-material-ledger.cjs
+tests/stress-chrome.cjs 190 63 1 300 1
+tests/stress-chrome.cjs 214 63 1 300 1
+tests/audit/full/r20-march-orders.cjs
+tests/audit/full/r12-march-billet-orders.cjs
+tests/audit/full/r34-mb-orders.cjs
+tests/audit/full/r33-contact-guards.cjs
+tests/audit/full/r30-edge.cjs
+tests/audit/full/r40-march-contact.cjs
+tests/audit/full/r41-naval-duel.cjs
+tests/audit/full/r7-annihilation.cjs
+tests/audit/full/r23-envoy-scout-ledgers.cjs
+tests/audit/full/r47-pursuit-route.cjs
+tests/field_auto_duel.js
+tests/peace_court_save.js
+tests/peace_court_save.js --with-envoy
+tests/envoy_intel_save.js

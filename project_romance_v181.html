@@ -1182,8 +1182,9 @@ let _ffTurns = 5; // 快进旬数，持久化用户选择
 // 军事链 MIL8.a (issueUnitMove,L19839-L19969) 已抽离到 src/chains/military.js
 
 // ★ v99: 即时行军核心——逐格动画 + 迷雾揭开 + 战斗检测
-async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attackIntent){
+async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attackIntent, targetUnitId = null){
   if(_marchAnimating) return;
+  const gameEpoch = _claudeAIGameEpoch;
   _marchAnimating = true;
   const btn = document.getElementById('btnTurn');
   if(btn) btn.disabled = true;
@@ -1197,6 +1198,7 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
   let prevVisibleKeys = _collectPlayerVisibleKeys();
   const troopType = getMainTroopType(unit);
 
+  let passage = null;
   for(let i = 0; i < walkPath.length; i++){
     const next = walkPath[i];
     const nextKey = hkey(next.col, next.row);
@@ -1204,10 +1206,15 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
     const _imNextWater = isWaterHex(next.col, next.row); // ★ v138
     const cost = getHexMoveCost(next.col, next.row, troopType, _imCurWater);
 
+    if(cost >= 999){
+      invalidatePlayerMarch(unit, '行军路线已不可通行');
+      interrupted = true;
+      break;
+    }
     // AP不足检查（安全兜底）
-    if(unit._apRemaining < cost && cost < 999){
+    if(unit._apRemaining < cost){
       unit.hexPath = walkPath.slice(i).concat(remainPath);
-      unit.status = remainPath.length > 0 || walkPath.length - i > 0 ? 'march' : 'halt';
+      unit.status = 'march';
       interrupted = true;
       break;
     }
@@ -1233,7 +1240,7 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
         unit.hexPath = [];
         unit.movePath = [cityIdHere];
         log('🏰 '+unit.squads[0]?.genName+'部 兵临'+destCity.name+'城下，开始围城', 'battle');
-        _pendingSiegeArrival = { unitId: unit.id, cityId: cityIdHere };
+        queueSiegeArrival(unit.id, cityIdHere);
         interrupted = true;
         break;
       }
@@ -1264,6 +1271,7 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
       }
     }
 
+    let crossingFriend = false;
     // ── v103→v112: 堆叠检测——野外hex友军可穿越但不可停留；城市hex同势力可共存 ──
     {
       const occupied = G.units.some(u => u.id !== unit.id && u.hq === next.col && u.hr === next.row);
@@ -1278,15 +1286,18 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
             u.id !== unit.id && u.hq === next.col && u.hr === next.row && u.fac === unit.fac
           );
           if(isFriendly) {
-            const isLastStep = (i === walkPath.length - 1) && remainPath.length === 0;
-            if(isLastStep) {
-              // 终点被友军占→停在上一格
-              unit.hexPath = walkPath.slice(i).concat(remainPath);
-              unit.status = 'halt';
+            crossingFriend = true;
+            const pendingPath = walkPath.slice(i).concat(remainPath);
+            const stop = getFriendlyPassageStop(unit, pendingPath, unit._apRemaining, troopType, false);
+            if(stop) {
+              if(stop === 'unreachable') invalidatePlayerMarch(unit, '行军路线已不可通行');
+              else {
+                unit.hexPath = pendingPath;
+                unit.status = stop === 'wait' ? 'march' : 'halt';
+              }
               interrupted = true;
               break;
             }
-            // 非终点→穿越（继续走，不break）
           } else {
             // 非友军占位→堵住
             unit.hexPath = walkPath.slice(i).concat(remainPath);
@@ -1299,6 +1310,8 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
     }
 
     // ── 实际移动到该格 ──
+    if (!crossingFriend) passage = null;
+    else if (!passage) passage = {hq: unit.hq, hr: unit.hr, path: walkPath.slice(i).concat(remainPath)};
     if(i === 0) endUnitMuster(unit);
     unit.hq = next.col; unit.hr = next.row;
     unit._apRemaining = Math.max(0, (unit._apRemaining || 0) - cost);
@@ -1306,10 +1319,9 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
     // ★ v138: 水陆转换——入水或上岸时AP清零，本旬停止移动
     if(_imCurWater !== _imNextWater) {
       unit._apRemaining = 0;
-      if(i < walkPath.length - 1 || remainPath.length > 0) {
-        unit.hexPath = walkPath.slice(i + 1).concat(remainPath);
-        unit.status = 'march'; // 保留路径下旬继续
-      }
+      // 即使转换格就是终点，也要覆盖改令前的旧路线。下方另处理入城和中伏。
+      unit.hexPath = walkPath.slice(i + 1).concat(remainPath);
+      unit.status = unit.hexPath.length ? 'march' : 'halt';
       // 继续执行本格的渲染/迷雾/伏击检测，但循环结束后break
     }
 
@@ -1340,6 +1352,22 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
     // 迷雾揭开动画（传入旧fog等级以选择正确遮罩颜色）
     if(revealedKeys.length > 0) _animateFogReveal(revealedKeys, oldFogLevels);
 
+    const ambusher = findMarchAmbusher(unit);
+    if(ambusher){
+      unit.hexPath = walkPath.slice(i + 1).concat(remainPath);
+      unit.status = G.cities[cityIdHere]?.fac === unit.fac ? 'garrison' : 'halt';
+      interrupted = true;
+      ambushed = true;
+      const { report, attackers, defenders, posSnap } = triggerAmbush(ambusher, unit);
+      finishFriendlyPassage(unit, passage);
+      passage = null;
+      try {
+        await _playAmbushBattleAnim(report, attackers, defenders, posSnap);
+      } catch(e){ console.error('[AmbushAnim] march trigger failed:', e); }
+      await sleep(120);
+      break;
+    }
+
     // 到达己方/友方城市
     // ★ v123fix: 途经不停，只有终点才garrison
     if(cityIdHere){
@@ -1358,43 +1386,17 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
       }
     }
 
-    // ── 伏击检测（走到伏兵附近） ──
-    const ambusher = G.units.find(u =>
-      u.fac !== unit.fac && isHostile(u.fac, unit.fac) &&
-      u.status === 'ambush' &&
-      unitsContact(unit, u) && getUnitTroops(u) > 0
-    );
-    if(ambusher){
-      unit.hexPath = walkPath.slice(i+1).concat(remainPath);
-      unit.status = 'halt';
-      interrupted = true;
-      ambushed = true; // ★ v100: 标记伏击中断
-      // AI伏击玩家 → 直接结算
-      const ambTerrain = getTerrainAt(ambusher.hq, ambusher.hr);
-      const aiUseFire = aiDecideFireAttack([ambusher],[unit],ambTerrain,ambusher.fac);
-      // ★ v175: 战前位置快照（结算前的 hq/hr）
-      const _ambushPosSnap = {};
-      [ambusher, unit].forEach(u => { _ambushPosSnap[u.id] = { hq: u.hq, hr: u.hr }; });
-      const report = resolveAmbush([ambusher],[unit],ambTerrain,aiUseFire);
-      const nodeLabel = G.cities[getUnitNodeId(ambusher)]?.name || '野外';
-      report.node = nodeLabel;
-      _battleReports.push(report);
-      log(`🎯 ${ambusher.squads[0]?.genName||'?'}部 于${nodeLabel}设伏，${report.ambushHit?'奇袭得手！':'伏兵被识破！'}`, 'battle');
-      // ★ v175: 直接 await 动画（本函数已在玩家交互的 async 链中，mapRoot 稳定存在）
-      try {
-        await _playAmbushBattleAnim(report, [ambusher], [unit], _ambushPosSnap);
-      } catch(e){ console.error('[AmbushAnim] march trigger failed:', e); }
-      await sleep(120);
-      break;
-    }
-
     // 每格动画间隔
     await sleep(140);
+    if(gameEpoch !== _claudeAIGameEpoch) return;
 
     // ★ v138: 水陆转换后中断本旬移动
     if(_imCurWater !== _imNextWater) { interrupted = true; break; }
   }
 
+  // 入城或中伏也有异步等待。切局后不再处理旧路线和接敌。
+  if(gameEpoch !== _claudeAIGameEpoch) return;
+  finishFriendlyPassage(unit, passage);
   // ── 移动结束后的状态处理 ──
   // 如果完整走完walkPath，用预计算值；如果中断，_apRemaining已在逐步扣减中保持正确
   if(!interrupted) unit._apRemaining = Math.max(0, apLeftAfter);
@@ -1421,15 +1423,18 @@ async function _execInstantMarch(unit, walkPath, apLeftAfter, remainPath, attack
   renderAll();
 
   } finally { // ★ 确保动画锁释放
-    _marchAnimating = false;
-    if(btn) btn.disabled = false;
+    if(gameEpoch === _claudeAIGameEpoch){
+      if(unit.status !== 'march' || !unit.hexPath?.length) delete unit._marchTarget;
+      _marchAnimating = false;
+      if(btn) btn.disabled = false;
+    }
   }
 
   // ★ v99: 战斗检测——只在玩家主动攻击（点击敌军）时触发
   // ★ v100: 被伏击中断后跳过（避免伏击后立即触发二次战斗）
   // 移动到空地/城市不会自动找架打
   if(attackIntent && !ambushed && unit.status !== 'garrison' && unit.status !== 'siege' && getUnitTroops(unit) > 0){
-    _checkInstantBattleTrigger(unit);
+    _checkInstantBattleTrigger(unit, targetUnitId);
   }
   // 围城到达弹窗
   if(_pendingSiegeArrival){
@@ -1566,6 +1571,10 @@ async function _getSaveSlots(){
 }
 
 async function saveToSlot(slotIdx){
+  if(_marchAnimating){
+    showNotif('请在行军结束后再存档', 'error');
+    return false;
+  }
   // 已弹出的战前确认已出队，读档会清除它。
   if(_currentBattleConfirm){
     showNotif('请先完成战前确认再存档', 'error');

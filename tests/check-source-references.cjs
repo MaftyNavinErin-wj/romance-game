@@ -9,7 +9,9 @@ const { launchGame } = require('./visual_common');
 const root = path.resolve(__dirname, '..');
 
 async function audit() {
-  const { browser, page } = await launchGame('source-references');
+  const local = process.argv.includes('--local-dom');
+  const launch = local ? require('../tools/local-dom.cjs').isolated : launchGame;
+  const { browser, page } = await launch('source-references');
   let windowNames;
   try {
     windowNames = await page.evaluate(() => {
@@ -83,7 +85,8 @@ async function audit() {
     while (owner && !owner.names.has(reference.name)) owner = owner.parent;
     if (!owner) unknown.push(reference);
   }
-  const dir = path.join(__dirname, 'artifacts', 'reference-audit');
+  const dir = local ? fs.mkdtempSync(path.join(__dirname, 'artifacts', 'accept76', 'refs-'))
+    : path.join(__dirname, 'artifacts', 'reference-audit');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'references.json'), JSON.stringify(unknown, null, 2));
   console.log(JSON.stringify({ functions, reads: reads.length, unresolved: unknown.length,

@@ -49,11 +49,16 @@ function _animateFogReveal(revealedKeys, oldFogLevels){
 }
 
 // ★ v99/v100: 即时战斗检测（玩家部队移动后，检查是否与敌军接触）
-function _checkInstantBattleTrigger(playerUnit){
+function _checkInstantBattleTrigger(playerUnit, targetUnitId = null){
   if(!playerUnit || getUnitTroops(playerUnit) <= 0) return;
 
-  const sides = collectBattleSides(playerUnit);
-  if(!sides) return;
+  const target = targetUnitId === null ? null : G.units.find(u => u.id === targetUnitId);
+  if (targetUnitId !== null && !target) return;
+  const sides = collectPlayerContact(playerUnit, target);
+  if(!sides){
+    if(target) showNotif('当前无法与所选部队交战', 'warn');
+    return;
+  }
   const { attackers: sideA, defenders: sideB } = sides;
   const nodeLabel = G.cities[getUnitNodeId(playerUnit)]?.name || '野外';
 
@@ -70,6 +75,7 @@ function _checkInstantBattleTrigger(playerUnit){
       playerSide: sideA, enemySide: sideB,
       nodeLabel,
       playerIsAttacker: true,
+      fieldContact: {attacker: playerUnit, target},
     });
   }
   if(_pendingBattleConfirms.length) setTimeout(_showNextBattleConfirm, 300);
@@ -102,7 +108,7 @@ function onUnitLeftClick(unitId,e){
           issueUnitMove(attacker, target.hq, target.hr, _tgtCityId);
         } else {
           // 野外敌军 → 攻击意图
-          issueUnitMove(attacker, target.hq, target.hr, null, true);
+          issueUnitMove(attacker, target.hq, target.hr, null, true, target.id);
         }
       } else {
         showNotif('无法定位目标部队','warn');
@@ -250,14 +256,14 @@ function handleMapClick(e){
       && G.cities[cityId].fac !== 'none' && isHostile(unit.fac, G.cities[cityId].fac);
     const enemyOnHex = !isHostileCity && G.units.find(eu =>
       eu.fac !== unit.fac &&
-      isHostile(unit.fac, eu.fac) &&
+      isHostile(unit.fac, eu.fac) && !isEnemyAmbushHidden(eu) &&
       (eu.hq??0) === hex.col && (eu.hr??0) === hex.row &&
       getUnitTroops(eu) > 0 &&
       (!pFog || pFog[hexK] === FOG_VISIBLE)
     );
     if(enemyOnHex){
       // ★ v99: 向敌军进军（攻击意图）
-      issueUnitMove(unit, enemyOnHex.hq, enemyOnHex.hr, null, true);
+      issueUnitMove(unit, enemyOnHex.hq, enemyOnHex.hr, null, true, enemyOnHex.id);
       if(!_marchAnimating) showNotif(`向${enemyOnHex.squads[0]?.genName||'?'}部进军`, 'info');
       return;
     }

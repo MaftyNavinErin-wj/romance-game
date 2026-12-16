@@ -1,0 +1,56 @@
+文件	行	列	判定	未见结果	初判	具体条件/证据
+src/chains/general.js	264	6	IfStatement	true	已定向测试	赵云重步适性置为未识别档位时拒绝升级并保留原值；C/B/A 正常均有阈值，S 先返回。
+src/chains/general.js	270	8	IfStatement	false	保护候选	扣经验只发生在非零阈值后，现有阈值键 C/B/A 对应 APT_GRADES 的非末档；两表分离维护，需保留变更时的校验。
+src/chains/general.js	291	47	IfStatement	false	待实测	剧本归属势力名册含无 name 的记录时跳过 GEN_MAP 注册；启动和读档均重建索引，需验证旧档输入是否可保留这类记录。
+src/chains/general.js	293	46	IfStatement	false	待实测	延迟登场池记录无 name 时跳过；入口同一索引重建，需对照旧档遷移和延迟登场后续消费。
+src/chains/general.js	383	6	IfStatement	true	保护候选	有州标签且州无派系映射时视作非本土；核对 generals.js 的 13 个州标签均在 STATE_TO_GENTRY_FAC，未来数据扩展仍需复核。
+src/chains/general.js	446	8	IfStatement	false	保护候选	facs 在 noble 检查前只会写 founding / royalty，或已提前返回；当前去重为未来合并来源留余地。
+src/chains/general.js	457	8	IfStatement	false	保护候选	facs 在士族判定前可能含 founding 或 royalty；旧阀贵族标签与士族 origin 互斥，当前推入的士族 ID 无同值前项。
+src/chains/general.js	545	14	ConditionalExpression	false	保护候选	calcFactionInfluence 先滤君主和空派系，getGenFaction 当前返回的所有有效主派系均有 FACTION_DEFS 条目；一倍回落保护未来枚举差异。
+src/chains/general.js	872	6	IfStatement	true	已定向测试	旧状态缺失整个 genChronicle 时 addGenChronicle 退出，不重建该表；另验有表时继任小传落地。
+src/chains/general.js	1022	8	IfStatement	false	保护候选	getGenMeta 缺项回落到 {}，仍为真；只有该访问器契约变化后 meta 分支才会跳过忠诚初始化。
+src/chains/general.js	1029	24	ConditionalExpression	false	待设计	在214蜀移除静态 FAC 定义后强制成功招孟达，小传用 shu 并已扣1500及入册，但 L1073 读取 null.name 抛错；未找到正常流程产生该状态。
+src/chains/general.js	1035	28	ConditionalExpression	false	待实测	带 clan 的在野武将招募成功而目标名册没有君主时，小传用空君主信息；须核查君主空缺期间是否仍可招募。
+src/chains/general.js	1048	12	IfStatement	false	保护候选	本地士族称谓表涵盖现有各州映射、东州/淮泗和中原兜底；映射扩展却漏维护称谓表才会省略士族词。
+src/chains/general.js	1114	6	IfStatement	true	待实测	AI 人才预算处理对不存在的势力直接退出；可用旧回合项或已移除势力作为调用参数验证无写入。
+src/chains/general.js	1144	8	IfStatement	true	保护候选	进入候选前 getPoachableRecord 已要求同名 GEN_MAP 项存在；同步流程无索引改写，需保留未来改写路径复核。
+src/chains/general.js	1192	8	IfStatement	true	已定向测试	AI 挖角缺原籍缓存的魏将转投蜀，保留原角色，回填 wei，并核对在册对象、来源和忠诚。
+src/chains/general.js	1395	6	IfStatement	false	已定向测试	删除蜀势力 ethos 后忠诚明细保持有限数且无价值观条目，随后恢复势力原值。
+src/chains/general.js	1485	6	IfStatement	false	保护候选	仅 battle_loss 写入非零 penalty，并同时生成非空消息；其他事件在 penalty 零值检查处返回。
+src/chains/general.js	1507	8	IfStatement	false	保护候选	同一同步调用中的前一次 getWildGenDef 已非空才进入 else；两次查询之间未修改定义或死亡名册。
+src/chains/general.js	1511	6	IfStatement	false	已定向测试	名册中的赵云已有在野残留记录时，执行下野后在野池内容和顺序不变，仍更新叛离来源和旬次且清旧职。
+src/chains/general.js	1517	6	IfStatement	false	已定向测试	在读档后模拟缺挖角表的历史状态，直接执行共享下野结算；赵云退出名册且旧职清空，不补写该表。
+src/chains/general.js	1524	6	IfStatement	false	已定向测试	下野输入缺派系修正表，旧职清退及在野定义登记仍成功，不补写此表。
+src/chains/general.js	1525	6	IfStatement	false	已定向测试	下野输入缺派系修正来源表，旧职清退及在野定义登记仍成功，不补写此表。
+src/chains/general.js	1570	17	IfStatement	false	待设计	前一比较是 loy < 阈值，后置比较的假值需要 NaN 等非可比较数；需明确损坏忠诚或脆弱标记的恢复规则。
+src/chains/general.js	1572	12	IfStatement	true	保护候选	回升到阈值的记录在函数入口已被同阈值 getPoachableRecord 筛掉；同步后段取值一致时此删除为重复保护。
+src/chains/general.js	1644	6	IfStatement	true	已定向测试	己方忠诚 35 且可挖角记录仍有效时，玩家主动尝试被拦截，资金及名册和忠诚不变。
+src/chains/general.js	1647	6	IfStatement	true	保护候选	getPoachableRecord 已在 L1599 验证 GEN_MAP；调用方同步读同一键，除非未来出现索引变更。
+src/chains/general.js	1765	8	IfStatement	false	已定向测试	无归属城设置太守进入不触发派系效果的路径；核对任命写入、忠诚和原势力价值观。
+src/chains/general.js	1772	10	IfStatement	false	保护候选	在已知剧本城任命时，L1739 先校验在册非君主；getGenFaction 只对非在册/君主返回 null。
+src/chains/general.js	1783	8	IfStatement	false	已定向测试	无归属城下一旬撤销原太守，官职清空、忠诚减三、原势力价值观不变。
+src/chains/general.js	1841	8	IfStatement	false	待实测	军师目标在 G.factions/G.generals 存在但不在剧本势力清单时，仅写任命和忠诚，需验证动态势力来源。
+src/chains/general.js	1922	6	IfStatement	true	已定向测试	-20 与 -19 两侧，以及 19 与 20 两侧，按不和/陌生/同僚显示。
+src/chains/general.js	1924	6	IfStatement	false	已定向测试	-75 与 -74 两侧为宿敌/反感，并验证反感上限 -50、其后 -49 为不和。
+src/chains/general.js	1937	6	IfStatement	true	已定向测试	缺少单挑发起方时，不改变已存在的一对武将亲密度。
+src/chains/general.js	1984	14	IfStatement	true	已定向测试	同战线胜利时魏延对鸽派在基础同袍增量上额外减 2，对鹰派仅应用基础增量。
+src/chains/general.js	2118	10	IfStatement	false	保护候选	同一未变名册先 some 命中，再 find 同名；getGenFaction 只查询分类。需要复核未来副作用才可能出现缺失。
+src/chains/general.js	2128	6	IfStatement	false	已定向测试	缺挖角表的旧状态中旧君主仍被击杀、移除并触发继任，不补写挖角表。
+src/chains/general.js	2143	6	IfStatement	false	已定向测试	删除被击杀旧君主的小传项目后，死亡不创建该条目，继任武将小传正常生成。
+src/chains/general.js	2173	8	IfStatement	false	已定向测试	战斗击杀提供不在任一势力名册的凶手时，死亡和继任正常结算，血仇表保持原值。
+src/chains/general.js	2184	6	IfStatement	false	已定向测试	旧存档形态缺自然死亡排程表，战死仍从名册清退且不创建此表。
+src/chains/general.js	2186	6	IfStatement	false	已定向测试	战死时不要求存在派系修正表，清退和继任均继续。
+src/chains/general.js	2187	6	IfStatement	false	已定向测试	战死时不要求存在派系修正来源表，清退和继任均继续。
+src/chains/general.js	2195	6	IfStatement	true	待设计	最后一名君主死亡时继任函数见空阵容直接退出；注释标明势力实质灭亡暂不处理，需决定城池、军队和政务后续归属。
+src/chains/general.js	2207	6	IfStatement	true	保护候选	已排除空名册，allByChar 是其排序副本；正常名册元素为对象，候选筛选阶段已读取 g.name。
+src/chains/general.js	2213	6	IfStatement	false	已定向测试	旧状态缺挖角表时曹仁仍被升为君主，旧职清空且没有重建该表。
+src/chains/general.js	2215	6	IfStatement	false	已定向测试	继任缺忠诚累加表时显示忠诚写为 100，累加表保持缺失。
+src/chains/general.js	2236	8	IfStatement	false	已定向测试	继任时缺忠诚累加表仍向非继任成员应用宗亲继任惩罚 -5。
+src/chains/general.js	2259	8	IfStatement	false	保护候选	先在所有势力名册过滤同名，包括接收势力；之后只有清旧分队和补空数组，未写回同名武将。
+src/chains/general.js	2327	8	IfStatement	false	已定向测试	放归原势力且从当前在册势力迁出时，缺挖角表仍删旧职和旧分队，不创建表。
+src/chains/general.js	2328	8	IfStatement	false	已定向测试	同一实际放归中，缺派系修正表仍完成名册迁移，保留同部队伙伴兵数。
+src/chains/general.js	2329	8	IfStatement	false	已定向测试	同一实际放归中，缺派系修正来源表仍完成名册迁移，且没有创建此表。
+src/chains/general.js	2339	8	IfStatement	false	已定向测试	对无原籍势力的已知武将两次调用释放结算，在野池始终仅一条，不挂入任一势力名册。
+src/chains/general.js	2500	7	IfStatement	true	保护候选	_execPoach 已经调用同样检查 GEN_MAP 的 getPoachableRecord；紧接着同步读同一对象，无改写。
+src/chains/general.js	2563	13	IfStatement	false	保护候选	GEN_CLASS 的现有类别仅 warrior/commander/strategist/minister；非法旧选择回落到定义首项，未定义武将回落 warrior。
+src/chains/general.js	2619	6	IfStatement	true	保护候选	使用现有四职业时，非空阵容至少有单挑、计谋、补给、单统帅士气或双统帅冲突中的一条；防止未来类别让所有行为空。

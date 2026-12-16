@@ -55,8 +55,23 @@ function inspect(window, G) {
     if (fid === 'rebel') continue;
     const ruler = window.getFactionRuler(fid);
     if (rulers.length > 1 || (rulers.length && rulers[0] !== ruler)
-      || (cityOwners.has(fid) && generals.length && rulers.length !== 1)) {
+      || (cityOwners.has(fid) && rulers.length !== 1)) {
       throw new Error('ruler mismatch for ' + fid + ': accessor=' + ruler + ', roster=' + JSON.stringify(rulers));
+    }
+  }
+  const prefects = new Set();
+  for (const [cid, c] of Object.entries(G.cities)) {
+    if (!c.prefect) continue;
+    if (roster.get(c.prefect) !== c.fac || prefects.has(c.prefect)) {
+      throw new Error('invalid prefect ' + c.prefect + ' in ' + cid + ' (' + c.fac + ')');
+    }
+    prefects.add(c.prefect);
+  }
+  for (const [fid, gens] of Object.entries(G.generals)) {
+    for (const gen of gens) {
+      const loyalty = G.genLoyalty[gen.name];
+      if (loyalty != null && (!Number.isFinite(loyalty) || loyalty < 0 || loyalty > 100))
+        throw new Error('invalid loyalty ' + gen.name + ' for ' + fid + ': ' + loyalty);
     }
   }
   const pool = new Set();
@@ -76,9 +91,17 @@ function inspect(window, G) {
     if (unit.status === 'garrison') {
       const cityId = window.getUnitNodeId(unit);
       const city = G.cities[cityId];
-      if (city && city.fac !== unit.fac) {
+      if (!city) {
+        throw new Error('garrison outside city: ' + unit.id + ' (' + unit.fac + ') at ' + unit.hq + ',' + unit.hr);
+      }
+      if (city.fac !== unit.fac) {
         throw new Error('unit ' + unit.id + ' (' + unit.fac + ') garrisoned in ' + cityId + ' (' + city.fac + ')');
       }
+    }
+    if (unit.status === 'siege') {
+      const target = G.cities[unit.siegeTarget];
+      if (!target || target.fac === unit.fac)
+        throw new Error('invalid siege ' + unit.id + ' (' + unit.fac + ') at ' + unit.siegeTarget);
     }
     for (const squad of unit.squads) {
       requireNonnegative(squad.troops, 'unit ' + unit.id + ' squad ' + squad.genName + ' troops');
