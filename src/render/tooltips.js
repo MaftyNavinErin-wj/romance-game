@@ -529,13 +529,13 @@ function showUnitBreakdown(e, type, unitId){
     }
     // SKILL_INLINE提示：检查部队中是否有已知inline技能的武将
     const _inlineHints = [];
-    if(_unitGens.has('关羽')) _inlineHints.push('关羽·武圣：单挑触发+胜率↑，军团士气+5');
-    if(_unitGens.has('张飞')) _inlineHints.push('张飞·万人敌：削弱周围敌军士气');
-    if(_unitGens.has('诸葛亮')) _inlineHints.push('诸葛亮·卧龙：伏击概率↑，势力资源+5%');
+    if(_unitGens.has('关羽')) _inlineHints.push('关羽·武圣：单挑判定+15，获胜时敌方士气额外-10');
+    if(_unitGens.has('张飞')) _inlineHints.push('张飞·喝阵：交战前敌方参战分队士气-15');
+    if(_unitGens.has('诸葛亮')) _inlineHints.push('诸葛亮·神算：任官或为君主时，利于己方伏击、劫营及防范敌袭');
     if(_unitGens.has('张辽')) _inlineHints.push('张辽·威风：以少敌多时士气大幅↑');
-    if(_unitGens.has('赵云')) _inlineHints.push('赵云·龙胆：撤退损失减半');
-    if(_unitGens.has('吕蒙')) _inlineHints.push('吕蒙·白衣：伏击+劫营成功率↑');
-    if(_unitGens.has('陆逊')) _inlineHints.push('陆逊·火攻：火攻成功率↑');
+    if(_unitGens.has('赵云')) _inlineHints.push('赵云·取将：单挑判定+15，提高被动单挑触发率');
+    if(_unitGens.has('吕蒙')) _inlineHints.push('吕蒙·攻心：围城时敌城豪族支持每旬额外-3');
+    if(_unitGens.has('陆逊')) _inlineHints.push('陆逊·火营：攻营时抵消营寨防御加成，守方士气-5');
     if(_inlineHints.length > 0){
       if(_matchedSkills.length === 0) html += `<div class="bd-sep"></div>`;
       _inlineHints.forEach(h => {
