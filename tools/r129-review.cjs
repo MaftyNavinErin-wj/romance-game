@@ -12,6 +12,8 @@ const sha=s=>createHash('sha256').update(s).digest('hex');
 const git=(...args)=>require('node:child_process').execFileSync('git',
   ['-c','safe.directory='+process.cwd().replaceAll('\\','/'),...args],{encoding:'utf8',maxBuffer:16*1024*1024}).replace(/\r\n/g,'\n');
 const [base,...dirs]=process.argv.slice(2);
+const more=dirs[0]==='--supplement';
+if(more)dirs.shift();
 const prev=JSON.parse(read(base)), fingerprint=versionFingerprint();
 assert.equal(prev.gameCommit,'0f788ae');
 assert.equal(prev.cases.length,67);
@@ -57,8 +59,10 @@ const hits=Buffer.from(points.map(p=>{
 assert.equal(cursor,kept.length);
 const missing=new Set([...prev.evidence.external.missing,...prev.evidence.inline.missing]);
 const labels=new Set(), reached=new Set(),current=new Set();
-const manifests=new Map(['r78','r128'].map(id=>[driverHash(id),new Set(read('docs/memory/2026-12-'+
-  (id==='r78'?'15':'16')+'-'+id+'dom-cases.txt').trim().split('\n'))]));
+const rounds=more?['r78','r81','r88','r96','r105','r116','r124','r128']:['r78','r128'];
+const manifests=new Map(rounds.map(id=>[driverHash(id),new Set(read('docs/memory/2026-12-'+
+  (['r124','r128'].includes(id)?'16':'15')+'-'+id+'dom-cases.txt').trim().split('\n'))]));
+const drivers={};
 for(const dir of dirs){
   const f=JSON.parse(read(dir+'/flow/report.json')),v=JSON.parse(read(dir+'/v8/report.json'));
   for(const r of [f,v]){
@@ -69,7 +73,11 @@ for(const dir of dirs){
   assert.deepEqual(v.results.map(t=>t.label),v.runs);
   assert(v.results.every(t=>t.status==='passed'));
   f.results.forEach((t,i)=>{
-    assert(t.passed&&t.captures>0&&manifests.get(f.driver).has(t.label)&&!labels.has(t.label));
+    if(more&&t.label.startsWith('tools/')){
+      assert.equal(f.driver,require('./r130-paired.cjs').digest(t.label));
+      drivers[t.label]=f.driver;
+    }else assert(manifests.get(f.driver)?.has(t.label));
+    assert(t.passed&&t.captures>0&&!labels.has(t.label),t.label);
     labels.add(t.label);
     const folder=dir+'/flow/case-'+i;
     const files=fs.readdirSync(folder).filter(n=>n.endsWith('.hits'));
@@ -92,7 +100,12 @@ for(const dir of dirs){
   }
 }
 assert.equal(current.size,4376);
-assert.equal(labels.size,10);
+if(more){
+  const signedSource=JSON.parse(read('docs/memory/2026-12-16-r129-review.json'));
+  assert.equal(signedSource.fingerprint,fingerprint);
+  assert(signedSource.cases.every(label=>labels.has(label)));
+  assert(labels.size>signedSource.cases.length);
+}else assert.equal(labels.size,10);
 let file;
 const edits=new Set();
 for(const s of git('diff','-U0','a8a1dd4','6d66f26','--','src').split('\n')){
@@ -116,4 +129,14 @@ points.forEach((p,i)=>{
 });
 const result={candidate:'6d66f26',fingerprint,prior:prev.gameCommit,priorCases:prev.cases,cases:[...labels].sort(),
   totals,gaps,missing:[...current].filter(id=>!reached.has(id))};
+if(more){
+  result.drivers=drivers;
+  result.inputs=prev.inputs.map(([file])=>[file,sha(read(file))]);
+  result.pointHash=sha(JSON.stringify(points));
+  result.hitsDeflateBase64=require('node:zlib').deflateSync(hits).toString('base64');
+  result.html=prev.html;
+  result.instrument=prev.instrument;
+  result.remaining=points.flatMap((p,i)=>p.kind==='decision'&&hits[i]!==3?
+    [[p.file,p.line,p.column,p.detail,hits[i]]]:[]);
+}
 console.log(JSON.stringify(result,null,2));
