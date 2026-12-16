@@ -1931,7 +1931,7 @@ function showNextPrisonerModal(){
   const woundedNote = isGenWounded(name)
     ? '<span style="color:#c03030;font-size:9px">⚠ 重伤中</span>' : '';
   const statColor = (stat, val) =>
-    (stat==='war'||stat==='int') && isGenWounded(name)
+    hasWoundPenalty(name, stat)
       ? '#c03030' : (val>=90?'#8a7040':val>=75?'#1a7a3a':val>=60?'#1a5f8a':'#888');
 
   let pm = document.getElementById('prisonerModal');
@@ -1964,7 +1964,7 @@ function showNextPrisonerModal(){
         </div>
         <div style="font-size:9px;color:rgba(92,74,50,.55)">
           ${[['统',g.com,'com'],['武',g.war,'war'],['智',g.int,'int'],['政',g.pol,'pol'],['魅',g.cha,'cha']].map(([l,v,s])=>
-            `<span style="color:${statColor(s,v)}">${l}${isGenWounded(name)&&(s==='war'||s==='int')?Math.floor(v*0.8)+'↓':v}</span>`
+            `<span style="color:${statColor(s,v)}">${l}${hasWoundPenalty(name,s)?Math.floor(v*0.8)+'↓':v}</span>`
           ).join(' ')} · 忠${G.genLoyalty[name]??70}
           ${noFacNote}
         </div>

@@ -754,7 +754,7 @@ function renderGenTab(c){
         </div>
         <div class="attrs">
           ${[['统',g.com,'com'],['武',g.war,'war'],['智',g.int,'int'],['政',g.pol,'pol'],['魅',g.cha,'cha']].map(([l,v,s])=>{
-            const wounded = isGenWounded(g.name) && (s==='war'||s==='int');
+            const wounded = hasWoundPenalty(g.name, s);
             const dispV = wounded ? Math.floor(v*0.8) : v;
             const col = wounded ? '#c03030' : ac(v);
             const baseV = G.genStatBase?.[g.name]?.[s];

@@ -2035,15 +2035,17 @@ function isGenWounded(genName){
   return !!(until && G.turn < until); // ★ v167fix #8
 }
 
+function hasWoundPenalty(genName, stat){
+  // SKILL_INLINE: duyan — 夏侯惇独眼：重伤不扣武力
+  return (stat === 'int' || (stat === 'war' && genName !== '夏侯惇')) && isGenWounded(genName);
+}
+
 /** 获取武将实际属性值（重伤时仅war/int×0.8，其余属性不受影响） */
 function getEffectiveStat(genName, stat){
   const g = GEN_MAP[genName];
   if(!g) return 60;
   const val = g[stat] || 60;
-  const woundedStats = ['war', 'int'];
-  // SKILL_INLINE: duyan — 夏侯惇独眼：重伤不扣武力
-  if(genName === '夏侯惇' && stat === 'war') return val;
-  return (isGenWounded(genName) && woundedStats.includes(stat)) ? Math.floor(val * 0.8) : val;
+  return hasWoundPenalty(genName, stat) ? Math.floor(val * 0.8) : val;
 }
 
 /**
