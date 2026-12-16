@@ -45,9 +45,11 @@ const run=battleCase('r137-stale-orders',async page=>{
       G.cities.xuchang=city;
     }
     city.billetPool=[{genName:gen,type:'heavy',troops:1000,maxTroops:1000,level:3,readyTurn:G.turn}];
-    for(const mode of ['lost','cancel']){
+    for(const mode of ['lost','cancel','busy']){
       city.fac='wei';openRedeployModal(city.id,0);
-      if(mode==='cancel')closeModal();else city.fac='shu';
+      if(mode==='cancel')closeModal();
+      if(mode==='lost')city.fac='shu';
+      if(mode==='busy')stage(army('wei',gen,1000));
       unchanged(_confirmRedeploy,'stale redeployment '+mode);
     }
   });
