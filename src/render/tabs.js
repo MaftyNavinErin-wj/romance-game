@@ -1435,7 +1435,7 @@ function renderEthosTab(c){
     let dimsStr = ETHOS_DIMS.map(dim => {
       const v = oe[dim];
       const tl = _ethosTierLabel(v, dim);
-      return tl === '中立' ? '' : `<span style="font-size:8px;color:rgba(92,74,50,.45)">${ETHOS_DIM_NAMES[dim]}:${tl}</span>`;
+      return tl === _ethosTierLabel(0, dim) ? '' : `<span style="font-size:8px;color:rgba(92,74,50,.45)">${ETHOS_DIM_NAMES[dim]}:${tl}</span>`;
     }).filter(Boolean).join(' · ');
     if(!dimsStr) dimsStr = '<span style="font-size:8px;color:rgba(92,74,50,.35)">各维度中立</span>';
     othersHtml += `
