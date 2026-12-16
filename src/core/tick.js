@@ -311,6 +311,8 @@ function _hasUnresolvedPlayerDecision(){
 }
 
 function _resetTurnOverlay(){
+  // 读档和返回标题都会替换当前局，旧编组窗口的部队编号可能在新局复用。
+  _resetRecruitOrders();
   document.getElementById('turnOv')?.classList.remove('show');
   const button = document.getElementById('btnTurn');
   if(button) button.disabled = false;

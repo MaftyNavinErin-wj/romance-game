@@ -71,6 +71,16 @@ let _rm = {
   editSlot:'main',
 };
 
+function _resetRecruitOrders(){
+  closeRecruitModal();
+  closeExpandModal();
+  closeAddSquadModal();
+  _rdp.cityId = null;
+  // 重编借用通用弹窗，不对其他事件调用 closeModal 或触发其后续结算。
+  const modal = document.getElementById('genericModal');
+  if(modal.querySelector('[onclick="_confirmRedeploy()"]')) modal.style.display = 'none';
+}
+
 function openRecruitModal(cityId) {
   const city=G.cities[cityId];
   if(!city||city.fac!==G.playerFac){showNotif('只能在魏国城池征兵','warn');return;}
@@ -469,13 +479,17 @@ function _eliteSquadLimitError(types){
 
 function confirmRecruit(){
   if(!_rm.open)return;
+  const city=G.cities[_rm.cityId],fac=G.factions[G.playerFac];
+  if(!city || city.fac!==G.playerFac || city.recruitedThisTurn){
+    closeRecruitModal();
+    return;
+  }
   const formationError = _getRecruitFormationError();
   if(formationError){showNotif(formationError,'warn');return;}
   // ★ v114fix: 部队上限检查
   if(G.units.filter(u=>u.fac===G.playerFac).length >= MAX_FIELD_UNITS_ABS){
     showNotif(`部队数已达上限(${MAX_FIELD_UNITS_ABS})，无法再征`,'warn');return;
   }
-  const city=G.cities[_rm.cityId],fac=G.factions[G.playerFac];
   const totalTroops=_rm.mainTroops+(_rm.sub1Active?_rm.sub1Troops:0)+(_rm.sub2Active?_rm.sub2Troops:0);
 
   // ★ v116: 特色兵种上限检查
@@ -815,7 +829,7 @@ function _rdpPickGen(slotIdx,name){
 
 function _confirmRedeploy(){
   const city=G.cities[_rdp.cityId];
-  if(!city) return;
+  if(!city || city.fac!==G.playerFac || document.getElementById('genericModal').style.display!=='flex') return;
   const pool=city.billetPool||[];
   const mainInfo=_rdpSlotInfo(_rdp.slots[0],pool);
   if(!_rdp.slots[0].gen || mainInfo.troops<=0){ showNotif('请为主将选将领','warn'); return; }
