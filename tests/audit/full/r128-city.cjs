@@ -58,6 +58,11 @@ const run = battleCase('r128-city', async page => {
       updateFog(G.playerFac);
       invalidateFogCache();
       invalidateCityCache();
+      // The shared field fixture starts far from Xuchang. Frame this encounter before real flag clicks.
+      const center = getUnitDisplayPos(guard);
+      _mapScale = 3;
+      _mapTx = 480 - center.x * _mapScale;
+      _mapTy = 370 - center.y * _mapScale;
       selCity(city.id);
       const state = u => u && ({
         at: [u.hq, u.hr], city: getUnitNodeId(u), troops: getUnitTroops(u), status: u.status,

@@ -129,7 +129,7 @@ const rulings=['r128-city','r128-retreat','r128-ambush','r128-shore','r128-march
   'r128-stock','r128-heir','r128-reports'];
 const candidateChecks=['r140-title','r137-slots','r137-confirm','r138-ethos'];
 function batch(mode,scope){
-  assert.ok(scope===undefined||scope==='--handoff'||scope==='--rulings'||scope==='--candidate');
+  assert.ok(scope===undefined||scope==='--handoff'||scope==='--rulings'||scope==='--candidate'||scope==='--city');
   assert.ok(['--run','--plan'].includes(mode),'Expected --plan or --run');
   for(const [pathname,body] of files){
     const response=localResponse(new URL(origin+pathname));
@@ -142,7 +142,7 @@ function batch(mode,scope){
   for(const map of maps)assert.equal(localResponse(new URL(origin+'/'+map)).contentType,'image/png');
   assert.equal(localResponse(new URL(origin+'/docs/PLAN.md')),null);
   assert.equal(localResponse(new URL('https://fonts.googleapis.com/css2')).body,'');
-  const list=scope==='--candidate'?[...candidateChecks,...rulings]:
+  const list=scope==='--city'?['r128-city']:scope==='--candidate'?[...candidateChecks,...rulings]:
     scope==='--rulings'?rulings:scope==='--handoff'?handoff:[...layout,...interaction,...exportsOnly];
   assert.equal(new Set(list).size,list.length);
   const entries=list.map(name=>{

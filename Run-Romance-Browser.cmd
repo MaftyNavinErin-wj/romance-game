@@ -15,6 +15,7 @@ set "SCOPE="
 if /i "%~2"=="--handoff" set "SCOPE=--handoff"
 if /i "%~2"=="--rulings" set "SCOPE=--rulings"
 if /i "%~2"=="--candidate" set "SCOPE=--candidate"
+if /i "%~2"=="--city" set "SCOPE=--city"
 if /i "%~1"=="--plan" (
   "%NODE_EXE%" tools\r118-browser.cjs --plan %SCOPE%
   exit /b
